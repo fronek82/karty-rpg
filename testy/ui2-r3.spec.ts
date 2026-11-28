@@ -17,20 +17,16 @@ test.describe('UI2 R3 / Plan S S3 – okna Nowy szablon i Nowy projekt', () => {
     await okno.getByRole('button', { name: 'Poziomo' }).click();
     await expect(okno.getByRole('button', { name: /Poker/ })).toContainText('88×63');
 
-    // Walidacja stron (D5): można wybrać sam tył, nie można odznaczyć ostatniej strony.
+    // Wybór strony jest wyłączny.
     const btnPrzod = okno.getByRole('button', { name: /Przód \(awers\)/ });
     const btnTyl = okno.getByRole('button', { name: /Tył \(rewers\)/ });
-    await btnPrzod.click();
     await expect(btnPrzod).toHaveAttribute('aria-pressed', 'true');
     await btnTyl.click();
-    await expect(okno).toContainText('Utworzy przód i przypięty do niego tył w Moich szablonach.');
-    await btnPrzod.click();
     await expect(btnPrzod).toHaveAttribute('aria-pressed', 'false');
+    await expect(btnTyl).toHaveAttribute('aria-pressed', 'true');
     await expect(okno).toContainText('Utworzy szablon tyłu w Moich szablonach.');
-
-    // Tworzymy szablon przodu (88×63 mm, poziomo).
     await btnPrzod.click();
-    await btnTyl.click();
+    await expect(btnTyl).toHaveAttribute('aria-pressed', 'false');
     await okno.getByLabel('Nazwa szablonu').fill('Moje zaklęcia');
     await okno.getByRole('button', { name: 'Utwórz szablon' }).click();
 
@@ -40,7 +36,9 @@ test.describe('UI2 R3 / Plan S S3 – okna Nowy szablon i Nowy projekt', () => {
       'aria-selected',
       'true',
     );
-    await expect(page.getByTestId('kafelek-szablonu').first()).toContainText('Moje zaklęcia');
+    const kafelki = page.getByTestId('kafelek-szablonu');
+    await expect(kafelki).toHaveCount(1);
+    await expect(kafelki).toContainText('Moje zaklęcia');
   });
 
   test('Nowy szablon (import .kartyrpg-szablon) i Nowy projekt z Moich szablonów', async ({

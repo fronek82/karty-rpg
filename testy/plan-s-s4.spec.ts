@@ -25,7 +25,7 @@ test.describe('Plan S (S4) – Edytor szablonu poza projektem (#/szablon/<id>)',
 
     // Pasek nad kartą: bez zakładek wielu szablonów i bez „＋ Nowy szablon”, jest „Szablon ▾” i „brak tyłu”.
     await expect(page.locator('.edytor-ui2-zakladka')).toHaveCount(0);
-    await expect(page.locator('.edytor-ui2-brak-tylu')).toBeVisible();
+    await expect(page.locator('.edytor-ui2-strona-aktywna-etykieta')).toHaveText('Przód');
     await page.getByTestId('menu-szablon-przycisk').click();
     const menu = page.getByTestId('menu-szablon');
     await expect(menu.getByRole('menuitem', { name: 'Duplikuj szablon' })).toBeVisible();
@@ -100,32 +100,17 @@ test.describe('Plan S (S4) – Edytor szablonu poza projektem (#/szablon/<id>)',
     await expect(page.getByTestId('pasek-komunikatu')).toBeVisible();
   });
 
-  test('+ Dodaj tył, przełącznik Przód | Tył oraz Usuń szablon z potwierdzeniem', async ({
-    page,
-  }) => {
+  test('samodzielny tył i usuwanie szablonu z potwierdzeniem', async ({ page }) => {
     await page.goto('./');
     await page.getByTestId('start-nowy-szablon').click();
     const oknoSz = page.getByTestId('okno-nowy-szablon');
-    await oknoSz.getByLabel('Nazwa szablonu').fill('Szablon z tyłem');
+    await oknoSz.getByLabel('Nazwa szablonu').fill('Samodzielny tył');
+    await oknoSz.getByRole('button', { name: /Tył \(rewers\)/ }).click();
     await oknoSz.getByRole('button', { name: 'Utwórz szablon' }).click();
     await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
 
-    // Najpierw brak tyłu → kliknięcie „+ Dodaj tył” tworzy tył i przechodzi do jego edycji.
-    await expect(page.locator('.edytor-ui2-brak-tylu')).toBeVisible();
-    await page.getByRole('button', { name: '+ Dodaj tył' }).click();
-    await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
-
-    // Przełącznik Przód | Tył pozwala wrócić na Przód.
-    const przelacznik = page.getByRole('tablist', { name: /Strona karty/i });
-    await expect(przelacznik.getByRole('tab', { name: 'Tył' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await przelacznik.getByRole('tab', { name: 'Przód' }).click();
-    await expect(przelacznik.getByRole('tab', { name: 'Przód' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    await expect(page.locator('.edytor-ui2-strona-aktywna-etykieta')).toHaveText('Tył');
+    await expect(page.getByRole('tablist', { name: /Strona karty/i })).toHaveCount(0);
 
     // Menu Szablon ▾ → Usuń szablon pokazuje okno potwierdzenia i wraca do Moich szablonów.
     await page.getByTestId('menu-szablon-przycisk').click();

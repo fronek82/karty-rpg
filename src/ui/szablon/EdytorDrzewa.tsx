@@ -196,9 +196,6 @@ export interface TrybBibliotekiEdytora {
   etykietaPowrotu: string;
   hrefPowrotu: string;
   dopisekKopii?: string | undefined;
-  adresPrzod?: string | undefined;
-  adresTyl?: string | undefined;
-  onDodajTyl?: (() => void) | undefined;
   onUsun?: (() => void) | undefined;
 }
 
@@ -1097,52 +1094,11 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
               aria-label={t('edytor.menuSzablon')}
             >
               {u.trybBiblioteki ? (
-                u.trybBiblioteki.adresPrzod && u.trybBiblioteki.adresTyl ? (
-                  <div
-                    className="edytor-ui2-strony"
-                    role="tablist"
-                    aria-label={t('edytor.stronaKarty')}
-                  >
-                    <a
-                      role="tab"
-                      aria-selected={stronaAktywna === 'przod'}
-                      href={u.trybBiblioteki.adresPrzod}
-                      className="edytor-ui2-strona-btn"
-                      onClick={(e) => sprawdzWyjscie(e, u.trybBiblioteki!.adresPrzod!)}
-                    >
-                      {t('edytor.przod')}
-                    </a>
-                    <a
-                      role="tab"
-                      aria-selected={stronaAktywna === 'tyl'}
-                      href={u.trybBiblioteki.adresTyl}
-                      className="edytor-ui2-strona-btn"
-                      onClick={(e) => sprawdzWyjscie(e, u.trybBiblioteki!.adresTyl!)}
-                    >
-                      {t('edytor.tyl')}
-                    </a>
-                  </div>
-                ) : (
-                  <div className="edytor-ui2-strony-info">
-                    <span className="edytor-ui2-strona-aktywna-etykieta">
-                      {stronaAktywna === 'tyl' ? t('edytor.tyl') : t('edytor.przod')}
-                    </span>
-                    {stronaAktywna === 'przod' && (
-                      <>
-                        <span className="edytor-ui2-brak-tylu">· {t('szablony.brakTylu')}</span>
-                        {u.trybBiblioteki.onDodajTyl && (
-                          <button
-                            type="button"
-                            className="edytor-ui2-nowy-szablon"
-                            onClick={u.trybBiblioteki.onDodajTyl}
-                          >
-                            {t('szablony.dodajTyl')}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )
+                <div className="edytor-ui2-strony-info">
+                  <span className="edytor-ui2-strona-aktywna-etykieta">
+                    {stronaAktywna === 'tyl' ? t('edytor.tyl') : t('edytor.przod')}
+                  </span>
+                </div>
               ) : null}
               <div className="edytor-ui2-menu-opakowanie" ref={menuSzablonRef}>
                 <button

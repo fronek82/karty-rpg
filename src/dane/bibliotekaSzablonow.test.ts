@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { WERSJA_SCHEMATU, type DaneZasobow, type Projekt } from '../model/projekt';
 import type { Rewers, Szablon } from '../model/szablon';
 import { pakietMausritter } from '../pakiety/mausritter';
-import { eksportujProjekt, importujProjekt } from './archiwum';
+import { eksportujProjekt, eksportujSzablon, importujProjekt } from './archiwum';
 import { BazaDexie, BazaProjektow } from './baza';
 import { skrotSzablonu, unikalnaNazwaSzablonu } from './bibliotekaSzablonow';
 import { ZNACZNIK_MIGRACJI } from './migracjaBiblioteki';
@@ -291,7 +291,37 @@ describe('migracja S1: przeniesienie szablonów do tabeli szablony', () => {
 });
 
 describe('biblioteka szablonów: import i eksport plików', () => {
-  it('eksport i import .kartyrpg-szablon działa bezpośrednio na bibliotece (przód z tyłem i sam tył)', async () => {
+  it('importuje dawną parę jako osobne szablony i zachowuje obraz tyłu', async () => {
+    const baza = new BazaProjektow('s1-import-dawnej-pary');
+    const obraz = {
+      rodzaj: 'obraz' as const,
+      id: 'obraz-tylu',
+      nazwa: 'tyl.png',
+      format: 'png' as const,
+      szerokosc: 100,
+      wysokosc: 100,
+    };
+    const rewers = { ...rewersTestowy('r1', 'Tył'), teksturaTla: obraz.id };
+    const szablon = { ...szablonTestowy('s1', 'Przód'), rewersId: rewers.id };
+    const projekt = {
+      ...projektWlasny('dawna-para', 'Dawna para', [szablon], { rewersy: [rewers] }),
+      zasoby: [obraz],
+    };
+    const { bajty } = eksportujSzablon(projekt, new Map([[obraz.id, PNG]]), szablon.id);
+
+    const wynik = await baza.importujSzablonDoBiblioteki(bajty);
+    const przod = await baza.szablonBiblioteki(wynik.id);
+    const [tyl] = await baza.szablonyBiblioteki('rewers');
+    expect(przod?.szablon?.rewersId).toBeUndefined();
+    expect(przod?.domyslnyRewersId).toBeUndefined();
+    expect(tyl?.id).toBe(wynik.rewersId);
+    const [zasob] = await baza.wpisyBiblioteki('obraz');
+    expect(tyl?.rewers?.teksturaTla).toBe(zasob?.id);
+    expect(zasob).toBeDefined();
+    baza.zamknij();
+  });
+
+  it('eksport i import .kartyrpg-szablon działa bezpośrednio na bibliotece (osobny przód i tył)', async () => {
     const baza1 = new BazaProjektow('s1-eksport-1');
     const baza2 = new BazaProjektow('s1-eksport-2');
 
@@ -319,17 +349,17 @@ describe('biblioteka szablonów: import i eksport plików', () => {
       { domyslnyRewersId: dodanyRewers.id },
     );
 
-    // Eksport przodu (z przypiętym tyłem) z bazy 1 i import do pustej bazy 2.
+    // Eksport przodu z dawnego powiązania i import do pustej bazy 2.
     const { bajty } = await baza1.eksportujSzablonZBiblioteki(dodanySzablon.id);
     const zaimportowany = await baza2.importujSzablonDoBiblioteki(bajty);
     expect(zaimportowany.rodzaj).toBe('awers');
     expect(zaimportowany.nowy).toBe(true);
-    expect(zaimportowany.rewersId).toBeDefined();
+    expect(zaimportowany.rewersId).toBeUndefined();
 
-    // Obraz trafił do biblioteki zasobów bazy 2, a szablon i tył do biblioteki szablonów.
+    // Obraz trafił do biblioteki zasobów bazy 2, a sam przód do biblioteki szablonów.
     expect(await baza2.wpisyBiblioteki('obraz')).toHaveLength(1);
     expect(await baza2.szablonyBiblioteki('awers')).toHaveLength(1);
-    expect(await baza2.szablonyBiblioteki('rewers')).toHaveLength(1);
+    expect(await baza2.szablonyBiblioteki('rewers')).toHaveLength(0);
 
     // Ponowny import tego samego pliku deduplikuje po skrócie.
     const drugi = await baza2.importujSzablonDoBiblioteki(bajty);

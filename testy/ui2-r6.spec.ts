@@ -3,11 +3,11 @@ import { expect, test } from '@playwright/test';
 test('R6: Krok 2 Karty – dodawanie kart, Podgląd/Tabela, Przód/Tył/Obie, kopie i tył karty', async ({
   page,
 }) => {
-  // Utworzenie szablonu (przód + tył) z polem Tekst i projektu z tego szablonu (Plan S S5).
+  // Utworzenie osobnych szablonów przodu i tyłu z polem Tekst i projektu z tego szablonu (Plan S S5).
   await page.goto('./');
   await page.getByTestId('start-nowy-szablon').click();
   const oknoSz = page.getByTestId('okno-nowy-szablon');
-  await oknoSz.getByRole('button', { name: /Tył \(rewers\)/ }).click();
+
   await oknoSz.getByRole('button', { name: 'Utwórz szablon' }).click();
   await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
   await expect(page.locator('.karta-podgladu')).toBeVisible();
@@ -20,11 +20,20 @@ test('R6: Krok 2 Karty – dodawanie kart, Podgląd/Tabela, Przód/Tył/Obie, ko
     .click();
   await expect(page.locator('header.ui2-naglowek')).toContainText(/zapisano/i);
   await page.getByRole('link', { name: '← Szablony' }).click();
+  await page.getByTestId('start-nowy-szablon').click();
+  const oknoTylu = page.getByTestId('okno-nowy-szablon');
+  await oknoTylu.getByLabel('Nazwa szablonu').fill('Tył testowy');
+  await oknoTylu.getByRole('button', { name: /Tył \(rewers\)/ }).click();
+  await oknoTylu.getByRole('button', { name: 'Utwórz szablon' }).click();
+  await page.getByRole('link', { name: '← Szablony' }).click();
   await expect(page.getByTestId('kafelek-szablonu')).toHaveCount(2, { timeout: 10000 });
 
   await page.getByTestId('start-nowe-karty').click();
   const okno = page.getByTestId('okno-nowy-projekt');
   await okno.getByTestId('np-lista-szablonow').locator('button').first().click();
+  await okno
+    .getByLabel('Domyślny szablon tyłu', { exact: false })
+    .selectOption({ label: 'Tył testowy · 63×88 mm' });
   await okno.getByRole('button', { name: 'Utwórz projekt' }).click();
   await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
   await expect(page.getByTestId('pasek-stanu-kart')).toBeVisible();

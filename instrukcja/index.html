@@ -320,8 +320,8 @@
               alt="Okno Nowy szablon z polem nazwy, wyborem rozmiaru karty, orientacją oraz przyciskami Przód i Tył"
             />
             <figcaption>
-              Okno „Nowy szablon”: nazwa szablonu, wybór rozmiaru i orientacji oraz niezależny wybór
-              stron „Przód (awers)” i „Tył (rewers)”.
+              Okno „Nowy szablon”: nazwa szablonu, wybór rozmiaru i orientacji oraz wybór jednej
+              strony karty.
             </figcaption>
           </figure>
           <ol>
@@ -339,9 +339,8 @@
               (wtedy wpisujesz „Szerokość (mm)” i „Wysokość (mm)”).
             </li>
             <li>
-              W sekcji „4 · STRONY KARTY” włącz „Przód (awers)”, „Tył (rewers)” albo obie strony
-              naraz. Gdy wybierzesz obie, tył od razu dostaje ten sam rozmiar i zostaje przypięty do
-              przodu.
+              W sekcji „4 · STRONY KARTY” wybierz „Przód (awers)” albo „Tył (rewers)”. Każda strona
+              jest osobnym szablonem.
             </li>
             <li>
               Kliknij „Utwórz szablon” („Anuluj” zamyka okno bez zapisu). Nowy szablon trafia do
@@ -379,11 +378,10 @@
               „zapisano”.
             </li>
             <li>
-              <strong>Pasek nad kartą:</strong> przełącznik „Przód” i „Tył” przełącza edytowaną
-              stronę karty (jeśli przód nie ma jeszcze tyłu, przycisk „+ Dodaj tył” tworzy pasujący
-              tył w tym samym rozmiarze). Menu „Szablon” zawiera akcje: „Duplikuj szablon”, „Eksport
-              do pliku” (pobiera <code>.kartyrpg-szablon</code>), „Importuj (zastąp)…” (podmienia
-              wygląd z pliku), „Układ ze zdjęcia (AI)…”, „Zmień rozmiar karty…” oraz „Usuń szablon”.
+              <strong>Pasek nad kartą:</strong> etykieta „Przód” lub „Tył” wskazuje edytowaną
+              stronę. Menu „Szablon” zawiera akcje: „Duplikuj szablon”, „Eksport do pliku” (pobiera
+              <code>.kartyrpg-szablon</code>), „Importuj (zastąp)…” (podmienia wygląd z pliku),
+              „Układ ze zdjęcia (AI)…”, „Zmień rozmiar karty…” oraz „Usuń szablon”.
             </li>
             <li>
               <strong>Lewy pasek „Dodaj element”:</strong> zawiera klocki podzielone na cztery
@@ -645,10 +643,8 @@
               <code>.kartyrpg</code>).
             </li>
             <li>
-              Zaznacz jeden albo kilka szablonów z listy „Wybierz szablony dla projektu
-              (opcjonalnie)” i kliknij „Utwórz projekt”. Jeśli nie masz jeszcze szablonów, przycisk
-              „+ Nowy szablon” w tym oknie pozwala utworzyć pierwszy, albo możesz utworzyć pusty
-              projekt i dodać szablony później.
+              Zaznacz szablony przodu i opcjonalnie wybierz „Domyślny szablon tyłu (opcjonalnie)”.
+              Kliknij „Utwórz projekt”. Możesz też utworzyć pusty projekt i dodać szablony później.
             </li>
             <li>
               W otwartym kroku „Karty” kliknij szablon w lewym pasku (albo przeciągnij go na obszar
@@ -883,15 +879,11 @@
           </p>
           <h3 id="pl-rewersy">Tyły kart</h3>
           <ol>
+            <li>Aby utworzyć tył karty, wybierz „Tył (rewers)” w oknie „Nowy szablon”.</li>
             <li>
-              Tył karty utworzysz w oknie „Nowy szablon” (włączając „Tył (rewers)” osobno albo razem
-              z przodem) albo przyciskiem „+ Dodaj tył” nad kartą w edytorze szablonu.
-            </li>
-            <li>
-              Tył edytujesz w tym samym edytorze szablonu co przód (bez zmiennych pól danych).
-              Domyślny tył szablonu przypina się przy jego tworzeniu (w „Nowy szablon” albo
-              przyciskiem „+ Dodaj tył”). W projekcie możesz dodatkowo ustawić „Domyślny tył talii”
-              w panelu „Ustawienia druku” (tył z projektu albo „Z Moich szablonów”) albo nadpisać
+              Tył edytujesz w tym samym edytorze szablonu co przód (bez zmiennych pól danych). W
+              oknie „Nowy projekt” możesz wybrać szablony przodu i domyślny szablon tyłu. W
+              projekcie możesz zmienić domyślny tył talii w panelu „Ustawienia druku” lub nadpisać
               tył wybranej karty polem „Tył karty” w kroku „Karty” („Brak tyłu” lub „Bez tyłu”
               wyłącza tył).
             </li>
@@ -1316,8 +1308,8 @@
               alt="The New template dialog with name input, card size picker, orientation and Front and Back toggles"
             />
             <figcaption>
-              “New template” dialog: template name, size and orientation picker, and independent
-              “Front” and “Back” toggles.
+              “New template” dialog: template name, size and orientation picker, and a choice of one
+              card side.
             </figcaption>
           </figure>
           <ol>
@@ -1335,8 +1327,7 @@
               “Width (mm)” and “Height (mm)”).
             </li>
             <li>
-              Under “4 · CARD SIDES”, enable “Front”, “Back” or both. Selecting both creates a
-              matching back of the same size attached to the front.
+              Under “4 · CARD SIDES”, choose “Front” or “Back”. Each side is a separate template.
             </li>
             <li>
               Click “Create template” (“Cancel” closes without saving). The new template is saved in
@@ -1375,11 +1366,10 @@
               <kbd>S</kbd>); a saved template shows “saved”.
             </li>
             <li>
-              <strong>Bar above the card:</strong> the “Front” and “Back” switch toggles the active
-              side (if a front has no back yet, “+ Add back” creates a matching back in the same
-              size). The “Template” menu holds “Duplicate template”, “Export to file” (downloads
-              <code>.kartyrpg-szablon</code>), “Import (replace)…” (replaces the design from a
-              file), “Layout from photo (AI)…”, “Change card size…” and “Delete template”.
+              <strong>Bar above the card:</strong> the “Front” or “Back” label indicates the side
+              you are editing. The “Template” menu holds “Duplicate template”, “Export to file”
+              (downloads <code>.kartyrpg-szablon</code>), “Import (replace)…” (replaces the design
+              from a file), “Layout from photo (AI)…”, “Change card size…” and “Delete template”.
             </li>
             <li>
               <strong>Left “Add element” bar:</strong> lists building blocks in four groups:
@@ -1631,9 +1621,8 @@
               selected (“Import project file” loads an existing <code>.kartyrpg</code> file).
             </li>
             <li>
-              Pick one or more templates under “Choose templates for the project (optional)” and
-              click “Create project”. If you have no templates yet, click “+ New template” right in
-              this dialog, or create an empty project and add templates later.
+              Select front templates and optionally choose a “Default back template (optional)”.
+              Click “Create project”. You can also create an empty project and add templates later.
             </li>
             <li>
               On the “Cards” screen, click a template in the left sidebar (or drag it onto the card
@@ -1860,16 +1849,12 @@
           </p>
           <h3 id="en-rewersy">Card backs</h3>
           <ol>
+            <li>To create a card back, choose “Back” in “New template”.</li>
             <li>
-              Create a back in “New template” (enabling “Back” alone or with “Front”) or with “+ Add
-              back” above the card in the template editor.
-            </li>
-            <li>
-              Edit the back in the same template editor as fronts (without variable data fields). A
-              default back attaches to a template when created (in “New template” or via “+ Add
-              back”). Inside a project you can also set “Default deck back” in “Print settings” (a
-              back from the project or “From My templates”) or override individual cards with “Card
-              back” on the “Cards” screen (“No back” disables it).
+              Edit a back in the same template editor as fronts. In “New project”, choose front
+              templates and a default back template. You can change the default deck back in “Print
+              settings” or override it for individual cards with “Card back” on the “Cards” screen
+              (“No back” disables it).
             </li>
             <li>
               Front and back should share the same size, orientation and corners. Assigning a

@@ -116,7 +116,6 @@ test.describe('układ', () => {
     const okno = page.getByTestId('okno-nowy-szablon');
     await okno.getByLabel(/NAZWA SZABLONU/i).fill('Rewers ze startu');
     await okno.getByRole('button', { name: /Tył/ }).click();
-    await okno.getByRole('button', { name: /Przód/ }).click();
     await okno.getByRole('button', { name: 'Utwórz szablon' }).click();
     await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
     await page.getByRole('link', { name: '← Szablony' }).click();

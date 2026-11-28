@@ -225,25 +225,15 @@ export function ListaProjektow({
     };
   }, [zakladka, widoczneProjekty, miniatury]);
 
-  // Generowanie brakujących miniatur dla „Moich szablonów” (przody i przypięte tyły).
+  // Generowanie brakujących miniatur dla „Moich szablonów”.
   useEffect(() => {
     if (zakladka !== 'szablony' || widoczneSzablony.length === 0) return;
-    const poId = new Map(szablonyBib.map((w) => [w.id, w] as const));
     const doNarysowania: WpisSzablonu[] = [];
-    const dodaj = (w: WpisSzablonu | undefined) => {
-      if (!w) return;
+    for (const w of widoczneSzablony) {
       const klucz = kluczMiniaturyBiblioteki(w.id);
-      if (
-        !miniatury.has(klucz) &&
-        !wyrenderowaneKarty.current.has(klucz) &&
-        !doNarysowania.some((x) => x.id === w.id)
-      ) {
+      if (!miniatury.has(klucz) && !wyrenderowaneKarty.current.has(klucz)) {
         doNarysowania.push(w);
       }
-    };
-    for (const w of widoczneSzablony) {
-      dodaj(w);
-      if (w.domyslnyRewersId) dodaj(poId.get(w.domyslnyRewersId));
     }
     if (doNarysowania.length === 0) return;
 
@@ -313,7 +303,6 @@ export function ListaProjektow({
       const nowy =
         w.rodzaj === 'awers' && w.szablon
           ? await baza().dodajSzablonDoBiblioteki(w.szablon, w.role, {
-              ...(w.domyslnyRewersId ? { domyslnyRewersId: w.domyslnyRewersId } : {}),
               bezDeduplikacji: true,
             })
           : w.rewers
@@ -689,10 +678,6 @@ export function ListaProjektow({
         <ul className="riso-siatka kafelki-projektow">
           {widoczneSzablony.map((w) => {
             const urlGlowny = miniaturyUrl.get(kluczMiniaturyBiblioteki(w.id));
-            const urlTylu =
-              w.rodzaj === 'awers' && w.domyslnyRewersId
-                ? miniaturyUrl.get(kluczMiniaturyBiblioteki(w.domyslnyRewersId))
-                : undefined;
             const czyRewers = w.rodzaj === 'rewers';
             const href = `#/szablon/${encodeURIComponent(w.id)}`;
             const wymiary = wymiaryWpisuSzablonu(w);
@@ -710,14 +695,9 @@ export function ListaProjektow({
                   </label>
                 )}
                 <a href={href} className="riso-podglad miniatura" aria-hidden="true" tabIndex={-1}>
-                  <div
-                    className={`riso-karta-okladka${urlGlowny && urlTylu ? ' riso-karta-para' : ''}`}
-                  >
-                    {urlGlowny || urlTylu ? (
-                      <>
-                        {urlGlowny && <img alt="" src={urlGlowny} />}
-                        {urlTylu && <img alt="" src={urlTylu} />}
-                      </>
+                  <div className="riso-karta-okladka">
+                    {urlGlowny ? (
+                      <img alt="" src={urlGlowny} />
                     ) : (
                       <div className="riso-karta-zastepcza">◆</div>
                     )}

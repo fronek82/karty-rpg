@@ -41,13 +41,12 @@ test.describe('Plan S (S3) – Moje szablony, Nowy szablon i Nowy projekt', () =
     await expect(oknoProjekt).toBeVisible();
     await oknoProjekt.getByRole('button', { name: '+ Nowy szablon' }).click();
 
-    // 1) Tworzymy szablon „Zaklęcie” (przód + tył, Poziomo 88×63 mm).
+    // 1) Tworzymy osobny przód „Zaklęcie” (Poziomo 88×63 mm).
     const oknoSzablon = page.getByTestId('okno-nowy-szablon');
     await expect(oknoSzablon).toBeVisible();
     await oknoSzablon.getByLabel('Nazwa szablonu').fill('Zaklęcie');
     await oknoSzablon.getByRole('button', { name: 'Poziomo' }).click();
     await expect(oknoSzablon.getByRole('button', { name: /Poker/ })).toContainText('88×63');
-    await oknoSzablon.getByRole('button', { name: /Tył \(rewers\)/ }).click();
     await oknoSzablon.getByRole('button', { name: 'Utwórz szablon' }).click();
 
     // Po utworzeniu otwiera się samodzielny edytor szablonu (#/szablon/<id>); powrót prowadzi na zakładkę Moje szablony.
@@ -57,6 +56,13 @@ test.describe('Plan S (S3) – Moje szablony, Nowy szablon i Nowy projekt', () =
       'aria-selected',
       'true',
     );
+    await page.getByTestId('start-nowy-szablon').click();
+    await oknoSzablon.getByLabel('Nazwa szablonu').fill('Tył zaklęć');
+    await oknoSzablon.getByRole('button', { name: 'Poziomo' }).click();
+    await oknoSzablon.getByRole('button', { name: /Tył \(rewers\)/ }).click();
+    await oknoSzablon.getByRole('button', { name: 'Utwórz szablon' }).click();
+    await page.getByRole('link', { name: '← Szablony' }).click();
+
     const kafelkiSzablonow = page.getByTestId('kafelek-szablonu');
     await expect(kafelkiSzablonow).toHaveCount(2, { timeout: 10000 });
     await expect(kafelkiSzablonow.filter({ hasText: 'Zaklęcie' }).first()).toContainText('88×63');
@@ -98,7 +104,14 @@ test.describe('Plan S (S3) – Moje szablony, Nowy szablon i Nowy projekt', () =
       .click();
     await listaWyboru.getByRole('button', { name: /Czar/i }).first().click();
     await expect(oknoProjekt).toContainText('Wybrano szablonów: 2');
+    const wyborTylu = oknoProjekt.getByLabel('Domyślny szablon tyłu', { exact: false });
+    await expect(wyborTylu).toHaveValue('');
+    await wyborTylu.selectOption({ label: 'Tył zaklęć · 88×63 mm' });
     await oknoProjekt.getByRole('button', { name: 'Utwórz projekt' }).click();
+
+    const niezgodnosc = page.getByRole('dialog', { name: 'Rozmiary przodu i tyłu się różnią' });
+    await expect(niezgodnosc).toContainText('Czar');
+    await niezgodnosc.getByRole('button', { name: 'Przypisz mimo to' }).click();
 
     // Otwiera się krok Karty z kopiami obu wybranych szablonów w lewym pasku.
     await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
@@ -110,6 +123,8 @@ test.describe('Plan S (S3) – Moje szablony, Nowy szablon i Nowy projekt', () =
       .first()
       .click();
     await expect(page.getByTestId('kafelek-karty')).toHaveCount(1);
+    await page.getByRole('tab', { name: 'Tył', exact: true }).click();
+    await expect(page.getByTestId('podglad-tyl').locator('svg')).toBeVisible();
 
     await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
     await expect(page.getByText('✓ zapisano', { exact: true })).toBeVisible();

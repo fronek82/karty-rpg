@@ -4,6 +4,7 @@ import type { WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import { t } from '../../i18n';
 import { baza, nowyProjektZSzablonowBiblioteki } from '../bazaUI';
 import { kluczMiniaturyBiblioteki } from '../miniaturaRewersu';
+import { useZgodnoscTylu } from '../zgodnoscTylu';
 import { adresMiniatury } from './mojeSzablony';
 import './oknoNowyProjekt.css';
 
@@ -38,6 +39,9 @@ export function OknoNowyProjekt({ zamknij, onOtworzNowySzablon }: OknoNowyProjek
   const [nazwa, ustawNazwe] = useState('');
   const [tryb, ustawTryb] = useState<'szablony' | 'import'>('szablony');
   const [szablony, ustawSzablony] = useState<WpisSzablonu[]>([]);
+  const [tyly, ustawTyly] = useState<WpisSzablonu[]>([]);
+  const [tylId, ustawTylId] = useState('');
+  const { okno: oknoZgodnosci, potwierdz: potwierdzZgodnosc } = useZgodnoscTylu();
   const [miniatury, ustawMiniatury] = useState<Map<string, string>>(new Map());
   const [szukaj, ustawSzukaj] = useState('');
   const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(new Set());
@@ -63,10 +67,11 @@ export function OknoNowyProjekt({ zamknij, onOtworzNowySzablon }: OknoNowyProjek
 
   useEffect(() => {
     let aktywny = true;
-    Promise.all([baza().szablonyBiblioteki('awers'), baza().miniatury()])
+    Promise.all([baza().szablonyBiblioteki(), baza().miniatury()])
       .then(([lista, m]) => {
         if (!aktywny) return;
-        ustawSzablony(lista);
+        ustawSzablony(lista.filter((w) => w.rodzaj === 'awers'));
+        ustawTyly(lista.filter((w) => w.rodzaj === 'rewers'));
         const mapa = new Map<string, string>();
         for (const [k, svg] of m) mapa.set(k, adresMiniatury(svg));
         ustawMiniatury(mapa);
@@ -132,9 +137,16 @@ export function OknoNowyProjekt({ zamknij, onOtworzNowySzablon }: OknoNowyProjek
     ustawBlad(undefined);
     try {
       if (tryb === 'szablony') {
+        const tyl = tyly.find((w) => w.id === tylId)?.rewers;
+        const przody = szablony.flatMap((w) => (wybrane.has(w.id) && w.szablon ? [w.szablon] : []));
+        if (tyl && !(await potwierdzZgodnosc(przody, tyl))) {
+          ustawTrwa(false);
+          return;
+        }
         const id = await nowyProjektZSzablonowBiblioteki({
           nazwa,
           szablonIds: [...wybrane],
+          ...(tylId ? { tylId } : {}),
         });
         zamknij();
         window.location.hash = `#/projekt/${encodeURIComponent(id)}/karty`;
@@ -170,7 +182,7 @@ export function OknoNowyProjekt({ zamknij, onOtworzNowySzablon }: OknoNowyProjek
     <div
       className="np-zaslona"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) zamknij();
+        if (!trwa && e.target === e.currentTarget) zamknij();
       }}
     >
       <div
@@ -304,6 +316,27 @@ export function OknoNowyProjekt({ zamknij, onOtworzNowySzablon }: OknoNowyProjek
             </div>
           )}
 
+          {tryb === 'szablony' && tyly.length > 0 && (
+            <div className="np-sekcja">
+              <label htmlFor="np-tyl" className="np-etykieta">
+                {t('nowyProjekt.wybierzTyl')}
+              </label>
+              <select
+                id="np-tyl"
+                className="np-pole-tekstu"
+                value={tylId}
+                onChange={(e) => ustawTylId(e.target.value)}
+              >
+                <option value="">{t('karty.tylBrak')}</option>
+                {tyly.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.nazwa} · {wymiaryWpisu(w)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {tryb === 'import' && (
             <div className="np-sekcja">
               <div
@@ -359,6 +392,7 @@ export function OknoNowyProjekt({ zamknij, onOtworzNowySzablon }: OknoNowyProjek
           </div>
         </div>
       </div>
+      {oknoZgodnosci}
     </div>
   );
 }

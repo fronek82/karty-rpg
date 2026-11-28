@@ -308,14 +308,9 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
 
   const dodajKarteZMoichSzablonow = (wpis: WpisSzablonu) => {
     if (wpis.rodzaj !== 'awers' || !wpis.szablon) return;
-    const domyslnyRewers = wpis.domyslnyRewersId ? wpisyPoId.get(wpis.domyslnyRewersId) : undefined;
     let noweId = '';
     zmien((p) => {
-      const dodany = dodajKopieSzablonuDoProjektu(
-        p,
-        wpis,
-        domyslnyRewers ? { domyslnyRewers } : {},
-      );
+      const dodany = dodajKopieSzablonuDoProjektu(p, wpis);
       const sz = dodany.projekt.szablony.find((s) => s.id === dodany.szablonId);
       if (!sz) return dodany.projekt;
       noweId = unikalneIdKarty(dodany.projekt.talie);

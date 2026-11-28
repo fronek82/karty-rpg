@@ -8,11 +8,9 @@ import {
   ikonaDlaOrientacji,
   MAKS_WYMIAR_MM,
   MIN_WYMIAR_MM,
-  przelaczStrone,
   wymiaryDlaOrientacji,
   type IdFormatuKarty,
   type OrientacjaKarty,
-  type WyborStron,
 } from './nowyProjektLogika';
 import './oknoNowyProjekt.css';
 
@@ -58,7 +56,7 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
   const [orientacja, ustawOrientacje] = useState<OrientacjaKarty>('pion');
   const [wlasnaSzer, ustawWlasnaSzer] = useState(63);
   const [wlasnaWys, ustawWlasnaWys] = useState(88);
-  const [strony, ustawStrony] = useState<WyborStron>({ przod: true, tyl: false });
+  const [strona, ustawStrone] = useState<'przod' | 'tyl'>('przod');
   const [plik, ustawPlik] = useState<WczytanyPlikSzablonu>();
   const [blad, ustawBlad] = useState<string>();
   const [trwa, ustawTrwa] = useState(false);
@@ -142,17 +140,14 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
     wymiary.wys >= MIN_WYMIAR_MM &&
     wymiary.wys <= MAKS_WYMIAR_MM;
 
-  const moznaUtworzyc =
-    !trwa && (tryb === 'odZera' ? (strony.przod || strony.tyl) && wymiaryOk : Boolean(plik));
+  const moznaUtworzyc = !trwa && (tryb === 'odZera' ? wymiaryOk : Boolean(plik));
 
   const podpowiedzDolna =
     tryb === 'import'
       ? t('nowySzablon.podpowiedzImport')
-      : strony.przod && strony.tyl
-        ? t('nowySzablon.podpowiedzOba')
-        : strony.przod
-          ? t('nowySzablon.podpowiedzPrzod')
-          : t('nowySzablon.podpowiedzTyl');
+      : strona === 'przod'
+        ? t('nowySzablon.podpowiedzPrzod')
+        : t('nowySzablon.podpowiedzTyl');
 
   const utworz = async () => {
     if (!moznaUtworzyc) return;
@@ -164,8 +159,7 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
           nazwa,
           szer: wymiary.szer,
           wys: wymiary.wys,
-          przod: strony.przod,
-          tyl: strony.tyl,
+          rodzaj: strona === 'przod' ? 'awers' : 'rewers',
         });
         zamknij();
         onUtworzono?.(wynik);
@@ -352,18 +346,18 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
                 <div className="np-strony">
                   <button
                     type="button"
-                    className={`np-strona${strony.przod ? ' aktywna' : ''}`}
-                    aria-pressed={strony.przod}
-                    onClick={() => ustawStrony((s) => przelaczStrone(s, 'przod'))}
+                    className={`np-strona${strona === 'przod' ? ' aktywna' : ''}`}
+                    aria-pressed={strona === 'przod'}
+                    onClick={() => ustawStrone('przod')}
                   >
                     <span className="np-strona-tytul">{t('nowyProjekt.przod')}</span>
                     <span className="np-strona-opis">{t('nowyProjekt.przodOpis')}</span>
                   </button>
                   <button
                     type="button"
-                    className={`np-strona${strony.tyl ? ' aktywna' : ''}`}
-                    aria-pressed={strony.tyl}
-                    onClick={() => ustawStrony((s) => przelaczStrone(s, 'tyl'))}
+                    className={`np-strona${strona === 'tyl' ? ' aktywna' : ''}`}
+                    aria-pressed={strona === 'tyl'}
+                    onClick={() => ustawStrone('tyl')}
                   >
                     <span className="np-strona-tytul">{t('nowyProjekt.tyl')}</span>
                     <span className="np-strona-opis">{t('nowyProjekt.tylOpis')}</span>
