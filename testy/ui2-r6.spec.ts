@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { odczytajCsv } from '../src/dane/importTabeli';
+import { dodaj } from './szablonUI';
 
 test('R6: Krok 2 Karty – dodawanie kart, Podgląd/Tabela, Przód/Tył/Obie, kopie i tył karty', async ({
   page,
@@ -12,8 +15,7 @@ test('R6: Krok 2 Karty – dodawanie kart, Podgląd/Tabela, Przód/Tył/Obie, ko
   await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
   await expect(page.locator('.karta-podgladu')).toBeVisible();
 
-  const pasekEdytora = page.getByRole('navigation', { name: 'Dodaj element' });
-  await pasekEdytora.getByRole('button', { name: 'Tekst', exact: true }).click();
+  await dodaj(page, 'Tekst', 'Opis');
   await page
     .locator('header.ui2-naglowek')
     .getByRole('button', { name: 'Zapisz', exact: true })
@@ -72,6 +74,15 @@ test('R6: Krok 2 Karty – dodawanie kart, Podgląd/Tabela, Przód/Tył/Obie, ko
   const pierwszaKomorka = tabela.locator('tbody tr').first().locator('input[type="text"]').first();
   await pierwszaKomorka.fill('Miecz ognia');
   await expect(pierwszaKomorka).toHaveValue('Miecz ognia');
+
+  const [pobranie] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Eksport do CSV' }).click(),
+  ]);
+  const csv = odczytajCsv(readFileSync((await pobranie.path())!, 'utf8'));
+  expect(csv.naglowki).toEqual(['Opis', 'Ilość']);
+  expect(csv.wiersze[0]?.komorki).toEqual(['Miecz ognia', '1']);
+  expect(csv.wiersze[1]?.komorki[1]).toBe('3');
 
   // Powrót do Podglądu pokazuje wpisaną nazwę na kafelku.
   await page.getByRole('tab', { name: 'Podgląd' }).click();

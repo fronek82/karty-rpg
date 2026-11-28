@@ -4,7 +4,7 @@ import { MAKS_ZNACZNIKOW } from '../silnik/karta';
 import { MAKS_EGZEMPLARZY } from './kartka';
 import { kolumnySzablonu, type KolumnaDanych } from './edycja';
 import type { OpisZasobu } from '../model/projekt';
-import type { Szablon } from '../model/szablon';
+import type { Karta, Szablon } from '../model/szablon';
 import { normalizujNazwe } from '../model/nazwy';
 
 /** Pola z treścią tekstową – tylko je czyści opcja „tekst z PDF” (bez odmian, parametrów, liczb). */
@@ -37,16 +37,15 @@ export interface MapowanieImportu {
 const pelny = (r: string[]) => r.some((v) => v.trim() !== '');
 const zaDuzaTabela = () => new Error(t('tabelaImport.limit', LIMIT_TABELI));
 
-function ucieczkaCsv(wartosc: string, sep: ';' | ','): string {
-  if (wartosc.includes(sep) || wartosc.includes('"') || /[\r\n]/.test(wartosc)) {
+function ucieczkaCsv(wartosc: string): string {
+  if (/[;,"\r\n]/.test(wartosc)) {
     return `"${wartosc.replace(/"/g, '""')}"`;
   }
   return wartosc;
 }
 
 /**
- * Generuje pusty szablon CSV z nagłówkami odpowiadającymi polom szablonu karty oraz kolumną ilości,
- * gotowy do uzupełnienia w arkuszu kalkulacyjnym (Excel, Calc, Google Sheets) i ponownego importu.
+ * Generuje CSV z nazwami pól szablonu i opcjonalnymi danymi kart.
  */
 export function szablonCsv(
   szablon: Szablon,
@@ -54,25 +53,40 @@ export function szablonCsv(
     separator = ';',
     etykietaIlosci = t('tabelaImport.ilosc'),
     zBom = true,
-  }: { separator?: ';' | ','; etykietaIlosci?: string; zBom?: boolean } = {},
+    karty = [],
+  }: {
+    separator?: ';' | ',';
+    etykietaIlosci?: string;
+    zBom?: boolean;
+    karty?: readonly Karta[];
+  } = {},
 ): string {
   const kolumny = kolumnySzablonu(szablon);
-  const zliczone = new Map<string, number>();
-  for (const k of kolumny) {
-    const n = normalizujNazwe(k.nazwa);
-    zliczone.set(n, (zliczone.get(n) ?? 0) + 1);
-  }
-  const naglowki = kolumny.map((k) =>
-    (zliczone.get(normalizujNazwe(k.nazwa)) ?? 0) > 1 ? k.klucz : k.nazwa,
-  );
-  if (
-    etykietaIlosci &&
-    !naglowki.some((h) => normalizujNazwe(h) === normalizujNazwe(etykietaIlosci))
-  ) {
-    naglowki.push(etykietaIlosci);
-  }
-  const wiersz = naglowki.map((h) => ucieczkaCsv(h, separator)).join(separator);
-  return `${zBom ? '\uFEFF' : ''}${wiersz}\r\n`;
+  const etykieta = normalizujNazwe(etykietaIlosci);
+  // Nagłówek musi dać się przypisać do jednego pola przy imporcie (po nazwie lub kluczu).
+  const naglowki = kolumny.map((k) => {
+    const nazwa = normalizujNazwe(k.nazwa);
+    return !nazwa ||
+      nazwa === etykieta ||
+      kolumny.some(
+        (inna) =>
+          inna !== k &&
+          (normalizujNazwe(inna.nazwa) === nazwa || normalizujNazwe(inna.klucz) === nazwa),
+      )
+      ? k.klucz
+      : k.nazwa;
+  });
+  const dodajIlosc =
+    Boolean(etykietaIlosci) &&
+    (karty.length > 0 || !naglowki.some((h) => normalizujNazwe(h) === etykieta));
+  if (dodajIlosc) naglowki.push(etykietaIlosci);
+  const wierszCsv = (komorki: string[]) => komorki.map(ucieczkaCsv).join(separator);
+  const wiersze = karty.map((karta) => {
+    const komorki = kolumny.map((k) => karta.dane[k.klucz] ?? '');
+    if (dodajIlosc) komorki.push(String(karta.ilosc));
+    return wierszCsv(komorki);
+  });
+  return `${zBom ? '\uFEFF' : ''}${[wierszCsv(naglowki), ...wiersze].join('\r\n')}\r\n`;
 }
 
 export function tabelaZKomorek(wiersze: WierszImportu[]): TabelaImportu {
