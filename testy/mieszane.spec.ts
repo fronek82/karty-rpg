@@ -16,6 +16,7 @@ import { konturNaD, scenaDoSvg } from '../src/silnik/svg';
 import { rejestrTestowy } from '../src/silnik/__testy__/pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
 import {
+  otworzEdytorArkusza,
   kliknijPobierzPdf,
   otworzDruk,
   panelDruku,
@@ -156,7 +157,7 @@ test('przełącznik w opcjach druku: jeden rozmiar ↔ mieszane, własny układ 
   });
   await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: 'Dwa szablony', exact: true }).first().click();
+  await otworzEdytorArkusza(page, 'Dwa szablony');
   await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
   // Karta 70×120 w slocie (A4: 2 × 2 sloty).
   await slot(page, 1, 1, 1).first().click();
@@ -279,7 +280,7 @@ test('na mieszanej kartce 1×1, 1×2 i 2×1 kalibracja chroni początki linii', 
   });
   await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: nazwa, exact: true }).first().click();
+  await otworzEdytorArkusza(page, nazwa);
   const svg = page.locator('svg.svg-strony');
   const d = konturNaD(konturIkony('nozyczki', -2.75, -2.75, 5.5));
   const ikony = svg.locator(`path[d="${d}"]`);

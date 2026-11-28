@@ -593,7 +593,8 @@ export function ListaProjektow({
                 ? (miniaturyUrl.get(kluczMiniaturyRewersu(p.id, p.aktywnyRewersId)) ??
                   (czyRewersowy ? miniaturyUrl.get(p.id) : undefined))
                 : undefined;
-              const href = `#/projekt/${encodeURIComponent(p.id)}`;
+              const adresProjektu = `#/projekt/${encodeURIComponent(p.id)}`;
+              const href = czyWlasny && !czyRewersowy ? `${adresProjektu}/karty` : adresProjektu;
               return (
                 <li key={p.id} className={klasaKafelka(p.id)}>
                   {zaznaczanie && (
@@ -653,7 +654,7 @@ export function ListaProjektow({
                       <a className="riso-btn-otworz" href={href}>
                         {t('start.otworz')}
                       </a>
-                      <a className="riso-btn-drukuj" href={href}>
+                      <a className="riso-btn-drukuj" href={`${adresProjektu}/drukuj`}>
                         {t('start.drukuj')}
                       </a>
                     </div>

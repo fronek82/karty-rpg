@@ -2,6 +2,14 @@ import { expect, type Page } from '@playwright/test';
 
 /** Wspólne kroki testów edytora kartki. */
 
+export async function otworzEdytorArkusza(page: Page, nazwa: string) {
+  const adres = await page
+    .getByRole('link', { name: nazwa, exact: true })
+    .first()
+    .getAttribute('href');
+  await page.goto(adres!.replace(/\/karty$/, ''));
+}
+
 export async function nowaPustaKartka(page: Page) {
   await page.goto('./#/');
   await page.getByTestId('start-mausritter').click();

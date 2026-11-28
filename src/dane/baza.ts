@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { pakietProjektu } from '../druk/normalizacja';
 import { t } from '../i18n';
 import type { PresetUkladu } from '../model/arkusz';
 import {
@@ -742,6 +743,7 @@ export class BazaProjektow {
               wys: Math.round(r.wysokosc),
             }
         : undefined;
+      const pakiet = pakietProjektu(w.projekt);
       return {
         id: w.id,
         nazwa: pierwszyRewers?.nazwa || w.projekt.nazwa,
@@ -769,7 +771,7 @@ export class BazaProjektow {
           : {}),
         ...(niepustySzablon ? { aktywnySzablonId: niepustySzablon.id } : {}),
         ...(aktywnyRewersId ? { aktywnyRewersId } : {}),
-        ...(w.projekt.pakiet ? { pakiet: w.projekt.pakiet } : {}),
+        ...(pakiet ? { pakiet } : {}),
         ...(wymiary ? { wymiary } : {}),
       };
     });
