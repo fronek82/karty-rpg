@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { kliknijPobierzPdf } from './pomoc';
+import { otworzEdytorArkusza, kliknijPobierzPdf } from './pomoc';
 import { eksportujProjekt } from '../src/dane/archiwum';
 import { projektZPakietu } from '../src/dane/pakiet';
 import { PAKIET_WLASNY, pakietWlasny, ustawieniaKartkiDla } from '../src/dane/wlasneKarty';
@@ -259,7 +259,7 @@ for (const en of [false, true]) {
       });
       await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
       await page.keyboard.press('Escape');
-      await page.getByRole('link', { name: nazwa, exact: true }).first().click();
+      await otworzEdytorArkusza(page, nazwa);
       await expect(page.locator('html')).toHaveAttribute('lang', jezyk);
       await expect(page.locator('html')).toHaveAttribute('data-theme', motyw);
       await expect(page.locator('[data-karta="pomiary"]')).toBeVisible();

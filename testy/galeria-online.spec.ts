@@ -70,7 +70,11 @@ test('galeria online: filtry, podgląd awers+rewers, zapis do biblioteki, pobran
     .filter({ hasText: 'Karta przedmiotu' })
     .getByRole('link', { name: 'Otwórz' })
     .click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+  await page
+    .getByRole('navigation', { name: 'Dodaj karty' })
+    .getByRole('button', { name: 'Karta przedmiotu', exact: true })
+    .click();
+  await expect(page.getByTestId('podglad-przod').locator('svg')).toBeVisible();
   await context.setOffline(false);
 });
 

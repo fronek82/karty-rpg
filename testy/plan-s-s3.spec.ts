@@ -105,6 +105,25 @@ test.describe('Plan S (S3) – Moje szablony, Nowy szablon i Nowy projekt', () =
     const lewyPasek = page.getByRole('navigation', { name: /Dodaj karty/i });
     await expect(lewyPasek).toContainText('Zaklęcie');
     await expect(lewyPasek).toContainText('Czar');
+    await lewyPasek
+      .getByRole('button', { name: /Zaklęcie/ })
+      .first()
+      .click();
+    await expect(page.getByTestId('kafelek-karty')).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    await expect(page.getByText('✓ zapisano', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: '← Projekty' }).click();
+    await page.getByRole('tab', { name: 'Moje projekty' }).click();
+    const projekt = page.locator('.kafelek-projektu').filter({ hasText: 'Talia testowa S3' });
+    await projekt.getByRole('link', { name: 'Talia testowa S3', exact: true }).click();
+    await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
+    await expect(page.getByTestId('kafelek-karty')).toHaveCount(1);
+
+    await page.getByRole('link', { name: '← Projekty' }).click();
+    await projekt.getByRole('link', { name: 'Drukuj', exact: true }).click();
+    await expect(page).toHaveURL(/#\/projekt\/[^/]+\/drukuj$/);
+    await expect(page.locator('.strona-kartki .svg-strony').first()).toBeVisible();
 
     // Powrót na start: przy szablonach widać „kopia w 1 projekcie”.
     await page.goto('./#/');
