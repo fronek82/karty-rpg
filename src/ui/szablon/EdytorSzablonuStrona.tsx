@@ -15,12 +15,10 @@ import {
 } from '../../dane/bibliotekaUzytkownika';
 import { cofnij, ponow, pustaHistoria, zapamietaj, type Historia } from '../../dane/historia';
 import { projektZPakietu } from '../../dane/pakiet';
-import { nowyRewers } from '../../dane/rewers';
 import { BladDanych } from '../../dane/schemat';
 import { dodajSzablonZKartka, PAKIET_WLASNY, pakietWlasny } from '../../dane/wlasneKarty';
 import { t, tn } from '../../i18n';
 import type { DaneZasobow, Projekt } from '../../model/projekt';
-import { wymiaryKarty } from '../../model/szablon';
 import { AktywnyProjektKontekst } from '../AktywnyProjektKontekst';
 import { baza } from '../bazaUI';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
@@ -68,8 +66,6 @@ async function dodajNoweDoBiblioteki(
 
 interface ZaladowanySzablon {
   wpis: WpisSzablonu;
-  powiazanyPrzodId?: string;
-  powiazanyTylId?: string;
   liczbaKopii: number;
   powrotHref: string;
   powrotEtykieta: string;
@@ -78,7 +74,7 @@ interface ZaladowanySzablon {
 type StanSzablonuBiblioteki =
   | { typ: 'ladowanie' }
   | { typ: 'blad'; komunikat: string }
-  | { typ: 'gotowy'; dane: ZaladowanySzablon; edycja: ProjektWEdycji; wpisRef: () => WpisSzablonu };
+  | { typ: 'gotowy'; dane: ZaladowanySzablon; edycja: ProjektWEdycji };
 
 interface StanEdycjiSzablonu {
   projekt: Projekt;
@@ -127,19 +123,8 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
           return;
         }
 
-        const [kopie, wszystkieAwersy, powiazanyTyl] = await Promise.all([
-          baza().projektyZKopiaSzablonu(wpis.id),
-          wpis.rodzaj === 'rewers' ? baza().szablonyBiblioteki('awers') : Promise.resolve([]),
-          wpis.rodzaj === 'awers' && wpis.domyslnyRewersId
-            ? baza().szablonBiblioteki(wpis.domyslnyRewersId)
-            : Promise.resolve(undefined),
-        ]);
+        const kopie = await baza().projektyZKopiaSzablonu(wpis.id);
         if (!aktywny) return;
-
-        const powiazanyPrzod =
-          wpis.rodzaj === 'rewers'
-            ? wszystkieAwersy.find((a) => a.domyslnyRewersId === wpis.id)
-            : undefined;
 
         // Kontekst powrotu: z projektu (?powrot=/projekt/<pid>/karty) albo do „Moich szablonów”.
         const parametry = new URLSearchParams(zapytanie ?? '');
@@ -174,44 +159,13 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
           () => Promise.reject(new Error('brak obrazów')),
           `szablon-edytor:${wpis.id}`,
         );
-        const szablony =
-          wpis.rodzaj === 'awers' && wpis.szablon
-            ? [wpis.szablon]
-            : powiazanyPrzod?.szablon
-              ? [powiazanyPrzod.szablon]
-              : [];
-        const rewersy =
-          wpis.rodzaj === 'rewers' && wpis.rewers
-            ? [wpis.rewers]
-            : powiazanyTyl?.rewers
-              ? [powiazanyTyl.rewers]
-              : [];
-        const rolePolaczone = {
-          ...bazowy.projekt.role,
-          ...(powiazanyPrzod?.role ?? {}),
-          ...(powiazanyTyl?.role ?? {}),
-          ...wpis.role,
-        };
         const syntetyczny: Projekt = {
           ...bazowy.projekt,
           nazwa: wpis.nazwa,
           pakiet: PAKIET_WLASNY,
-          role: rolePolaczone,
-          szablony,
-          ...(rewersy.length > 0 ? { rewersy } : {}),
-          ...(wpis.rodzaj === 'awers' && powiazanyTyl?.rewers && wpis.szablon
-            ? {
-                rewersDomyslny: {
-                  [wpis.szablon.id]: powiazanyTyl.rewers.id,
-                },
-              }
-            : powiazanyPrzod?.szablon && wpis.rewers
-              ? {
-                  rewersDomyslny: {
-                    [powiazanyPrzod.szablon.id]: wpis.rewers.id,
-                  },
-                }
-              : {}),
+          role: { ...bazowy.projekt.role, ...wpis.role },
+          szablony: wpis.rodzaj === 'awers' && wpis.szablon ? [wpis.szablon] : [],
+          ...(wpis.rodzaj === 'rewers' && wpis.rewers ? { rewersy: [wpis.rewers] } : {}),
         };
         const zGlobalnymi = await baza().widokProjektu(syntetyczny, bazowy.zasoby);
         if (!aktywny) return;
@@ -229,8 +183,6 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
           typ: 'gotowy',
           dane: {
             wpis,
-            ...(powiazanyPrzod ? { powiazanyPrzodId: powiazanyPrzod.id } : {}),
-            ...(powiazanyTyl ? { powiazanyTylId: powiazanyTyl.id } : {}),
             liczbaKopii: kopie.length,
             powrotHref,
             powrotEtykieta,
@@ -422,7 +374,6 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
     typ: 'gotowy',
     dane: stan.dane,
     edycja,
-    wpisRef: () => refWpis.current ?? stan.dane.wpis,
   };
 }
 
@@ -434,7 +385,6 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
   const stan = useSzablonBiblioteki(id, zapytanie);
   const [kopiaWlasna, ustawKopieWlasna] = useState<{ adres: string; tekst: string }>();
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
-  const dodajeTyl = useRef(false);
 
   if (stan.typ === 'blad') {
     return (
@@ -451,9 +401,8 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
     return <p className="tresc">{t('projekty.wczytywanie')}</p>;
   }
 
-  const { edycja, wpisRef } = stan;
-  const { wpis, powiazanyPrzodId, powiazanyTylId, liczbaKopii, powrotHref, powrotEtykieta } =
-    stan.dane;
+  const { edycja } = stan;
+  const { wpis, liczbaKopii, powrotHref, powrotEtykieta } = stan.dane;
   const strona = wpis.rodzaj === 'rewers' ? 'tyl' : 'przod';
   const idKarty =
     strona === 'przod'
@@ -465,67 +414,16 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
       : (edycja.projekt.rewersy?.[0]?.nazwa ?? wpis.nazwa);
 
   const sufiksZapytania = zapytanie ? `?${zapytanie}` : '';
-  const adresPrzod =
-    strona === 'przod'
-      ? `#/szablon/${encodeURIComponent(wpis.id)}${sufiksZapytania}`
-      : powiazanyPrzodId
-        ? `#/szablon/${encodeURIComponent(powiazanyPrzodId)}${sufiksZapytania}`
-        : undefined;
-  const adresTyl =
-    strona === 'tyl'
-      ? `#/szablon/${encodeURIComponent(wpis.id)}${sufiksZapytania}`
-      : powiazanyTylId
-        ? `#/szablon/${encodeURIComponent(powiazanyTylId)}${sufiksZapytania}`
-        : undefined;
-
-  const dodajTyl = async () => {
-    if (wpis.rodzaj !== 'awers' || dodajeTyl.current) return;
-    const p = edycja.projekt;
-    const sz = p.szablony[0] ?? wpis.szablon;
-    if (!sz) return;
-    dodajeTyl.current = true;
-    try {
-      const wym = wymiaryKarty(sz);
-      const { projekt: zRewersem, id: rewersId } = nowyRewers(p, {
-        nazwa: `${sz.nazwa} (${t('projekty.stronaRewers')})`,
-        rozmiar: { szerokosc: wym.szer, wysokosc: wym.wys },
-      });
-      const r = zRewersem.rewersy?.find((x) => x.id === rewersId);
-      if (!r) return;
-      const dodany = await baza().dodajRewersDoBiblioteki(r, roleSzablonu(r, p.role), {
-        bezDeduplikacji: true,
-      });
-      const wpisTylu = await baza().szablonBiblioteki(dodany.id);
-      if (wpisTylu) await zapiszMiniatureWpisuSzablonu(wpisTylu).catch(() => undefined);
-      const zapisanyPrzod = await baza().zapiszSzablonWBibliotece({
-        ...wpisRef(),
-        szablon: sz,
-        nazwa: sz.nazwa,
-        role: roleSzablonu(sz, p.role),
-        domyslnyRewersId: dodany.id,
-      });
-      await zapiszMiniatureWpisuSzablonu(zapisanyPrzod).catch(() => undefined);
-      window.location.hash = `#/szablon/${encodeURIComponent(dodany.id)}${sufiksZapytania}`;
-    } finally {
-      dodajeTyl.current = false;
-    }
-  };
 
   const duplikujWlasne = () => {
     void (async () => {
       const p = edycja.projekt;
-      const aktualnyWpis = wpisRef();
       const dodany =
         strona === 'przod' && p.szablony[0]
           ? await baza().dodajSzablonDoBiblioteki(
               p.szablony[0],
               roleSzablonu(p.szablony[0], p.role),
-              {
-                ...(aktualnyWpis.domyslnyRewersId
-                  ? { domyslnyRewersId: aktualnyWpis.domyslnyRewersId }
-                  : {}),
-                bezDeduplikacji: true,
-              },
+              { bezDeduplikacji: true },
             )
           : p.rewersy?.[0]
             ? await baza().dodajRewersDoBiblioteki(
@@ -571,10 +469,13 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
     importuj: async (bajty) => {
       if (strona === 'przod') {
         const paczka = importujSzablon(bajty);
+        if (paczka.rewers) {
+          await baza().importujSzablonDoBiblioteki(bajty, { jako: 'rewers' });
+        }
         let nazwaImportu = paczka.szablon.nazwa;
         let ostrzezenia: string[] = [];
         await edycja.zmienZZasobami((p, d) => {
-          const w = dodajSzablonZKartka(p, d, paczka);
+          const w = dodajSzablonZKartka(p, d, { ...paczka, rewers: undefined });
           const dodany = w.projekt.szablony.find((s) => s.id === w.szablonId);
           if (!dodany) return { projekt: p, dane: d };
           nazwaImportu = dodany.nazwa;
@@ -620,9 +521,6 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
     etykietaPowrotu: powrotEtykieta,
     hrefPowrotu: powrotHref,
     ...(liczbaKopii > 0 ? { dopisekKopii: tn('szablony.dopisekKopii', liczbaKopii) } : {}),
-    adresPrzod,
-    adresTyl,
-    ...(strona === 'przod' && !adresTyl ? { onDodajTyl: () => void dodajTyl() } : {}),
     onUsun: () => ustawPotwierdzUsuniecie(true),
   };
 

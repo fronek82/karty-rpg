@@ -16,13 +16,13 @@ test.describe('Zrzuty UI2 (jasny i ciemny motyw)', () => {
         window.localStorage.setItem('karty.motyw', m);
       }, motyw);
 
-      // 1. Utwórz szablon z przodem i tyłem w Moich szablonach
+      // 1. Utwórz szablon przodu w Moich szablonach
       await page.goto('./');
       await expect(page.getByTestId('start-nowy-szablon')).toBeVisible();
       await page.getByTestId('start-nowy-szablon').click();
       const oknoSzablonu = page.getByTestId('okno-nowy-szablon');
       await oknoSzablonu.getByPlaceholder(/Zaklęcie/).fill('Karta zaklęcia');
-      await oknoSzablonu.getByRole('button', { name: /Tył \(rewers\)/ }).click();
+
       await oknoSzablonu.getByRole('button', { name: 'Utwórz szablon' }).click();
       await expect(page.locator('.karta-podgladu')).toBeVisible({ timeout: 15000 });
       await page
@@ -38,6 +38,12 @@ test.describe('Zrzuty UI2 (jasny i ciemny motyw)', () => {
 
       // 2. Wróć na start i utwórz projekt z tego szablonu
       await page.getByRole('link', { name: '← Szablony' }).click();
+      await page.getByTestId('start-nowy-szablon').click();
+      const oknoTylu = page.getByTestId('okno-nowy-szablon');
+      await oknoTylu.getByLabel('Nazwa szablonu').fill('Tył testowy');
+      await oknoTylu.getByRole('button', { name: /Tył \(rewers\)/ }).click();
+      await oknoTylu.getByRole('button', { name: 'Utwórz szablon' }).click();
+      await page.getByRole('link', { name: '← Szablony' }).click();
       await expect(page.getByTestId('kafelek-szablonu')).toHaveCount(2, { timeout: 10000 });
       await page.getByTestId('start-nowe-karty').click();
       const okno = page.getByTestId('okno-nowy-projekt');
@@ -45,6 +51,9 @@ test.describe('Zrzuty UI2 (jasny i ciemny motyw)', () => {
       await page.screenshot({ path: join(KATALOG, `nowy-projekt-${motyw}.png`) });
       await okno.getByPlaceholder(/Zaklęcia/).fill('Karty zaklęć');
       await okno.getByTestId('np-lista-szablonow').locator('button').first().click();
+      await okno
+        .getByLabel('Domyślny szablon tyłu', { exact: false })
+        .selectOption({ label: 'Tył testowy · 63×88 mm' });
       await okno.getByRole('button', { name: 'Utwórz projekt' }).click();
       await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
 

@@ -41,7 +41,6 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
     oknoSz = page.getByTestId('okno-nowy-szablon');
     await oknoSz.getByLabel('Nazwa szablonu').fill('Rewers S5');
     await oknoSz.getByRole('button', { name: /Tył \(rewers\)/ }).click();
-    await oknoSz.getByRole('button', { name: /Przód \(awers\)/ }).click();
     await oknoSz.getByRole('button', { name: 'Utwórz szablon' }).click();
     await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
     await page.getByRole('link', { name: '← Szablony' }).click();

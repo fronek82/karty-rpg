@@ -358,20 +358,11 @@ export async function nowyProjektPustaKarta(
   return `#/projekt/${encodeURIComponent(id)}/szablon/${encodeURIComponent(szablonId)}`;
 }
 
-/**
- * Tworzy nowy szablon przodu i/lub tyłu w „Moich szablonach” (Plan S, S3, sekcja 5.2).
- * Domyślny układ swobodny, wybrane wymiary w mm, strony przód / tył.
- */
+/** Tworzy jeden samodzielny szablon w „Moich szablonach”. */
 export async function utworzSzablonWBibliotece(
-  opcje: {
-    nazwa: string;
-    szer: number;
-    wys: number;
-    przod: boolean;
-    tyl: boolean;
-  },
+  opcje: { nazwa: string; szer: number; wys: number; rodzaj: 'awers' | 'rewers' },
   bazaUrl: string = import.meta.env.BASE_URL,
-): Promise<{ id: string; rodzaj: 'awers' | 'rewers'; nazwa: string; rewersId?: string }> {
+): Promise<{ id: string; rodzaj: 'awers' | 'rewers'; nazwa: string }> {
   const [
     { nowyTyl },
     { DOMYSLNE_TLO_KARTY },
@@ -384,70 +375,35 @@ export async function utworzSzablonWBibliotece(
     import('./miniaturaRewersu'),
   ]);
   const role = { tytul: 'EB Garamond', tresc: 'EB Garamond' };
-  const nazwaBazowa =
+  const { rodzaj, szer, wys } = opcje;
+  const nazwa =
     opcje.nazwa.trim() ||
-    (opcje.przod ? t('nowySzablon.domyslnaNazwa') : t('nowySzablon.domyslnaNazwaTylu'));
-
-  let rewersId: string | undefined;
-  let nazwaTylu = nazwaBazowa;
-  if (opcje.tyl) {
-    const nazwaR = opcje.przod ? `${nazwaBazowa} – ${t('projekty.stronaRewers')}` : nazwaBazowa;
-    const rewers = nowyTyl(
-      'rewers',
-      {
-        nazwa: nazwaR,
-        szer: opcje.szer,
-        wys: opcje.wys,
-        promien: 3,
-        tlo: DOMYSLNE_TLO_KARTY,
-        uklad: 'pusty',
-      },
-      t('kreator.grafikaTylu'),
-    );
-    const dodanyR = await baza().dodajRewersDoBiblioteki(rewers, role, { bezDeduplikacji: true });
-    rewersId = dodanyR.id;
-    const wpisR = await baza().szablonBiblioteki(rewersId);
-    if (wpisR) {
-      nazwaTylu = wpisR.nazwa;
-      await zapiszMiniatureWpisuSzablonu(wpisR, bazaUrl).catch(() => undefined);
-    }
-  }
-
-  if (opcje.przod) {
-    const szablon = szablonZKreatora({
-      nazwa: nazwaBazowa,
-      szer: opcje.szer,
-      wys: opcje.wys,
-      promien: 3,
-      tlo: DOMYSLNE_TLO_KARTY,
-      uklad: 'swobodny',
-    });
-    const dodanyA = await baza().dodajSzablonDoBiblioteki(szablon, role, {
-      ...(rewersId ? { domyslnyRewersId: rewersId } : {}),
-      bezDeduplikacji: true,
-    });
-    const wpisA = await baza().szablonBiblioteki(dodanyA.id);
-    if (wpisA) {
-      await zapiszMiniatureWpisuSzablonu(wpisA, bazaUrl).catch(() => undefined);
-    }
-    return {
-      id: dodanyA.id,
-      rodzaj: 'awers',
-      nazwa: wpisA?.nazwa ?? nazwaBazowa,
-      ...(rewersId ? { rewersId } : {}),
-    };
-  }
-
-  return { id: rewersId!, rodzaj: 'rewers', nazwa: nazwaTylu };
+    t(rodzaj === 'awers' ? 'nowySzablon.domyslnaNazwa' : 'nowySzablon.domyslnaNazwaTylu');
+  const ustawienia = { nazwa, szer, wys, promien: 3, tlo: DOMYSLNE_TLO_KARTY };
+  const dodany =
+    rodzaj === 'awers'
+      ? await baza().dodajSzablonDoBiblioteki(
+          szablonZKreatora({ ...ustawienia, uklad: 'swobodny' }),
+          role,
+          { bezDeduplikacji: true },
+        )
+      : await baza().dodajRewersDoBiblioteki(
+          nowyTyl('rewers', { ...ustawienia, uklad: 'pusty' }, t('kreator.grafikaTylu')),
+          role,
+          { bezDeduplikacji: true },
+        );
+  const wpis = await baza().szablonBiblioteki(dodany.id);
+  if (wpis) await zapiszMiniatureWpisuSzablonu(wpis, bazaUrl).catch(() => undefined);
+  return { id: dodany.id, rodzaj, nazwa: wpis?.nazwa ?? nazwa };
 }
 
 /**
  * Tworzy nowy projekt własnych kart z wybranych szablonów w „Moich szablonach” (Plan S, S3, sekcja 5.3).
- * Każdy wybrany szablon trafia do projektu jako kopia z `zrodlo: { id, hash }` (wraz z przypiętym tyłem).
+ * Każdy wybrany szablon trafia do projektu jako kopia z `zrodlo: { id, hash }`.
  * Można nie wybrać żadnego szablonu (projekt zaczyna pusty). Zwraca id projektu.
  */
 export async function nowyProjektZSzablonowBiblioteki(
-  opcje: { nazwa: string; szablonIds: readonly string[] },
+  opcje: { nazwa: string; szablonIds: readonly string[]; tylId?: string },
   bazaUrl: string = import.meta.env.BASE_URL,
 ): Promise<string> {
   const [
@@ -484,17 +440,18 @@ export async function nowyProjektZSzablonowBiblioteki(
 
   for (const id of opcje.szablonIds) {
     const wpis = await baza().szablonBiblioteki(id);
-    if (!wpis) continue;
-    if (wpis.rodzaj === 'awers') {
-      const domyslnyRewers = wpis.domyslnyRewersId
-        ? await baza().szablonBiblioteki(wpis.domyslnyRewersId)
-        : undefined;
-      projekt = dodajKopieSzablonuDoProjektu(projekt, wpis, {
-        ...(domyslnyRewers ? { domyslnyRewers } : {}),
-      }).projekt;
-    } else if (wpis.rodzaj === 'rewers') {
-      projekt = dodajKopieRewersuDoProjektu(projekt, wpis).projekt;
+    if (wpis?.rodzaj === 'awers') {
+      projekt = dodajKopieSzablonuDoProjektu(projekt, wpis).projekt;
     }
+  }
+
+  const tyl = opcje.tylId ? await baza().szablonBiblioteki(opcje.tylId) : undefined;
+  if (tyl?.rodzaj === 'rewers') {
+    const kopia = dodajKopieRewersuDoProjektu(projekt, tyl);
+    projekt = {
+      ...kopia.projekt,
+      talie: kopia.projekt.talie.map((talia) => ({ ...talia, rewersId: kopia.rewersId })),
+    };
   }
 
   return zapiszNowyProjekt(projekt, bazowy.zasoby);

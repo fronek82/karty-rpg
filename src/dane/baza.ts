@@ -155,6 +155,7 @@ export function czyProjektRewersowy(projekt: Projekt): boolean {
     (projekt.rewersy?.length ?? 0) > 0 &&
     projekt.szablony.length === 1 &&
     projekt.szablony[0]!.korzen.dzieci.length === 0 &&
+    !projekt.szablony[0]!.zrodlo &&
     projekt.talie.every((t) => t.karty.length === 0)
   );
 }
@@ -1236,19 +1237,8 @@ export class BazaProjektow {
     const wpis = await this.db.szablony.get(id);
     if (!wpis) throw new BladDanych(t('dane.brakSzablonu', { id }));
     const { czcionkiSzablonu, eksportujRewers, eksportujSzablon } = await import('./archiwum');
-    const wpisRewersu =
-      wpis.rodzaj === 'awers' && wpis.domyslnyRewersId
-        ? await this.db.szablony.get(wpis.domyslnyRewersId)
-        : undefined;
-    const domyslnyRewers = wpisRewersu?.rewers;
-    const szablon =
-      wpis.rodzaj === 'awers' && wpis.szablon
-        ? {
-            ...wpis.szablon,
-            ...(domyslnyRewers ? { rewersId: domyslnyRewers.id } : {}),
-          }
-        : undefined;
-    const rewers = wpis.rodzaj === 'rewers' ? wpis.rewers : domyslnyRewers;
+    const szablon = wpis.rodzaj === 'awers' ? wpis.szablon : undefined;
+    const rewers = wpis.rodzaj === 'rewers' ? wpis.rewers : undefined;
     const teraz = wpis.zmieniono;
     const syntetyczny: Projekt = {
       wersja: WERSJA_SCHEMATU,
@@ -1256,7 +1246,7 @@ export class BazaProjektow {
       nazwa: wpis.nazwa,
       utworzono: teraz,
       zmieniono: teraz,
-      role: { ...(wpisRewersu?.role ?? {}), ...wpis.role },
+      role: wpis.role,
       zasoby: [],
       szablony: szablon ? [szablon] : [],
       ...(rewers ? { rewersy: [rewers] } : {}),
@@ -1339,9 +1329,7 @@ export class BazaProjektow {
       zapisanyRewers = await this.dodajRewersDoBiblioteki(nowyRewers, przepisany.role);
     }
     if (nowySzablon) {
-      const wynik = await this.dodajSzablonDoBiblioteki(nowySzablon, przepisany.role, {
-        ...(zapisanyRewers ? { domyslnyRewersId: zapisanyRewers.id } : {}),
-      });
+      const wynik = await this.dodajSzablonDoBiblioteki(nowySzablon, przepisany.role);
       return {
         ...wynik,
         rodzaj: 'awers',

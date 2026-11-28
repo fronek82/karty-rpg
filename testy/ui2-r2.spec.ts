@@ -72,12 +72,11 @@ test.describe('UI2 R2 – strona główna drukarnia riso', () => {
   test('miniatury projektów bez znaczników cięcia: para przód+tył wyśrodkowana (≤ 4 px) i 1 miniatura bez tyłu (D17)', async ({
     page,
   }) => {
-    // 1. Szablon dwustronny + szablon jednostronny w Moich szablonach (z polem Tekst do miniatur).
+    // 1. Dwa przody i jeden tył w Moich szablonach (z polem Tekst do miniatur).
     await page.goto('./');
     await page.getByTestId('start-nowy-szablon').click();
     let oknoSz = page.getByTestId('okno-nowy-szablon');
     await oknoSz.getByLabel('Nazwa szablonu').fill('SzDwustronny');
-    await oknoSz.getByRole('button', { name: /Tył \(rewers\)/ }).click();
     await oknoSz.getByRole('button', { name: 'Utwórz szablon' }).click();
     await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
     await expect(page.locator('.karta-podgladu')).toBeVisible({ timeout: 15000 });
@@ -92,6 +91,11 @@ test.describe('UI2 R2 – strona główna drukarnia riso', () => {
     await expect(page.locator('header.ui2-naglowek')).toContainText(/zapisano/i, {
       timeout: 10000,
     });
+    await page.getByRole('link', { name: '← Szablony' }).click();
+    await page.getByTestId('start-nowy-szablon').click();
+    await oknoSz.getByLabel('Nazwa szablonu').fill('Osobny tył');
+    await oknoSz.getByRole('button', { name: /Tył \(rewers\)/ }).click();
+    await oknoSz.getByRole('button', { name: 'Utwórz szablon' }).click();
     await page.getByRole('link', { name: '← Szablony' }).click();
     await expect(page.getByTestId('kafelek-szablonu')).toHaveCount(2, { timeout: 10000 });
 
@@ -123,6 +127,9 @@ test.describe('UI2 R2 – strona główna drukarnia riso', () => {
       .getByTestId('np-lista-szablonow')
       .getByRole('button', { name: /SzDwustronny/ })
       .click();
+    await okno
+      .getByLabel('Domyślny szablon tyłu', { exact: false })
+      .selectOption({ label: 'Osobny tył · 63×88 mm' });
     await okno.getByRole('button', { name: 'Utwórz projekt' }).click();
     await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
 
