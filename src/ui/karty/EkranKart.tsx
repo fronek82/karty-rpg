@@ -10,7 +10,7 @@ import {
 } from '../../dane/aktualizacjaSzablonu';
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import { kolumnySzablonu, ustawDane } from '../../dane/edycja';
-import type { WartosciImportu } from '../../dane/importTabeli';
+import { szablonCsv, type WartosciImportu } from '../../dane/importTabeli';
 import { przypiszRewers, rewersKarty } from '../../dane/rewers';
 import { nazwaKarty } from '../../dane/szablon';
 import { t } from '../../i18n';
@@ -44,10 +44,6 @@ function unikalneIdKarty(talie: readonly Talia[]): string {
   let n = uzyte.size + 1;
   while (uzyte.has(`k-${n}`)) n++;
   return `k-${n}`;
-}
-
-function komorkaCsv(v: string): string {
-  return /[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 }
 
 /**
@@ -364,20 +360,10 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       (filtrSzablonu ? szablonyPoId.get(filtrSzablonu) : aktywnyWpis?.szablon) ??
       projekt.szablony[0];
     if (!sz) return;
-    const kolumny = kolumnySzablonu(sz);
-    const naglowek = [
-      ...kolumny.map((k) => komorkaCsv(k.klucz)),
-      komorkaCsv(t('karty.kolumnaKopie')),
-    ].join(',');
-    const wiersze = wszystkieWpisy
-      .filter((w) => w.karta.szablonId === sz.id)
-      .map((w) =>
-        [
-          ...kolumny.map((k) => komorkaCsv(w.karta.dane[k.klucz] ?? '')),
-          String(w.karta.ilosc),
-        ].join(','),
-      );
-    const tresc = `\uFEFF${[naglowek, ...wiersze].join('\r\n')}`;
+    const tresc = szablonCsv(sz, {
+      separator: ',',
+      karty: wszystkieWpisy.filter((w) => w.karta.szablonId === sz.id).map((w) => w.karta),
+    });
     zapiszPlik(
       new TextEncoder().encode(tresc),
       'text/csv;charset=utf-8',

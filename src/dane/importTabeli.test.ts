@@ -113,7 +113,7 @@ it('szablonCsv generuje plik UTF-8 z nagłówkami pól szablonu oraz kolumną Il
           id: 'p2',
           typ: 'tekst',
           klucz: 'opis',
-          nazwa: 'Opis; efekt',
+          nazwa: 'Opis; efekt; działanie',
           styl: { czcionka: 'tresc', rozmiar: pt(9), kolor: '#000000' },
         },
       ],
@@ -122,8 +122,16 @@ it('szablonCsv generuje plik UTF-8 z nagłówkami pól szablonu oraz kolumną Il
   const csv = szablonCsv(szablon, { separator: ';', etykietaIlosci: 'Ilość' });
   expect(csv.startsWith('\uFEFF')).toBe(true);
   const wczytane = odczytajCsv(`${csv}Ognista kula;Zadaje 3k6 obrażeń;2\r\n`);
-  expect(wczytane.naglowki).toEqual(['Tytuł', 'Opis; efekt', 'Ilość']);
+  expect(wczytane.naglowki).toEqual(['Tytuł', 'Opis; efekt; działanie', 'Ilość']);
   expect(wczytane.wiersze[0]?.komorki).toEqual(['Ognista kula', 'Zadaje 3k6 obrażeń', '2']);
+
+  const zKartami = szablonCsv(szablon, {
+    separator: ',',
+    karty: [{ id: '1', szablonId: szablon.id, dane: { opis: 'Ogień, dym i żar' }, ilosc: 3 }],
+  });
+  const wczytaneKarty = odczytajCsv(zKartami);
+  expect(wczytaneKarty.naglowki).toEqual(wczytane.naglowki);
+  expect(wczytaneKarty.wiersze[0]?.komorki).toEqual(['', 'Ogień, dym i żar', '3']);
 });
 
 it('opcja „tekst z PDF” łączy złamane wiersze tylko w polach tekstowych', () => {

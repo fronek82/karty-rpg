@@ -35,7 +35,7 @@ function domyslneMapowanie(
   const ilosc = znajdz(['ilosc', 'quantity']);
   const wynik = new Map<string, number>();
   for (const p of pola) {
-    const i = znajdz([normalizujNazwe(p.nazwa), normalizujNazwe(p.klucz)]);
+    const i = znajdz([normalizujNazwe(p.klucz)]) ?? znajdz([normalizujNazwe(p.nazwa)]);
     if (i !== undefined) wynik.set(p.klucz, i);
   }
   return { pola: wynik, ...(ilosc !== undefined ? { ilosc } : {}) };
