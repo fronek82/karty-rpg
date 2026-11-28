@@ -114,6 +114,7 @@ test.describe('Plan S (S3) – Moje szablony, Nowy szablon i Nowy projekt', () =
     await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
     await expect(page.getByText('✓ zapisano', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: '← Projekty' }).click();
+    await page.getByRole('tab', { name: 'Moje projekty' }).click();
     const projekt = page.locator('.kafelek-projektu').filter({ hasText: 'Talia testowa S3' });
     await projekt.getByRole('link', { name: 'Talia testowa S3', exact: true }).click();
     await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
