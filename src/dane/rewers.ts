@@ -82,7 +82,8 @@ export function zrodloRewersuKarty(
   return { skad: 'brak' };
 }
 
-type CelRewersu =
+export type CelRewersu =
+  | { rodzaj: 'wszystkieKarty' }
   | { rodzaj: 'szablon'; id: string }
   | { rodzaj: 'talia'; id: string }
   | { rodzaj: 'karta'; taliaId: string; id: string };
@@ -414,8 +415,10 @@ export function przypiszRewers(
       ? p.talie
       : p.talie.map((t) => {
           if (cel.rodzaj === 'talia') return t.id === cel.id ? przypisz(t) : t;
-          if (t.id !== cel.taliaId) return t;
-          const karty = t.karty.map((k) => (k.id === cel.id ? przypisz(k) : k));
+          if (cel.rodzaj === 'karta' && t.id !== cel.taliaId) return t;
+          const karty = t.karty.map((k) =>
+            cel.rodzaj === 'wszystkieKarty' || k.id === cel.id ? przypisz(k) : k,
+          );
           return karty.some((k, i) => k !== t.karty[i]) ? { ...t, karty } : t;
         });
   if (!szablony.some((s, i) => s !== p.szablony[i]) && !talie.some((t, i) => t !== p.talie[i]))

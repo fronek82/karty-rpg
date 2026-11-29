@@ -1905,6 +1905,8 @@ export const en: Slownik = {
   'karty.kopieDoDruku': 'Copies to print',
   'karty.mniejKopii': 'Fewer copies',
   'karty.wiecejKopii': 'More copies',
+  'karty.tylWszystkichKart': 'Back for all cards',
+  'karty.wybierzTyl': 'Choose a back',
   'karty.tylKarty': 'Card back',
   'karty.tylDomyslny': 'Default (from template)',
   'karty.tylBrak': 'No back',

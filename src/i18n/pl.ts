@@ -1905,6 +1905,8 @@ export const pl = {
   'karty.kopieDoDruku': 'Kopii do druku',
   'karty.mniejKopii': 'Mniej kopii',
   'karty.wiecejKopii': 'Więcej kopii',
+  'karty.tylWszystkichKart': 'Tył dla wszystkich kart',
+  'karty.wybierzTyl': 'Wybierz tył',
   'karty.tylKarty': 'Tył karty',
   'karty.tylDomyslny': 'Domyślny (z szablonu)',
   'karty.tylBrak': 'Brak tyłu',
