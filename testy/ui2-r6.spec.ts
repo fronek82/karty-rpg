@@ -47,6 +47,24 @@ test('R6: Krok 2 Karty – dodawanie kart, Podgląd/Tabela, Przód/Tył/Obie, ko
   await btnSzablon.click();
   await expect(page.getByTestId('kafelek-karty')).toHaveCount(2);
 
+  // Długi opis można edytować w kilku wierszach i rozciągnąć za dolny róg.
+  const opis = page
+    .getByRole('complementary', { name: 'Karta' })
+    .getByRole('textbox', { name: 'Opis', exact: true });
+  await opis.fill('Pierwszy akapit.\nDrugi akapit.');
+  await opis.scrollIntoViewIfNeeded();
+  const przed = (await opis.boundingBox())!;
+  const rogX = przed.x + przed.width - 4;
+  const rogY = przed.y + przed.height - 4;
+  await page.mouse.move(rogX, rogY);
+  await page.mouse.down();
+  await page.mouse.move(rogX, rogY + 60, { steps: 5 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await opis.boundingBox())?.height ?? 0)
+    .toBeGreaterThan(przed.height + 40);
+  await expect(opis).toHaveValue('Pierwszy akapit.\nDrugi akapit.');
+
   // Zmiana liczby kopii (− / +) aktualizuje odznakę ×N na kafelku i pasek stanu.
   await page.getByTestId('kopie-plus').click();
   await page.getByTestId('kopie-plus').click();
@@ -71,7 +89,9 @@ test('R6: Krok 2 Karty – dodawanie kart, Podgląd/Tabela, Przód/Tył/Obie, ko
   await page.getByRole('tab', { name: 'Tabela' }).click();
   const tabela = page.getByTestId('tabela-kart');
   await expect(tabela).toBeVisible();
-  const pierwszaKomorka = tabela.locator('tbody tr').first().locator('input[type="text"]').first();
+  const opisyWTabeli = tabela.locator('tbody textarea');
+  await expect(opisyWTabeli.nth(1)).toHaveValue('Pierwszy akapit.\nDrugi akapit.');
+  const pierwszaKomorka = opisyWTabeli.first();
   await pierwszaKomorka.fill('Miecz ognia');
   await expect(pierwszaKomorka).toHaveValue('Miecz ognia');
 
