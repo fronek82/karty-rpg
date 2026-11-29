@@ -115,5 +115,15 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
     // Kliknięcie „Cofnij” przywraca kartę z powrotem na szablon „Broń”.
     await pasek.getByRole('button', { name: 'Cofnij' }).click();
     await expect(panelPrawy).toContainText('Broń');
+
+    await linkEdytuj.click();
+    await page.getByRole('button', { name: 'Wyjdź bez zapisywania' }).click();
+    await expect(page).toHaveURL(/#\/szablon\/[^/?]+\?powrot=/);
+    await page.getByRole('link', { name: '← Projekty' }).click();
+    await expect(page.getByRole('tab', { name: 'Moje projekty' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.locator('.kafelek-projektu')).toHaveCount(0);
   });
 });
