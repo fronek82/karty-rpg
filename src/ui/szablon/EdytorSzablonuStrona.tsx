@@ -142,7 +142,10 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
           if (projektId) {
             const lista = await baza().lista();
             const znaleziony = lista.find((p) => p.id === projektId);
-            powrotHref = `#${powrotParam}`;
+            const istnieje = znaleziony || (await baza().istnieje(projektId));
+            if (!aktywny) return;
+            if (istnieje) powrotHref = `#${powrotParam}`;
+            else zapiszZakladkeStart('projekty');
             powrotEtykieta = znaleziony
               ? t('szablony.wrocDoProjektu', { nazwa: znaleziony.nazwa })
               : t('ui2.projektyPowrot');
