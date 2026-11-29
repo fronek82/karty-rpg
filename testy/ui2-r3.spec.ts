@@ -41,6 +41,31 @@ test.describe('UI2 R3 / Plan S S3 – okna Nowy szablon i Nowy projekt', () => {
     await expect(kafelki).toContainText('Moje zaklęcia');
   });
 
+  test('nowy projekt trafia na listę dopiero po zapisaniu', async ({ page }) => {
+    await page.goto('./');
+    const noweKarty = page.getByTestId('start-nowe-karty');
+    const okno = page.getByTestId('okno-nowy-projekt');
+    const powrot = page.getByRole('link', { name: '← Projekty' });
+    const kafelki = page.locator('.kafelek-projektu');
+
+    await noweKarty.click();
+    await okno.getByLabel('Nazwa projektu').fill('Porzucona talia');
+    await okno.getByRole('button', { name: 'Utwórz projekt' }).click();
+    await powrot.click();
+    await page.getByRole('button', { name: 'Wyjdź bez zapisywania' }).click();
+    await page.getByRole('tab', { name: 'Moje projekty' }).click();
+    await expect(kafelki).toHaveCount(0);
+
+    await noweKarty.click();
+    await okno.getByLabel('Nazwa projektu').fill('Zapisana talia');
+    await okno.getByRole('button', { name: 'Utwórz projekt' }).click();
+    await powrot.click();
+    await page.getByRole('button', { name: 'Zapisz i wyjdź' }).click();
+    await expect(kafelki).toHaveCount(1);
+    await kafelki.getByRole('link', { name: 'Zapisana talia', exact: true }).click();
+    await expect(page.locator('header.ui2-naglowek')).toContainText('Zapisana talia');
+  });
+
   test('Nowy szablon (import .kartyrpg-szablon) i Nowy projekt z Moich szablonów', async ({
     page,
   }) => {
