@@ -11,7 +11,7 @@ import {
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import { kolumnySzablonu, ustawDane } from '../../dane/edycja';
 import { szablonCsv, type WartosciImportu } from '../../dane/importTabeli';
-import { przypiszRewers, rewersKarty } from '../../dane/rewers';
+import { przypiszRewers, rewersKarty, type CelRewersu } from '../../dane/rewers';
 import { nazwaKarty } from '../../dane/szablon';
 import { t } from '../../i18n';
 import type { Karta, PrzypisanieRewersu, Rewers, Szablon, Talia } from '../../model/szablon';
@@ -27,6 +27,7 @@ import { NaglowekProjektu, type DefinicjaKroku, type StanZapisuUi2 } from '../ui
 import { PasekBoczny, type GrupaPaskaBocznego } from '../ui2/PasekBoczny';
 import type { ProjektWEdycji } from '../useProjekt';
 import { useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
+import { useZgodnoscTylu } from '../zgodnoscTylu';
 import { OknoAktualizacjiSzablonu } from './OknoAktualizacjiSzablonu';
 import { OknoPrzeniesieniaKart } from './OknoPrzeniesieniaKart';
 import './kartyUi2.css';
@@ -58,6 +59,8 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
 
   useSkrotZapisu(edycja.zapiszTeraz);
   const { sprawdzWyjscie, okno: oknoWyjscia } = useStrazWyjscia(edycja);
+
+  const { potwierdz, okno: oknoZgodnosci } = useZgodnoscTylu();
 
   const [widok, ustawWidok] = useState<'podglad' | 'tabela'>('podglad');
   const [strona, ustawStrona] = useState<'przod' | 'tyl' | 'obie'>('przod');
@@ -333,27 +336,34 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     if (noweId) ustawZaznaczone([noweId]);
   };
 
-  const zmienTylKarty = (wpis: WpisKarty, wartosc: string) => {
-    if (wartosc.startsWith('bib:')) {
-      const idBib = wartosc.slice(4);
-      const wpisTylu = wpisyPoId.get(idBib);
-      if (!wpisTylu || wpisTylu.rodzaj !== 'rewers') return;
-      zmien((p) => {
-        const dodany = dodajKopieRewersuDoProjektu(p, wpisTylu);
-        return przypiszRewers(
-          dodany.projekt,
-          { rodzaj: 'karta', taliaId: wpis.talia.id, id: wpis.karta.id },
-          dodany.rewersId,
-        );
-      });
-      return;
-    }
-    const cel: PrzypisanieRewersu | undefined =
+  const zmienTyl = (cel: CelRewersu, wartosc: string) => {
+    const wpisBiblioteki = wartosc.startsWith('bib:') ? wpisyPoId.get(wartosc.slice(4)) : undefined;
+    const id: PrzypisanieRewersu | undefined =
       wartosc === '__domyslny__' ? undefined : wartosc === '__brak__' ? null : wartosc;
-    zmien((p) =>
-      przypiszRewers(p, { rodzaj: 'karta', taliaId: wpis.talia.id, id: wpis.karta.id }, cel),
-    );
+    const rewers = wpisBiblioteki?.rewers ?? projekt.rewersy?.find((r) => r.id === id);
+    if (typeof id === 'string' && !rewers) return;
+
+    const przypisz = () =>
+      zmien((p) => {
+        if (!wpisBiblioteki) return przypiszRewers(p, cel, id);
+        const dodany = dodajKopieRewersuDoProjektu(p, wpisBiblioteki);
+        return przypiszRewers(dodany.projekt, cel, dodany.rewersId);
+      });
+    if (cel.rodzaj === 'wszystkieKarty' && rewers) {
+      const przody = new Set(wszystkieWpisy.map((w) => w.szablon));
+      void potwierdz(
+        projekt.szablony.filter((s) => przody.has(s)),
+        rewers,
+      ).then((tak) => {
+        if (tak) przypisz();
+      });
+    } else {
+      przypisz();
+    }
   };
+
+  const zmienTylKarty = (wpis: WpisKarty, wartosc: string) =>
+    zmienTyl({ rodzaj: 'karta', taliaId: wpis.talia.id, id: wpis.karta.id }, wartosc);
 
   const eksportujCsv = () => {
     const sz =
@@ -692,6 +702,31 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   const wartoscSelectTylu = (k: Karta) =>
     k.rewersId === undefined ? '__domyslny__' : k.rewersId === null ? '__brak__' : k.rewersId;
 
+  const opcjeTylu = (
+    <>
+      <option value="__domyslny__">{t('karty.tylDomyslny')}</option>
+      <option value="__brak__">{t('karty.tylBrak')}</option>
+      {rewersyProjektu.length > 0 && (
+        <optgroup label={t('karty.grupaWProjekcie')}>
+          {rewersyProjektu.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.nazwa}
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {rewersyZBiblioteki.length > 0 && (
+        <optgroup label={t('karty.grupaZMoichSzablonow')}>
+          {rewersyZBiblioteki.map((r) => (
+            <option key={r.id} value={`bib:${r.id}`}>
+              {r.nazwa}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </>
+  );
+
   return (
     <div className="karty-ui2-ekran">
       <NaglowekProjektu
@@ -711,6 +746,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
         }}
       />
       {oknoWyjscia}
+      {oknoZgodnosci}
       <h1 className="tylko-czytnik">{t('karty.tytul')}</h1>
 
       <div className="karty-ui2-uklad">
@@ -946,26 +982,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                               value={wartoscSelectTylu(w.karta)}
                               onChange={(e) => zmienTylKarty(w, e.target.value)}
                             >
-                              <option value="__domyslny__">{t('karty.tylDomyslny')}</option>
-                              <option value="__brak__">{t('karty.tylBrak')}</option>
-                              {rewersyProjektu.length > 0 && (
-                                <optgroup label={t('karty.grupaWProjekcie')}>
-                                  {rewersyProjektu.map((r) => (
-                                    <option key={r.id} value={r.id}>
-                                      {r.nazwa}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
-                              {rewersyZBiblioteki.length > 0 && (
-                                <optgroup label={t('karty.grupaZMoichSzablonow')}>
-                                  {rewersyZBiblioteki.map((r) => (
-                                    <option key={r.id} value={`bib:${r.id}`}>
-                                      {r.nazwa}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
+                              {opcjeTylu}
                             </select>
                           </td>
                         </tr>
@@ -1017,6 +1034,20 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
           </div>
 
           <div className="karty-ui2-prawa-tresc">
+            {wszystkieWpisy.length > 1 && (
+              <label className="karty-ui2-pole">
+                <span>{t('karty.tylWszystkichKart')}</span>
+                <select
+                  value=""
+                  onChange={(e) => zmienTyl({ rodzaj: 'wszystkieKarty' }, e.target.value)}
+                >
+                  <option value="" disabled>
+                    {t('karty.wybierzTyl')}
+                  </option>
+                  {opcjeTylu}
+                </select>
+              </label>
+            )}
             {wybraneWpisy.length > 0 && projekt.szablony.length > 1 && (
               <button
                 type="button"
@@ -1114,26 +1145,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                     value={wartoscSelectTylu(aktywnyWpis.karta)}
                     onChange={(e) => zmienTylKarty(aktywnyWpis, e.target.value)}
                   >
-                    <option value="__domyslny__">{t('karty.tylDomyslny')}</option>
-                    <option value="__brak__">{t('karty.tylBrak')}</option>
-                    {rewersyProjektu.length > 0 && (
-                      <optgroup label={t('karty.grupaWProjekcie')}>
-                        {rewersyProjektu.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.nazwa}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {rewersyZBiblioteki.length > 0 && (
-                      <optgroup label={t('karty.grupaZMoichSzablonow')}>
-                        {rewersyZBiblioteki.map((r) => (
-                          <option key={r.id} value={`bib:${r.id}`}>
-                            {r.nazwa}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
+                    {opcjeTylu}
                   </select>
                 </label>
               </>

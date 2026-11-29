@@ -91,10 +91,16 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
     await expect(linkEdytuj).toBeVisible();
     await expect(linkEdytuj).toHaveAttribute('href', /#\/szablon\/.+\?powrot=/);
 
-    // 4) Zmień tył karty na „Rewers S5” z grupy „Z Moich szablonów”.
+    // 4) Wspólny tył nadpisuje wcześniejszy wybór; potem wciąż można zmienić pojedynczą kartę.
     const wyborTylu = page.getByTestId('wybor-tylu-karty');
-    await wyborTylu.selectOption({ label: 'Rewers S5' });
+    await wyborTylu.selectOption({ label: 'Brak tyłu' });
+    await panelPrawy.getByLabel('Tył dla wszystkich kart').selectOption({ label: 'Rewers S5' });
     await expect(panelPrawy.locator('.karty-ui2-podglad-tyl svg')).toBeVisible();
+    await page.getByRole('tab', { name: 'Tył', exact: true }).click();
+    const podgladyTylu = page.getByTestId('podglad-tyl').locator('svg');
+    await expect(podgladyTylu).toHaveCount(2);
+    await wyborTylu.selectOption({ label: 'Brak tyłu' });
+    await expect(podgladyTylu).toHaveCount(1);
 
     // 5) „Przenieś na szablon…” przenosi kartę na „Czar (test)”, pokazuje listę pól i pasek „Cofnij”.
     await page.getByTestId('przenies-na-szablon-btn').click();

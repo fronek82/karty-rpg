@@ -6,6 +6,7 @@ import {
   duplikujRewersWProjekcie,
   nowyTyl,
   przodRewersu,
+  przypiszRewers,
   rewersJakoSzablon,
   rewersZPrzykladami,
   szablonDoRewersu,
@@ -22,6 +23,22 @@ const szablon = (id: string, rewersId?: string): Szablon =>
 
 const projekt = (p: Partial<Projekt>): Projekt =>
   ({ szablony: [], talie: [], rewersy: [{ id: 'r1' }, { id: 'r2' }], ...p }) as unknown as Projekt;
+
+it('przypisuje jeden tył wszystkim istniejącym kartom w różnych taliach', () => {
+  const karta = { id: 'k', szablonId: 'a', dane: {}, ilosc: 1 };
+  const p = projekt({
+    talie: [
+      { id: 't1', nazwa: 't1', karty: [{ ...karta, rewersId: null }] },
+      { id: 't2', nazwa: 't2', rewersId: 'r2', karty: [karta] },
+    ],
+  });
+  const cel = { rodzaj: 'wszystkieKarty' } as const;
+  const po = przypiszRewers(p, cel, 'r1');
+
+  expect(po.talie.map((t) => t.karty[0]?.rewersId)).toEqual(['r1', 'r1']);
+  expect(po.talie[1]?.rewersId).toBe('r2');
+  expect(przypiszRewers(po, cel, 'r1')).toBe(po);
+});
 
 describe('przodRewersu', () => {
   it('najpierw szablon z przypisanym tyłem', () => {
