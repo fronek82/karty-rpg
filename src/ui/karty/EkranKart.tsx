@@ -9,7 +9,7 @@ import {
   type NowaWersjaSzablonu,
 } from '../../dane/aktualizacjaSzablonu';
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
-import { kolumnySzablonu, ustawDane } from '../../dane/edycja';
+import { kolumnySzablonu, ustawDane, type KolumnaDanych } from '../../dane/edycja';
 import { szablonCsv, type WartosciImportu } from '../../dane/importTabeli';
 import { przypiszRewers, rewersKarty } from '../../dane/rewers';
 import { nazwaKarty } from '../../dane/szablon';
@@ -22,6 +22,7 @@ import { ImportDanych } from '../kartka/ImportDanych';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { usePasekKomunikatu } from '../PasekKomunikatu';
 import { nazwaPliku, zapiszPlik } from '../pliki';
+import { PoleWielowierszowe } from '../PoleWielowierszowe';
 import { OknoNowySzablon } from '../start/OknoNowySzablon';
 import { NaglowekProjektu, type DefinicjaKroku, type StanZapisuUi2 } from '../ui2/NaglowekProjektu';
 import { PasekBoczny, type GrupaPaskaBocznego } from '../ui2/PasekBoczny';
@@ -38,6 +39,9 @@ interface WpisKarty {
   rewers: Rewers | undefined;
   etykieta: string;
 }
+
+const wielowierszowa = (kol: KolumnaDanych): boolean =>
+  kol.typPola === 'tekst' && kol.wieleWierszy !== false && kol.klucz !== 'nazwa';
 
 function unikalneIdKarty(talie: readonly Talia[]): string {
   const uzyte = new Set(talie.flatMap((tl) => tl.karty.map((k) => k.id)));
@@ -665,6 +669,21 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     return true;
   };
 
+  const kolumnyPoSzablonie = useMemo(
+    () => new Map(projekt.szablony.map((s) => [s.id, kolumnySzablonu(s)])),
+    [projekt.szablony],
+  );
+  const wielowierszowePoSzablonie = useMemo(
+    () =>
+      new Map(
+        [...kolumnyPoSzablonie].map(([id, kolumny]) => [
+          id,
+          new Set(kolumny.filter(wielowierszowa).map((kol) => kol.klucz)),
+        ]),
+      ),
+    [kolumnyPoSzablonie],
+  );
+
   // Kolumny dla widoku tabeli (ze wszystkich szablonów widocznych kart lub wybranego filtru).
   const kolumnyTabeli = useMemo(() => {
     const widziane = new Set<string>();
@@ -673,20 +692,16 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       ? [szablonyPoId.get(filtrSzablonu)].filter((x): x is Szablon => !!x)
       : projekt.szablony;
     for (const sz of listaSz) {
-      for (const kol of kolumnySzablonu(sz)) {
+      for (const kol of kolumnyPoSzablonie.get(sz.id) ?? []) {
         if (widziane.has(kol.klucz)) continue;
         widziane.add(kol.klucz);
         wynik.push({ klucz: kol.klucz, nazwa: kol.nazwa });
       }
     }
     return wynik;
-  }, [projekt.szablony, filtrSzablonu, szablonyPoId]);
+  }, [projekt.szablony, filtrSzablonu, szablonyPoId, kolumnyPoSzablonie]);
 
-  const szablonAktywnej = aktywnyWpis?.szablon;
-  const kolumnyAktywnej = useMemo(
-    () => (szablonAktywnej ? kolumnySzablonu(szablonAktywnej) : []),
-    [szablonAktywnej],
-  );
+  const kolumnyAktywnej = kolumnyPoSzablonie.get(aktywnyWpis?.karta.szablonId ?? '') ?? [];
 
   const rewersyProjektu = projekt.rewersy ?? [];
   const wartoscSelectTylu = (k: Karta) =>
@@ -918,17 +933,28 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                         >
                           <td>{idx + 1}</td>
                           <td>{w.szablon?.nazwa ?? '—'}</td>
-                          {kolumnyTabeli.map((kol) => (
-                            <td key={kol.klucz}>
-                              <input
-                                type="text"
-                                className="karty-ui2-komorka-input"
-                                aria-label={`${w.etykieta} – ${kol.nazwa}`}
-                                value={w.karta.dane[kol.klucz] ?? ''}
-                                onChange={(e) => zmienPoleKarty(w, kol.klucz, e.target.value)}
-                              />
-                            </td>
-                          ))}
+                          {kolumnyTabeli.map((kol) => {
+                            const wspolne = {
+                              className: 'karty-ui2-komorka-input',
+                              'aria-label': `${w.etykieta} – ${kol.nazwa}`,
+                              value: w.karta.dane[kol.klucz] ?? '',
+                              onChange: (
+                                e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+                              ) => zmienPoleKarty(w, kol.klucz, e.target.value),
+                            };
+                            const dluga = wielowierszowePoSzablonie
+                              .get(w.karta.szablonId)
+                              ?.has(kol.klucz);
+                            return (
+                              <td key={kol.klucz}>
+                                {dluga ? (
+                                  <textarea rows={1} {...wspolne} />
+                                ) : (
+                                  <input type="text" {...wspolne} />
+                                )}
+                              </td>
+                            );
+                          })}
                           <td>
                             <input
                               type="number"
@@ -1071,16 +1097,27 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                   </p>
                 )}
 
-                {kolumnyAktywnej.map((kol) => (
-                  <label key={kol.klucz} className="karty-ui2-pole">
-                    <span>{kol.nazwa}</span>
-                    <input
-                      type="text"
-                      value={aktywnyWpis.karta.dane[kol.klucz] ?? ''}
-                      onChange={(e) => zmienPoleKarty(aktywnyWpis, kol.klucz, e.target.value)}
-                    />
-                  </label>
-                ))}
+                {kolumnyAktywnej.map((kol) => {
+                  const wspolne = {
+                    value: aktywnyWpis.karta.dane[kol.klucz] ?? '',
+                    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+                      zmienPoleKarty(aktywnyWpis, kol.klucz, e.target.value),
+                  };
+                  return (
+                    <label key={kol.klucz} className="karty-ui2-pole">
+                      <span>{kol.nazwa}</span>
+                      {wielowierszowa(kol) ? (
+                        <PoleWielowierszowe
+                          kluczRozmiaru={`karty:${aktywnyWpis.karta.szablonId}:${kol.klucz}`}
+                          rows={2}
+                          {...wspolne}
+                        />
+                      ) : (
+                        <input type="text" {...wspolne} />
+                      )}
+                    </label>
+                  );
+                })}
 
                 <div className="karty-ui2-pole">
                   <span>{t('karty.kopieDoDruku')}</span>

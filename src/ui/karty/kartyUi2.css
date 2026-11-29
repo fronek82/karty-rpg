@@ -339,6 +339,12 @@
   font-size: 13px;
 }
 
+.karty-ui2-pole textarea,
+textarea.karty-ui2-komorka-input {
+  font-family: inherit;
+  resize: vertical;
+}
+
 .karty-ui2-kopie {
   display: inline-flex;
   align-items: center;

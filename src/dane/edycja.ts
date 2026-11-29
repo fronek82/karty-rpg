@@ -45,6 +45,8 @@ export interface KolumnaDanych {
   rodzaj: 'pole' | 'parametr';
   /** Typ pola (np. `obraz`, `znaczniki`) – dla pól. */
   typPola?: Pole['typ'];
+  /** Jawne ograniczenie pola tekstowego do jednego wiersza. */
+  wieleWierszy?: false;
   /** Wartość domyślna parametru (podpowiedź w pustej komórce). */
   domyslnie?: string;
   /** Przełącznik odmian: wartości do wyboru (wartość odmiany i nazwa elementu – może być pusta). */
@@ -107,6 +109,7 @@ export function kolumnySzablonu(s: Szablon): KolumnaDanych[] {
           nazwa: pole.nazwa || nazwaKlucza(pole.klucz),
           rodzaj: 'pole',
           typPola: pole.typ,
+          ...(pole.typ === 'tekst' && pole.wieleWierszy === false ? { wieleWierszy: false } : {}),
         });
       }
     }
