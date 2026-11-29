@@ -29,6 +29,7 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
       .getByRole('navigation', { name: 'Dodaj element' })
       .getByRole('button', { name: 'Tekst', exact: true })
       .click();
+    await page.getByLabel('Wartość przykładowa', { exact: true }).fill('Próbny miecz');
     await page
       .locator('header.ui2-naglowek')
       .getByRole('button', { name: 'Zapisz', exact: true })
@@ -79,6 +80,13 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
 
     // Panel karty pokazuje „Edytuj w Moich szablonach ↗” (link do #/szablon/<id>?powrot=...).
     const panelPrawy = page.getByRole('complementary', { name: 'Karta' });
+    const poleKarty = panelPrawy.getByRole('textbox');
+    await expect(poleKarty).toHaveValue('');
+
+    await lewy.locator('[data-grupa="w-projekcie"]').getByRole('button', { name: 'Broń' }).click();
+    await expect(page.getByTestId('kafelek-karty')).toHaveCount(2);
+    await expect(poleKarty).toHaveValue('');
+
     const linkEdytuj = panelPrawy.getByRole('link', { name: /Edytuj w Moich szablonach/ });
     await expect(linkEdytuj).toBeVisible();
     await expect(linkEdytuj).toHaveAttribute('href', /#\/szablon\/.+\?powrot=/);

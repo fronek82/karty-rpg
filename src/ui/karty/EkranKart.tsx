@@ -221,7 +221,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       const nowaKarta: Karta = {
         id: noweId,
         szablonId: sz.id,
-        dane: { ...(sz.przyklad ?? {}) },
+        dane: {},
         ilosc: 1,
       };
       if (p.talie.length === 0) {
@@ -313,7 +313,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       const nowaKarta: Karta = {
         id: noweId,
         szablonId: sz.id,
-        dane: { ...(sz.przyklad ?? {}) },
+        dane: {},
         ilosc: 1,
       };
       if (dodany.projekt.talie.length === 0) {
