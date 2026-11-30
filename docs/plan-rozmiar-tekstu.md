@@ -45,3 +45,9 @@ Nowa funkcja w kroku Karty (`#/projekt/<id>/karty`). Stary Edytor kart i Mausrit
 - **D6.** „Ta karta” przy kilku zaznaczonych kartach oznacza ostatnio zaznaczoną kartę.
 - **D7.** Etykieta pola i komórki tabeli nie mają osobnej kontrolki, bo w panelu nie ma pola
   danych tabeli. Ewentualne rozszerzenie omówimy z właścicielem.
+- **D8.** Kilka pól z tym samym kluczem (np. w odmianach albo wariantach układu) dostaje jeden
+  rozmiar. Panel pokazuje rozmiar pierwszego takiego pola.
+- **D9.** W starym Edytorze kart zmiana szablonu karty czyści rozmiary tej karty. Ten tryb
+  zostanie usunięty w etapie A3.
+- **D10.** Porównanie z poziomem niżej (D3) liczymy w krokach 0,5 pt, bo rozmiar z szablonu nie
+  musi leżeć na tej siatce.

@@ -27,10 +27,19 @@ export interface PoleRozmiaru {
 export type ZrodloRozmiaru = 'szablon' | 'wszystkie' | 'karta';
 
 const normalizujNazwe = (s: string) => s.trim().toLocaleLowerCase('pl');
-const rowne = (a: Mm, b: Mm) => Math.abs(a - b) < 1e-6;
+/** Równe w krokach 0,5 pt (rozmiar z szablonu nie musi leżeć na siatce kroku). */
+const rowne = (a: Mm, b: Mm) => naPt(a) === naPt(b);
 
-/** Pola tekstu i wartości z kluczem danych (pierwsze wystąpienie klucza we wszystkich układach). */
+/** Pola szablonu liczone raz na obiekt szablonu (szablony są niezmienne). */
+const pamiecPol = new WeakMap<Szablon, PoleRozmiaru[]>();
+
+/**
+ * Pola tekstu i wartości z kluczem danych (pierwsze wystąpienie klucza we wszystkich układach;
+ * kilka pól z tym samym kluczem dostaje jeden rozmiar).
+ */
 export function polaRozmiaruTekstu(s: Szablon): PoleRozmiaru[] {
+  const zapis = pamiecPol.get(s);
+  if (zapis) return zapis;
   const wynik = new Map<string, PoleRozmiaru>();
   for (const korzen of korzenieSzablonu(s))
     for (const pole of polaDrzewa(korzen)) {
@@ -44,7 +53,9 @@ export function polaRozmiaruTekstu(s: Szablon): PoleRozmiaru[] {
         auto: styl.minRozmiar !== undefined && styl.minRozmiar < styl.rozmiar - 1e-9,
       });
     }
-  return [...wynik.values()];
+  const lista = [...wynik.values()];
+  pamiecPol.set(s, lista);
+  return lista;
 }
 
 /** Klucz pola w szablonie odpowiadającego polu z innego szablonu: ten sam klucz, potem nazwa. */

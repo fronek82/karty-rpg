@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { bezRozmiarowTekstu } from '../../dane/rozmiaryTekstu';
 import { kolumnySzablonu } from '../../dane/edycja';
 import { nazwaKarty } from '../../dane/szablon';
 import {
@@ -386,7 +387,9 @@ export function PanelKart({
                         : {
                             ...tl,
                             karty: tl.karty.map((k) =>
-                              k.id === jedna.karta.id ? { ...k, szablonId: nowySzablonId } : k,
+                              k.id === jedna.karta.id
+                                ? { ...bezRozmiarowTekstu(k), szablonId: nowySzablonId }
+                                : k,
                             ),
                           },
                     ),

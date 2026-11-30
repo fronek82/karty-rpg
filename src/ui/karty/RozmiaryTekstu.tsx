@@ -171,7 +171,8 @@ export function useRozmiaryTekstu({ biezaca, zaznaczone, stany, zmien }: Wlasciw
     const rozne = rozmiary.some((r) => naPt(r) !== naPt(rozmiary[0]!));
     const stan = stany?.[klucz];
     const zrodloBiezacej = rozmiarPola(szablon, biezaca.karta, klucz)?.zrodlo;
-    const ostrzezenie = !!stan?.przepelnienie && zrodloBiezacej !== 'szablon';
+    const ostrzezenie =
+      !!stan?.przepelnienie && (zrodloBiezacej === 'karta' || zrodloBiezacej === 'wszystkie');
     const dopisek =
       poziom === 'wszystkie'
         ? nadpisane && t('karty.rozmiar.dopisekWszystkie')
@@ -186,7 +187,11 @@ export function useRozmiaryTekstu({ biezaca, zaznaczone, stany, zmien }: Wlasciw
         role="group"
         aria-label={t('karty.rozmiar.pola', { nazwa: pole.nazwa })}
       >
-        <span className="karty-ui2-rozmiar-wartosc" data-testid="rozmiar-wartosc">
+        <span
+          className="karty-ui2-rozmiar-wartosc"
+          data-testid="rozmiar-wartosc"
+          aria-live="polite"
+        >
           Aa{' '}
           {rozmiary.length === 0
             ? '—'
@@ -270,6 +275,9 @@ export function przepelnionePoZmianie(
 ): boolean {
   if (!szablon || !stany) return false;
   return Object.entries(stany).some(
-    ([klucz, s]) => s.przepelnienie && rozmiarPola(szablon, karta, klucz)?.zrodlo !== 'szablon',
+    ([klucz, s]) =>
+      s.przepelnienie &&
+      (karta.rozmiaryTekstu?.[klucz] !== undefined ||
+        szablon.rozmiaryTekstu?.[klucz] !== undefined),
   );
 }
