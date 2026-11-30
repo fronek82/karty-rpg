@@ -441,3 +441,26 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Okno „Nowy szablon”: układ startowy – jeden zawijany wiersz małych przycisków. */
+.np-uklady {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.np-uklad-btn {
+  height: 32px;
+  padding: 0 12px;
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  border: 2px solid var(--tekst);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.np-uklad-btn[aria-pressed='true'] {
+  background: var(--tekst);
+  color: var(--tlo);
+}
