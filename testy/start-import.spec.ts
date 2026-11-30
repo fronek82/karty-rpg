@@ -63,6 +63,12 @@ async function plikSzablonuZZasobami(): Promise<Plik> {
 
 const kafelki = (page: Page) => page.locator('.kafelek-projektu');
 
+/** Przełącza listę startu na zakładkę „Moje szablony” (zamyka najpierw okno importu). */
+async function zakladkaSzablony(page: Page) {
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: /^Szablony/ }).click();
+}
+
 async function otworzImport(page: Page) {
   await page.getByRole('button', { name: /^(Kopia i import|Backup & import)$/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -218,12 +224,12 @@ test.describe('import plików', () => {
     await expect(kafelki(page)).toHaveCount(1);
   });
 
-  test('pojedynczy plik .kartyrpg-szablon: nowy projekt i edytor kartki', async ({ page }) => {
+  test('pojedynczy plik .kartyrpg-szablon: Moje szablony i edytor szablonu', async ({ page }) => {
     await page.goto('./');
     await otworzImport(page);
     await page.getByTestId('plik-importu').setInputFiles(plikSzablonu());
-    await expect(page).toHaveURL(/#\/projekt\//);
-    await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(/#\/szablon\/[^/]+$/);
+    await expect(page.locator('.karta-podgladu')).toBeVisible({ timeout: 15000 });
   });
 
   test('wiele plików naraz: projekt, szablon i błędny – osobne komunikaty i podsumowanie', async ({
@@ -244,15 +250,17 @@ test.describe('import plików', () => {
       'Zaimportowano projekt „Mieszane”',
     );
     await expect(wyniki.getByRole('listitem').nth(1)).toContainText(
-      'Utworzono projekt z szablonu „czar.kartyrpg-szablon”',
+      'Dodano szablon z pliku „czar.kartyrpg-szablon” do Moich szablonów.',
     );
     const alert = page.locator('.panel-importu').getByRole('alert');
     await expect(alert.locator('p')).toHaveCount(2);
     await expect(alert).toContainText('„zepsuty.kartyrpg”');
     await expect(alert).toContainText('„notatki.txt”: Nie rozpoznano rodzaju pliku');
-    // Nie przechodzi do edytora; lista odświeżona o oba projekty.
-    await expect(page).not.toHaveURL(/#\/projekt\//);
-    await expect(kafelki(page)).toHaveCount(2);
+    // Nie przechodzi do edytora; projekt na liście projektów, szablon w „Moich szablonach”.
+    await expect(page).not.toHaveURL(/#\/(projekt|szablon)\//);
+    await expect(kafelki(page)).toHaveCount(1);
+    await zakladkaSzablony(page);
+    await expect(kafelki(page).filter({ hasText: 'Czar (test)' })).toHaveCount(1);
   });
 
   test('błędny plik: komunikat o błędzie, lista bez zmian', async ({ page }) => {
@@ -268,16 +276,18 @@ test.describe('import plików', () => {
     await otworzImport(page);
     await upusc(page, [await plikProjektu(), plikSzablonu(), tekstowy]);
     await expect(page.getByText('Wczytano 2 z 3 plików.')).toBeVisible();
-    await expect(kafelki(page)).toHaveCount(2);
     await expect(page.getByRole('alert')).toContainText('„notatki.txt”');
+    await expect(kafelki(page)).toHaveCount(1);
+    await zakladkaSzablony(page);
+    await expect(kafelki(page).filter({ hasText: 'Czar (test)' })).toHaveCount(1);
   });
 
-  test('przeciągnięcie jednego szablonu otwiera edytor kartki', async ({ page }) => {
+  test('przeciągnięcie jednego szablonu otwiera edytor szablonu', async ({ page }) => {
     await page.goto('./');
     await otworzImport(page);
     await upusc(page, [plikSzablonu()]);
-    await expect(page).toHaveURL(/#\/projekt\//);
-    await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(/#\/szablon\/[^/]+$/);
+    await expect(page.locator('.karta-podgladu')).toBeVisible({ timeout: 15000 });
   });
 
   test('kolizja przy wielu plikach: pytanie o każdy projekt, decyzja „Anuluj” pomija plik', async ({
@@ -294,7 +304,9 @@ test.describe('import plików', () => {
     await page.getByRole('button', { name: 'Anuluj' }).click();
     await expect(page.getByText('Pominięto plik „mieszane.kartyrpg”')).toBeVisible();
     await expect(page.getByText('Wczytano 1 z 2 plików.')).toBeVisible();
-    await expect(kafelki(page)).toHaveCount(2);
+    await expect(kafelki(page)).toHaveCount(1);
+    await zakladkaSzablony(page);
+    await expect(kafelki(page).filter({ hasText: 'Czar (test)' })).toHaveCount(1);
   });
 
   test('fokus wraca na „Importuj pliki…” po zakończeniu importu', async ({ page }) => {
@@ -364,7 +376,7 @@ test.describe('import plików', () => {
     await page
       .getByTestId('plik-importu')
       .setInputFiles({ ...plikSzablonu(), name: 'to-szablon.kartyrpg' });
-    await expect(page).toHaveURL(/#\/projekt\//);
+    await expect(page).toHaveURL(/#\/szablon\//);
   });
 
   test('plik za duży i „katalog” (błąd odczytu): osobne komunikaty', async ({ page }) => {
@@ -405,8 +417,8 @@ test.describe('import plików', () => {
     await page.goto('./');
     await otworzImport(page);
     await page.getByTestId('plik-importu').setInputFiles(await plikSzablonuZZasobami());
-    await expect(page).toHaveURL(/#\/projekt\//);
-    await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(/#\/szablon\/[^/]+$/);
+    await expect(page.locator('.karta-podgladu')).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });

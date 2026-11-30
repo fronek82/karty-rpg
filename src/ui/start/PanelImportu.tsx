@@ -4,7 +4,7 @@ import { formatujLiczbe, t } from '../../i18n';
 import type { Projekt } from '../../model/projekt';
 import { baza } from '../bazaUI';
 import { ACCEPT_IMPORTU, jestZip, rodzajPoNazwie, rozpoznajRodzaj } from './importPlikow';
-import { adresProjektu, importujPlikSzablonu, opisBleduImportu } from './importSzablonu';
+import { adresSzablonu, importujPlikDoMoichSzablonow, opisBleduImportu } from './importSzablonu';
 
 interface Wynik {
   nazwa: string;
@@ -31,7 +31,8 @@ const blad = (nazwa: string, szczegoly: string): Wynik => ({
 
 /**
  * Prawa kolumna startu: „Importuj pliki…” i strefa przeciągnij-i-upuść. Rodzaj pliku wynika
- * z zawartości ZIP-a lub z rozszerzenia (`.kartyrpg` – projekt, `.kartyrpg-szablon` – szablon).
+ * z zawartości ZIP-a lub z rozszerzenia (`.kartyrpg` – projekt,
+ * `.kartyrpg-szablon` – szablon, zapisywany w „Moich szablonach”).
  * Pliki idą po kolei; kolizja id projektu czeka na decyzję użytkownika. Przyciski nie są
  * wyłączane w trakcie importu (fokus zostaje na miejscu) – ponowne wejście blokuje `useRef`.
  */
@@ -100,11 +101,11 @@ export function PanelImportu({ onZmiana }: { onZmiana: () => void }) {
     if (!rodzaj) return blad(f.name, t('import.nieznanyRodzaj'));
 
     if (rodzaj === 'szablon') {
-      const wynikSzablonu = await importujPlikSzablonu(bajty);
+      const wynikSzablonu = await importujPlikDoMoichSzablonow(bajty);
       if ('blad' in wynikSzablonu) return blad(f.name, wynikSzablonu.blad);
       if (razem === 1) {
-        // Pojedynczy szablon: od razu do edytora kartki nowego projektu.
-        window.location.hash = adresProjektu(wynikSzablonu.id);
+        // Pojedynczy szablon: do „Moich szablonów” i od razu do edytora szablonu.
+        window.location.hash = adresSzablonu(wynikSzablonu.id);
         return undefined;
       }
       return { nazwa: f.name, ok: true, tekst: t('import.szablon', { plik: f.name }) };
