@@ -1,51 +1,70 @@
-# Raport nocny – 30/31.11.2026
+# Raport nocny – 30.11/1.12.2026
 
 Praca samodzielna: scalanie #184–#189, potem punkty 5–11 tabeli „Proponowana kolejność prac”
-w `docs/audyt-opus.md` (część B etapu 3.5). Raport aktualizowany po każdym kroku.
+w `docs/audyt-opus.md` (część B etapu 3.5).
 
-## Scalone
+## Scalone (CI zielone, squash)
 
-- #184 (A1 podkład), #185 (A2 import), #186 (A3 zapis od razu, po poprawce testów), #189 (druk
-  kopie), #187 (B12 przykłady) – CI zielone, squash, bez konfliktów po kolejnych scaleniach.
-- #191 – punkt 8 audytu (W14, W16, C30).
+| PR   | Co                                                                       |
+| ---- | ------------------------------------------------------------------------ |
+| #184 | 3.5 A1: podkład w „Moich szablonach” zapisuje się                        |
+| #185 | 3.5 A2: import w „Moich szablonach” zawsze dodaje nowy szablon           |
+| #186 | 3.5 A3: „Zrób karty…” zapisuje projekt od razu (+ poprawione 3 testy)    |
+| #189 | Druk: „Jedna karta na stronę” nie zeruje kopii                           |
+| #187 | 3.5 B12: przykłady i galeria na zakładce „Przykłady”                     |
+| #188 | 3.5 B4: obraz w polu karty w kroku Karty (+ zaktualizowany 1 wzorzec)    |
+| #191 | Audyt pkt 8: W14, W16, C30 (C28 było zrobione)                           |
+| #192 | Audyt pkt 10: W11 + C6, nowy test kierunku warstw                        |
+| #194 | Audyt pkt 7 (dokończenie): test nieużywanych kluczy i18n, 3 klucze mniej |
+| #193 | Audyt pkt 11: C1–C5, C9, C12                                             |
 
-## Otwarte (do akceptacji) i dlaczego
+Żaden PR nie zmieniał schematu bazy ani nie miał migracji.
 
-- #188 (B4 obrazy) – CI padało na wzorcu `przyklad-swobodna` (312 px). Różnica tylko w górnym
-  rzędzie pikseli zrzutu (krawędź sąsiedniego elementu po zmianie układu panelu), karta identyczna.
-  Zaktualizowałem wzorzec i opisałem to w komentarzu PR. Czeka na CI.
-- #192 – punkt 10 (W11 + C6, test kierunku warstw). Czeka na CI.
-- #193 – punkt 11 (C1–C5, C9, C12). Czeka na CI.
-- #194 – reszta punktu 7 (test nieużywanych kluczy i18n, 3 martwe klucze usunięte). Czeka na CI.
+## Otwarte
 
-## Decyzje podjęte bez konsultacji
+- #195 – poprawka niestabilnego testu (pomocnik `zapisano()` w `testy/pomoc.ts`), czeka na CI.
+- #190 – ten raport.
 
-- „Punkty 5–11” = wiersze 5–11 tabeli „Proponowana kolejność prac” w `docs/audyt-opus.md`
-  (W8+W9+W10, W20, W23, W14+W16+C28+C30, W15, W11+C6, C1–C5+C9+C12).
-- #188 zawiera commit „Druk: … nie zeruje kopii kart” identyczny z #189 (test w `drukarnia.spec.ts`
-  od niego zależy). Zostawiony – po scaleniu #189 nie daje konfliktu.
-- Scalanie: squash przez `gh api …/pulls/<nr>/merge` (jak #183); `gh pr` jest w tym środowisku
-  zablokowane, CI sprawdzane przez `gh api …/check-runs` zamiast `gh pr checks --watch`.
+## Punkty audytu 5–11
 
-- #186: CI padało na 3 testach e2e (`plan-s-s5`, `ui2-r2`, `ui2-r3`), które sprawdzały stare
-  zachowanie z #157 („nowy projekt trafia do bazy dopiero po zapisie”). #186 celowo to zmienia,
-  więc przepisałem testy na nowe zachowanie (projekt na liście od razu, „← Wróć do projektu …”,
-  bez ręcznego „Zapisz”). Test `ui2-r3` „nowy projekt trafia na listę dopiero po zapisaniu” ma
-  teraz nazwę „… od razu po utworzeniu (3.5 A3)”. **Do sprawdzenia rano**, czy tak ma być.
-- Punkty 5, 6, 7 audytu były już scalone wcześniej (#165, #166, #167). Z punktu 7 brakuje tylko
-  testu wykrywającego nieużywane klucze i18n – zrobię na końcu, jeśli starczy czasu.
-- Punkt 9 (W15) już zrobiony (`pamiecRenderu` w `EkranKart.tsx`) – pomijam.
-- Punkt 10: do testu warstw dodałem wyjątek `model/projekt.ts → ../ozdobniki/typy` (istniejące,
-  poza zakresem audytu).
+- 5 (W8–W10), 6 (W20), 9 (W15) – były już zrobione wcześniej (#165, #166, `pamiecRenderu`
+  w `EkranKart.tsx`). Nic nie robiłem.
+- 7 (W23) – klucze/style usunięte wcześniej (#167); dodałem brakujący test (#194).
+- 8, 10, 11 – #191, #192, #193.
+
+## Decyzje podjęte bez konsultacji – do sprawdzenia rano
+
+1. **#186:** CI padało na 3 testach e2e (`plan-s-s5`, `ui2-r2`, `ui2-r3`), które sprawdzały
+   zachowanie z #157 („nowy projekt trafia do bazy dopiero po zapisie”). #186 celowo to zmienia,
+   więc przepisałem testy na nowe zachowanie. Test `ui2-r3` ma teraz nazwę „nowy projekt trafia
+   na listę od razu po utworzeniu (3.5 A3)”.
+2. **#188:** wzorzec `przyklad-swobodna-chromium-linux.png` – różnica tylko w górnym rzędzie
+   pikseli (krawędź sąsiedniego elementu po zmianie układu prawego panelu, karta identyczna).
+   Zaktualizowałem wzorzec, opis w komentarzu PR. Warto rzucić okiem, czy nic nie nachodzi
+   na podgląd o 1 px.
+3. **#188** zawierał commit identyczny z #189 (test drukarni od niego zależał) – zostawiony,
+   scalił się bez konfliktu.
+4. **#187 / #186 (`bazaUI.ts`):** zamiast budować #187 po #186, przeniosłem
+   `dodajPrzykladDoMoichSzablonow` wyżej w pliku – #187 scalał się czysto w obu kolejnościach.
+5. **#193** po scaleniu #192 miał konflikt w importach `src/dane/rewers.ts` – przebudowany na
+   `origin/main` (force-with-lease).
+6. **#193:** jeden z dwóch przebiegów CI padł na `szablon.spec.ts` „zapis ręczny”. To niestabilny
+   test, niezależny od #193 (pada też na `main` sprzed dzisiejszych zmian: 2/4 na 93a9aee, 4/5 na
+   obecnym main lokalnie). Uruchomiłem ponownie nieudane zadanie CI (zielone) i scaliłem.
+   Przyczynę naprawia #195.
+7. Punkt 10: test warstw ma jeden wyjątek `model/projekt.ts → ../ozdobniki/typy` (istniejące
+   naruszenie, poza zakresem audytu).
+8. Scalanie przez `gh api …/pulls/<nr>/merge` (squash); CI sprawdzane przez `gh api …/check-runs`
+   (`gh pr` jest w tym środowisku zablokowane).
 
 ## Zablokowane
 
-- Lokalnie: `git reset --hard origin/main` na lokalnym `main` i odczyt `test-results/` – odmowa
-  uprawnień. Obejście: praca na `origin/main`, bez czytania `test-results/`.
-
-(jeszcze nic)
+- Lokalnie odmowa uprawnień: `git reset --hard origin/main` (lokalny `main` jest stary i rozjechany
+  z `origin/main`) oraz odczyt `test-results/`. Obejście: praca wprost na `origin/main`.
 
 ## Zostało
 
-- #184, #185, #186, #189, #187, #188 – scalenie po zielonym CI.
-- Audyt: punkty 5–11.
+- Scalić #195 po zielonym CI (zrobię, jeśli zdążę – wtedy wpis wyżej się zmieni).
+- A3 audytu (usunięcie starego trybu) – nie ruszane, zgodnie z poleceniem.
+- Następne punkty audytu (12+) – poza zakresem tej nocy. Pkt 12 (W4 + W5) dotyka zapisu i migracji
+  – wymagałby Twojej akceptacji.
