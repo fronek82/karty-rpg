@@ -309,6 +309,29 @@ export async function nowyProjektZRewersuZProjektu(
   return id;
 }
 
+/**
+ * Dodaje przykładowy szablon (`src/przyklady/`) do „Moich szablonów”. Dane karty przykładu stają się
+ * danymi przykładowymi podglądu. Ten sam przykład dodany drugi raz wskazuje istniejący wpis
+ * (deduplikacja po skrócie). Zwraca id wpisu.
+ */
+export async function dodajPrzykladDoMoichSzablonow(
+  przyklad: import('../przyklady/typy').Przyklad,
+  bazaUrl: string = import.meta.env.BASE_URL,
+): Promise<string> {
+  const { zapiszMiniatureWpisuSzablonu } = await import('./miniaturaRewersu');
+  const szablon = {
+    ...przyklad.szablon,
+    przyklad: { ...przyklad.dane, ...przyklad.szablon.przyklad },
+  };
+  const dodany = await baza().dodajSzablonDoBiblioteki(szablon, {
+    tytul: 'EB Garamond',
+    tresc: 'EB Garamond',
+  });
+  const wpis = await baza().szablonBiblioteki(dodany.id);
+  if (wpis && dodany.nowy) await zapiszMiniatureWpisuSzablonu(wpis, bazaUrl).catch(() => undefined);
+  return dodany.id;
+}
+
 /** Tworzy jeden samodzielny szablon w „Moich szablonach”. */
 export async function utworzSzablonWBibliotece(
   opcje: {

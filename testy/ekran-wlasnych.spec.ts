@@ -4,7 +4,7 @@ import { plikSzablonu } from './kartkaUI';
 
 test.skip(
   true,
-  'TYLKO STARY EKRAN (A3): przykładowe szablony (kafelki tworzące projekt), import szablonu do projektu i sam ekran – tylko na dawnym ekranie #/wlasne, po przekierowaniu na Start niedostępne; decyzja właściciela (przenieść na Start albo usunąć)',
+  'TYLKO STARY EKRAN (A3, do usunięcia): dawny ekran #/wlasne – przykłady przeniesione na zakładkę „Przykłady” Startu (start-przyklady.spec.ts), import szablonu na Start (start-import.spec.ts)',
 );
 
 /**

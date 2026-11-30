@@ -1,26 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { otworzUstawieniaAplikacji } from './pomoc';
 
-test.skip(
-  true,
-  'TYLKO STARY EKRAN (A3): galeria online szablonów i import z adresu URL – tylko na dawnym ekranie #/wlasne, po przekierowaniu na Start niedostępne; decyzja właściciela (przenieść na Start albo usunąć)',
-);
-
 /**
- * Kuratorowana galeria szablonów online i import z linku URL (M5-3):
- * filtrowanie, wyszukiwanie, podgląd awers+rewers z silnika, zapis do biblioteki,
- * pobranie projektu i dalsza praca w trybie offline oraz import z URL (PL/EN + ciemny motyw).
+ * Kuratorowana galeria szablonów online i import z linku URL (M5-3) na zakładce „Przykłady” Startu
+ * (etap 3.5, punkt 12; dawniej ekran `#/wlasne`): filtrowanie, wyszukiwanie, podgląd awers+rewers
+ * z silnika, dodanie do „Moich szablonów” i dalsza praca w trybie offline oraz import z URL
+ * (PL/EN + ciemny motyw).
  */
 
-test('galeria online: filtry, podgląd awers+rewers, zapis do biblioteki, pobranie i tryb offline', async ({
+async function doPrzykladow(page: Page, zakladka = 'Przykłady') {
+  await page.goto('./#/');
+  await page.getByRole('tab', { name: zakladka }).click();
+}
+
+test('galeria online: filtry, podgląd awers+rewers, dodanie do „Moich szablonów” i tryb offline', async ({
   page,
   context,
 }) => {
-  // Startujemy ze strony głównej, żeby wczytać moduł listy projektów przed testem offline.
-  await page.goto('./#/');
-  await page.goto('./#/wlasne');
+  // Startujemy ze strony głównej, żeby wczytać moduł listy przed testem offline.
+  await doPrzykladow(page);
 
   const sekcja = page.locator('.galeria-online');
   await expect(
@@ -42,7 +42,7 @@ test('galeria online: filtry, podgląd awers+rewers, zapis do biblioteki, pobran
   await expect(przedmiot).toContainText('Przód');
   await expect(przedmiot).toContainText('Tył');
 
-  // Bez osobnej biblioteki szablonów – szablon trafia do „Moich szablonów” przez „Użyj szablonu”.
+  // Bez osobnej biblioteki szablonów – szablon trafia do „Moich szablonów” jednym przyciskiem.
   await expect(przedmiot.getByRole('button', { name: 'Do biblioteki' })).toHaveCount(0);
 
   // Filtrowanie po frazie i przełączniku „Tylko z tyłem”.
@@ -55,31 +55,23 @@ test('galeria online: filtry, podgląd awers+rewers, zapis do biblioteki, pobran
   await expect(sekcja.locator('[data-galeria-szablon]')).toHaveCount(3);
   await sekcja.getByLabel('Tylko z tyłem').uncheck();
 
-  // Pobranie i utworzenie projektu jednym kliknięciem.
-  await przedmiot.getByRole('button', { name: 'Użyj szablonu' }).click();
-  await expect(page).toHaveURL(/#\/projekt\//, { timeout: 15000 });
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+  // Pobranie i dodanie do „Moich szablonów” jednym kliknięciem – otwiera edytor szablonu.
+  await przedmiot.getByRole('button', { name: 'Dodaj do moich szablonów' }).click();
+  await expect(page).toHaveURL(/#\/szablon\//, { timeout: 15000 });
+  await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible({
+    timeout: 15000,
+  });
 
-  // Zapisany projekt działa lokalnie w IndexedDB po przełączeniu w tryb offline (zero zapytań sieciowych).
+  // Szablon działa lokalnie w IndexedDB po przełączeniu w tryb offline (zero zapytań sieciowych).
   await context.setOffline(true);
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
-  await page.getByRole('link', { name: 'Karty', exact: true }).click();
-  await expect(page.locator('.kafelek-projektu').first()).toContainText('Karta przedmiotu');
+  await page.goto('./#/');
   await page.getByRole('tab', { name: /^Szablony/ }).click();
-  await expect(
-    page.locator('.kafelek-projektu').filter({ hasText: 'Rewers przedmiotu' }),
-  ).toHaveCount(1);
+  const kafelki = page.locator('.kafelek-projektu');
+  await expect(kafelki.filter({ hasText: 'Karta przedmiotu' })).toHaveCount(1);
+  await expect(kafelki.filter({ hasText: 'Rewers przedmiotu' })).toHaveCount(1);
   await page.getByRole('tab', { name: 'Moje projekty' }).click();
-  await page
-    .locator('.kafelek-projektu')
-    .filter({ hasText: 'Karta przedmiotu' })
-    .getByRole('link', { name: 'Otwórz' })
-    .click();
-  await page
-    .getByRole('navigation', { name: 'Dodaj karty' })
-    .getByRole('button', { name: 'Karta przedmiotu', exact: true })
-    .click();
-  await expect(page.getByTestId('podglad-przod').locator('svg')).toBeVisible();
+  await expect(kafelki).toHaveCount(0);
   await context.setOffline(false);
 });
 
@@ -109,10 +101,10 @@ test('import szablonu z linku URL (walidacja, błąd HTTP, poprawna paczka) oraz
     });
   });
 
-  await page.goto('./#/wlasne');
+  await doPrzykladow(page);
   const sekcja = page.locator('.galeria-online');
   const poleUrl = sekcja.getByLabel('Adres URL pliku .kartyrpg-szablon');
-  const przyciskUrl = sekcja.getByRole('button', { name: 'Pobierz i utwórz projekt' });
+  const przyciskUrl = sekcja.getByRole('button', { name: 'Pobierz i dodaj do „Moich szablonów”' });
 
   // Niebezpieczny schemat odrzucony przed zapytaniem sieciowym.
   await poleUrl.fill('javascript:alert(1)');
@@ -141,11 +133,11 @@ test('import szablonu z linku URL (walidacja, błąd HTTP, poprawna paczka) oraz
     'Item card (with back)',
   );
 
-  // Poprawna paczka z URL otwiera nowy projekt w edytorze.
+  // Poprawna paczka z URL trafia do „Moich szablonów” i otwiera edytor szablonu.
   await sekcja
     .getByLabel('URL of a .kartyrpg-szablon file')
     .fill('https://szablony.example/zdarzenie.kartyrpg-szablon');
-  await sekcja.getByRole('button', { name: 'Download and create project' }).click();
-  await expect(page).toHaveURL(/#\/projekt\//, { timeout: 15000 });
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+  await sekcja.getByRole('button', { name: 'Download and add to “My templates”' }).click();
+  await expect(page).toHaveURL(/#\/szablon\//, { timeout: 15000 });
+  await expect(page.getByRole('tree', { name: 'Card structure' })).toBeVisible({ timeout: 15000 });
 });
