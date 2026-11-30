@@ -29,6 +29,9 @@ export const pl = {
   'biblioteki.nieuzywany': 'Nie jest używany w żadnym projekcie.',
   'biblioteki.usunUzywany':
     '„{nazwa}” jest używany w projektach ({liczba}): {projekty}. Po usunięciu zobaczysz tam zastępczy rysunek.',
+  'biblioteki.usunUzywanySzablony':
+    '„{nazwa}” jest używany w Moich szablonach ({liczba}): {szablony}. Po usunięciu zobaczysz tam zastępczy rysunek.',
+  'biblioteki.uzywanyWSzablonach': 'Używany w Moich szablonach: {szablony}.',
   'biblioteki.usunMimoTo': 'Usuń mimo to',
   'biblioteki.anuluj': 'Anuluj',
   'biblioteki.zmienNazwe': 'Zmień nazwę',

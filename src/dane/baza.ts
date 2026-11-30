@@ -241,6 +241,15 @@ export interface MapyZapisu {
 /** Rodzaje biblioteki globalnej obsługiwane przez jedną bibliotekę użytkownika (N8). */
 const RODZAJE_BIBLIOTEKI = new Set<string>(['ozdobnik', 'obraz', 'czcionka']);
 
+/** Projekt albo szablon z „Moich szablonów”, który używa wpisu biblioteki użytkownika. */
+export interface UzycieWpisuBiblioteki {
+  rodzaj: 'projekt' | 'szablon';
+  id: string;
+  nazwa: string;
+  /** Szablony z elementem jako wzorem tła. */
+  tla?: number;
+}
+
 export class BazaDexie extends Dexie {
   biblioteka!: EntityTable<WpisBiblioteki, 'id'>;
   bajtyBiblioteki!: EntityTable<{ id: string; dane: BajtyWBazie }, 'id'>;
@@ -346,15 +355,11 @@ export class BazaProjektow {
   }
 
   /**
-   * Projekty (bez wpisów „tylko szablony”, z nazwą) używające wpisu biblioteki: obraz – w dokumencie
-   * albo jako obraz ramki 9-slice użytego ozdobnika; ozdobnik – w szablonie lub rewersie;
-   * czcionka – rodzina w rolach albo w stylach szablonów. Do ostrzeżenia przy usuwaniu.
+   * Miejsca używające wpisu biblioteki: projekty (bez wpisów „tylko szablony”) i „Moje szablony”.
+   * Obraz – w dokumencie albo jako obraz ramki 9-slice użytego ozdobnika; ozdobnik – w szablonie
+   * lub tyle; czcionka – rodzina w rolach albo w stylach szablonów. Do ostrzeżenia przy usuwaniu.
    */
-  async projektyUzywajace(
-    id: string,
-  ): Promise<
-    { id: string; nazwa: string; /** Szablony z elementem jako wzorem tła. */ tla?: number }[]
-  > {
+  async uzyciaWpisuBiblioteki(id: string): Promise<UzycieWpisuBiblioteki[]> {
     const wpis = await this.db.biblioteka.get(id);
     if (!wpis) return [];
     const { czcionkiSzablonu } = await import('./archiwum');
@@ -364,29 +369,46 @@ export class BazaProjektow {
             (w) => w.element && obrazyRamek([w.element]).has(id),
           )
         : [];
-    const wynik: { id: string; nazwa: string; tla?: number }[] = [];
+    const uzywa = (p: Pick<Projekt, 'szablony' | 'rewersy' | 'talie' | 'role'>): boolean => {
+      if (wpis.rodzaj === 'obraz') {
+        const elementy = elementyUzyteWDokumencie(p);
+        return obrazyUzyteWDokumencie(p).has(id) || ozdobniki.some((o) => elementy.has(o.id));
+      }
+      if (wpis.rodzaj === 'ozdobnik') return elementyUzyteWDokumencie(p).has(id);
+      if (wpis.opis?.rodzaj === 'czcionka') {
+        const rodzina = wpis.opis.rodzina;
+        const nazwy = [...p.szablony, ...(p.rewersy ?? [])].flatMap(czcionkiSzablonu);
+        return (
+          Object.values(p.role).includes(rodzina) || nazwy.some((n) => (p.role[n] ?? n) === rodzina)
+        );
+      }
+      return false;
+    };
+    const tlaW = (p: Pick<Projekt, 'szablony' | 'rewersy'>): number =>
+      wpis.rodzaj === 'ozdobnik' ? liczbaTelZElementem(p, id) : 0;
+    const wynik: UzycieWpisuBiblioteki[] = [];
     for (const w of await this.db.projekty.toArray()) {
       if (w.tylkoSzablony) continue;
       const p = w.projekt;
-      let uzywa = false;
-      if (wpis.rodzaj === 'obraz') {
-        const elementy = elementyUzyteWDokumencie(p);
-        uzywa = obrazyUzyteWDokumencie(p).has(id) || ozdobniki.some((o) => elementy.has(o.id));
-      } else if (wpis.rodzaj === 'ozdobnik') uzywa = elementyUzyteWDokumencie(p).has(id);
-      else if (wpis.opis?.rodzaj === 'czcionka') {
-        const rodzina = wpis.opis.rodzina;
-        const nazwy = [...p.szablony, ...(p.rewersy ?? [])].flatMap(czcionkiSzablonu);
-        uzywa =
-          Object.values(p.role).includes(rodzina) ||
-          nazwy.some((n) => (p.role[n] ?? n) === rodzina);
-      }
-      const tla = wpis.rodzaj === 'ozdobnik' ? liczbaTelZElementem(p, id) : 0;
-      if (uzywa)
-        wynik.push({
-          id: w.id,
-          nazwa: p.rewersy?.[0]?.nazwa && czyProjektRewersowy(p) ? p.rewersy[0].nazwa : p.nazwa,
-          ...(tla ? { tla } : {}),
-        });
+      if (!uzywa(p)) continue;
+      const tla = tlaW(p);
+      wynik.push({
+        rodzaj: 'projekt',
+        id: w.id,
+        nazwa: p.rewersy?.[0]?.nazwa && czyProjektRewersowy(p) ? p.rewersy[0].nazwa : p.nazwa,
+        ...(tla ? { tla } : {}),
+      });
+    }
+    for (const w of await this.db.szablony.toArray()) {
+      const dokument = {
+        szablony: w.szablon ? [w.szablon] : [],
+        rewersy: w.rewers ? [w.rewers] : [],
+        talie: [],
+        role: w.role ?? {},
+      };
+      if (!uzywa(dokument)) continue;
+      const tla = tlaW(dokument);
+      wynik.push({ rodzaj: 'szablon', id: w.id, nazwa: w.nazwa, ...(tla ? { tla } : {}) });
     }
     return wynik;
   }

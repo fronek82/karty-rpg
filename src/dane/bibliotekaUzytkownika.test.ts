@@ -152,6 +152,40 @@ describe('biblioteka użytkownika: usuwanie i eksport', () => {
     baza.zamknij();
   });
 
+  it('ostrzeżenie przed usunięciem widzi ozdobnik użyty tylko w Moich szablonach', async () => {
+    const baza = new BazaProjektow('audyt-k1-uzycia');
+    const { projekt, zasoby } = projektZIkona('pK1');
+    await baza.zapisz(projekt, zasoby);
+    const { projekt: zapisany } = await baza.wczytaj('pK1');
+    const ozdobnik = (await baza.wpisyBiblioteki('ozdobnik'))[0]!;
+    const szablon = zapisany.szablony[0]!;
+    await baza.dodajSzablonDoBiblioteki(
+      { ...structuredClone(szablon), nazwa: 'Z gwiazdką' },
+      zapisany.role,
+      { bezDeduplikacji: true },
+    );
+    expect((await baza.uzyciaWpisuBiblioteki(ozdobnik.id)).map((u) => u.rodzaj).sort()).toEqual([
+      'projekt',
+      'szablon',
+    ]);
+    // Po usunięciu projektu szablon nadal używa ozdobnika – ostrzeżenie musi o nim wiedzieć.
+    await baza.usun('pK1');
+    expect(await baza.uzyciaWpisuBiblioteki(ozdobnik.id)).toEqual([
+      expect.objectContaining({ rodzaj: 'szablon', nazwa: 'Z gwiazdką' }),
+    ]);
+    // Czcionka z ról szablonu też jest wykrywana.
+    const czcionki = await baza.wpisyBiblioteki('czcionka');
+    const rodzina = Object.values(zapisany.role)[0];
+    const wpisCzcionki = czcionki.find(
+      (w) => w.opis?.rodzaj === 'czcionka' && w.opis.rodzina === rodzina,
+    );
+    if (wpisCzcionki)
+      expect((await baza.uzyciaWpisuBiblioteki(wpisCzcionki.id)).map((u) => u.rodzaj)).toContain(
+        'szablon',
+      );
+    baza.zamknij();
+  });
+
   it('eksport projektu bierze z widoku tylko użyte zasoby i ozdobniki', async () => {
     const baza = new BazaProjektow('n8-eksport');
     const { projekt, zasoby } = projektZIkona('pA');

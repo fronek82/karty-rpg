@@ -32,6 +32,9 @@ export const en: Slownik = {
   'biblioteki.nieuzywany': 'Not used in any project.',
   'biblioteki.usunUzywany':
     '“{nazwa}” is used in projects ({liczba}): {projekty}. After deleting it you will see a placeholder there.',
+  'biblioteki.usunUzywanySzablony':
+    '“{nazwa}” is used in My templates ({liczba}): {szablony}. After deleting it you will see a placeholder there.',
+  'biblioteki.uzywanyWSzablonach': 'Used in My templates: {szablony}.',
   'biblioteki.usunMimoTo': 'Delete anyway',
   'biblioteki.anuluj': 'Cancel',
   'biblioteki.zmienNazwe': 'Rename',
