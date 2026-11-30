@@ -1,3 +1,4 @@
+import { zaokraglij } from '../model/geometria';
 import type { Mm } from '../model/jednostki';
 import type { Projekt } from '../model/projekt';
 import {
@@ -99,7 +100,7 @@ export type DopasowanieZawartosci = 'skaluj' | 'zostaw';
 export const DOPASOWANIA_ZAWARTOSCI: readonly DopasowanieZawartosci[] = ['skaluj', 'zostaw'];
 
 const skalujRozmiar = (r: Rozmiar | undefined, k: number): Rozmiar | undefined =>
-  r !== undefined && r !== 'auto' && 'mm' in r ? { mm: Math.round(r.mm * k * 100) / 100 } : r;
+  r !== undefined && r !== 'auto' && 'mm' in r ? { mm: zaokraglij(r.mm * k) } : r;
 
 /**
  * Zawartość karty po zmianie rozmiaru z `stary` na `nowy`: „skaluj” – położenia i rozmiary (mm)
@@ -115,7 +116,7 @@ export function dopasujZawartosc(
   const sx = nowy.szer / stary.szer;
   const sy = nowy.wys / stary.wys;
   if (tryb === 'zostaw' || (rowne(sx, 1) && rowne(sy, 1))) return s;
-  const zaokr = (x: number) => Math.round(x * 100) / 100;
+  const zaokr = (x: number) => zaokraglij(x);
   const skaluj = (w: Wezel): Wezel => {
     // Obrót 90° / 270°: szerokość elementu leży w pionie karty.
     const poprzecznie = w.pozycja?.obrot === 90 || w.pozycja?.obrot === 270;

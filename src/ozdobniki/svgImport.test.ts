@@ -172,6 +172,8 @@ describe('kolory SVG', () => {
     expect(kolorSvg('#F00')).toBe('#ff0000');
     expect(kolorSvg('rgb(255, 128, 0)')).toBe('#ff8000');
     expect(kolorSvg('rgb(100%, 0%, 0%)')).toBe('#ff0000');
+    // Kanał bez liczby – nieznany kolor zamiast `#NaN…` (audyt C1).
+    expect(kolorSvg('rgb(.,1,2)')).toBeNull();
     expect(kolorSvg('Red')).toBe('#ff0000');
     expect(kolorSvg('none')).toBeUndefined();
     expect(kolorSvg('currentColor')).toBe('kolor');
@@ -274,6 +276,16 @@ describe('kolorowanie', () => {
     expect(w.element.kolorowanie).toBe('oryginal');
     expect(w.element.rodzaj).toBe('ksztalt');
     expect(w.raport.map((r) => r.kod)).toContain('gradient');
+  });
+  it('nieznany kolor przystanku gradientu → czarny z raportem (audyt C2)', () => {
+    const w = importujSvg(
+      svg(
+        '<defs><linearGradient id="g"><stop offset="0" stop-color="kolorY"/></linearGradient></defs><rect width="5" height="5" fill="url(#g)"/>',
+      ),
+      { kolorowanie: 'oryginal', rodzaj: 'ksztalt' },
+    );
+    expect(w.element.kontury[0]!.wypelnienie).toBe('#000000');
+    expect(w.raport.find((r) => r.kod === 'nieznany-kolor')!.szczegoly).toBe('kolorY');
   });
 });
 

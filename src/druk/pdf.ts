@@ -1,3 +1,4 @@
+import { skladoweRgb } from '../model/kolory';
 import { konturOkregu, konturProstokata } from '../silnik/konturyFigur';
 import {
   PDFDict,
@@ -80,11 +81,9 @@ function dolacz(cel: PDFOperator[], zrodlo: readonly PDFOperator[]): void {
 }
 
 function kolorRgb(k: Kolor): [number, number, number] {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(kolorSceny(k));
-  if (!m) return [0, 0, 0];
-  return [parseInt(m[1]!, 16) / 255, parseInt(m[2]!, 16) / 255, parseInt(m[3]!, 16) / 255].map(
-    (v) => zaokraglij(v, 3),
-  ) as [number, number, number];
+  const rgb = skladoweRgb(kolorSceny(k));
+  if (!rgb) return [0, 0, 0];
+  return rgb.map((v) => zaokraglij(v / 255, 3)) as [number, number, number];
 }
 
 function operatorySciezki(kontur: Kontur, zaokr: (v: number) => number = r3): PDFOperator[] {
@@ -203,12 +202,12 @@ function zbudujToUnicodeCMap(znaki: Map<string, number>): string {
 
 function macierzGlifu(gl: GlifNaScenie): PDFOperator {
   if (!gl.obrot) {
-    const s = Math.round(gl.skala * 1e6) / 1e6;
+    const s = zaokraglij(gl.skala, 6);
     return concatTransformationMatrix(s, 0, 0, -s, r3(gl.x), r3(gl.y));
   }
   const kat = (gl.obrot * Math.PI) / 180;
-  const a = Math.round(gl.skala * Math.cos(kat) * 1e6) / 1e6;
-  const b = Math.round(gl.skala * Math.sin(kat) * 1e6) / 1e6;
+  const a = zaokraglij(gl.skala * Math.cos(kat), 6);
+  const b = zaokraglij(gl.skala * Math.sin(kat), 6);
   return concatTransformationMatrix(a, b, b, -a, r3(gl.x), r3(gl.y));
 }
 
@@ -427,7 +426,7 @@ class BudowniczyPdf {
           ops.push(setStrokingRgbColor(r, g, b));
         }
         ops.push(
-          setLineWidth(Math.round(o.grubosc * 1e4) / 1e4),
+          setLineWidth(zaokraglij(o.grubosc, 4)),
           setLineJoin(LineJoinStyle.Round),
           setLineCap(LineCapStyle.Round),
         );
@@ -435,7 +434,7 @@ class BudowniczyPdf {
       }
       dolacz(
         ops,
-        operatorySciezki(c.kontur, (v) => Math.round(v * 1e4) / 1e4),
+        operatorySciezki(c.kontur, (v) => zaokraglij(v, 4)),
       );
       ops.push(operatorMalowania(c.wypelnienie !== undefined, !!o, !!c.evenodd));
       ops.push(popGraphicsState());
@@ -559,7 +558,7 @@ class BudowniczyPdf {
               this.refGlifu(scena, gl.klucz, true),
               'O',
             );
-            const s = Math.round(gl.skala * 1e6) / 1e6;
+            const s = zaokraglij(gl.skala, 6);
             ops.push(
               pushGraphicsState(),
               macierzGlifu(gl),

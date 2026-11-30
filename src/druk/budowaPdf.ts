@@ -22,7 +22,7 @@ export interface PlikCzcionki {
   dane: Uint8Array;
 }
 
-export interface ObrazDoPdf {
+export interface ZasobObrazuPdf {
   id: string;
   info: InformacjaOObrazie;
   dane: Uint8Array;
@@ -41,7 +41,7 @@ export interface ZadaniePdf {
   czcionki: PlikCzcionki[];
   role: Record<string, string>;
   zapasowa?: string;
-  obrazy: ObrazDoPdf[];
+  obrazy: ZasobObrazuPdf[];
   /** Własne elementy biblioteki ozdobników projektu (dane klonowalne). */
   elementy?: ElementOzdobny[];
   /** Kalibracja drukarki: przesunięcie zawartości stron przodu (mm, + w prawo / w dół). */

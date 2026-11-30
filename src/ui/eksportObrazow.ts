@@ -1,4 +1,5 @@
 import { zipSync } from 'fflate';
+import { MAKS_PIKSELI } from '../dane/obrazy';
 import { nazwaKarty } from '../dane/szablon';
 import {
   symboleWSzarosci,
@@ -32,11 +33,9 @@ export interface PlikWyjsciowy {
   bajty: Uint8Array;
 }
 
-/**
- * Największa liczba pikseli obrazu – bezpieczna dla canvas we wszystkich przeglądarkach
- * (Safari: ok. 16,7 Mpx); większa strona dostaje komunikat zamiast pustego pliku.
- */
-export const MAKS_PIKSELI = 16_000_000;
+// Największa liczba pikseli obrazu (canvas, Safari ok. 16,7 Mpx) – jedna stała z `dane/obrazy`
+// (audyt C9); większa strona dostaje komunikat zamiast pustego pliku.
+export { MAKS_PIKSELI };
 
 /** Wymiar w pikselach dla wymiaru w mm przy danej rozdzielczości. */
 export const piksele = (mm: number, dpi = DPI) => Math.max(1, Math.round((mm / 25.4) * dpi));

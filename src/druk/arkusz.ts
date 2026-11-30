@@ -1,3 +1,4 @@
+import { luminancja, skladoweRgb } from '../model/kolory';
 import type { ElementOzdobny } from '../ozdobniki/typy';
 import type { Mm } from '../model/jednostki';
 import {
@@ -384,12 +385,7 @@ export function symboleWSzarosci(
 /** Zamienia kolory sceny na szarości (luminancja). */
 export function wSkaliSzarosci(elementy: ElementSceny[]): ElementSceny[] {
   const szary = (k: string) => {
-    const c = kolorSceny(k);
-    const v = Math.round(
-      0.299 * parseInt(c.slice(1, 3), 16) +
-        0.587 * parseInt(c.slice(3, 5), 16) +
-        0.114 * parseInt(c.slice(5, 7), 16),
-    );
+    const v = Math.round(luminancja(skladoweRgb(kolorSceny(k)) ?? [0, 0, 0]));
     const h = v.toString(16).padStart(2, '0');
     return `#${h}${h}${h}`;
   };
