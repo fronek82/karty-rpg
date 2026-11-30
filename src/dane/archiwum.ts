@@ -378,9 +378,15 @@ export function eksportujSzablon(
     ).values(),
   ];
   sprawdzRewersPaczki({ szablon, zasoby: uzyte, biblioteka, ...(rewers ? { rewers } : {}) });
-  // Podkład ze wzoru i lokalne źródło kopii zostają w projekcie: nie należą do udostępnianego pliku szablonu.
-  const { podklad: _podklad, zrodlo: _zrodlo, ...szablonBezPodkladu } = szablon;
-  void [_podklad, _zrodlo];
+  // Podkład ze wzoru, lokalne źródło kopii i rozmiary tekstu z kroku Karty zostają w projekcie:
+  // nie należą do udostępnianego pliku szablonu.
+  const {
+    podklad: _podklad,
+    zrodlo: _zrodlo,
+    rozmiaryTekstu: _rozmiary,
+    ...szablonBezPodkladu
+  } = szablon;
+  void [_podklad, _zrodlo, _rozmiary];
   const rewersDoPliku = rewers
     ? (() => {
         const { zrodlo: _zr, ...r } = rewers;

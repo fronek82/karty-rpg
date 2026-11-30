@@ -14,11 +14,16 @@ export function kolorZDanych(regula: KolorZDanych, dane: Record<string, string>)
   return regula.mapa.find((w) => w.wartosc.trim() === wartosc)?.kolor ?? regula.domyslny;
 }
 
-/** Rozwiązuje wygląd dla konkretnej karty przed pomiarem, bez zmiany zapisanego szablonu. */
+/**
+ * Rozwiązuje wygląd dla konkretnej karty przed pomiarem, bez zmiany zapisanego szablonu.
+ * `rozmiary` – rozmiar tekstu (mm) według klucza danych pola (krok Karty); auto-dopasowanie
+ * zachowuje proporcję `minRozmiar / rozmiar`.
+ */
 export function styleZDanych(
   szablon: Szablon,
   korzen: Kontener,
   dane: Record<string, string>,
+  rozmiary?: Readonly<Record<string, number>>,
 ): Kontener {
   const grupy = new Map(szablon.grupyStylow?.map((g) => [g.id, g.styl]));
   const ustawEtykiete = <E extends { styl?: Partial<StylTekstu>; kolorZDanych?: KolorZDanych }>(
@@ -35,7 +40,11 @@ export function styleZDanych(
         ? w
         : { ...w, dzieci, ...(tlo !== undefined ? { tlo } : {}) };
     }
-    const styl = maStylTekstu(w) && w.grupaStyluId ? grupy.get(w.grupaStyluId) : undefined;
+    const zGrupy = maStylTekstu(w) && w.grupaStyluId ? grupy.get(w.grupaStyluId) : undefined;
+    const rozmiar =
+      (w.typ === 'tekst' || w.typ === 'wartosc') && w.klucz ? rozmiary?.[w.klucz] : undefined;
+    const styl =
+      rozmiar !== undefined && maStylTekstu(w) ? zRozmiarem(zGrupy ?? w.styl, rozmiar) : zGrupy;
     const pole = styl ? { ...w, styl } : w;
     if (pole.typ === 'tekst' && pole.etykieta?.kolorZDanych)
       return { ...pole, etykieta: ustawEtykiete(pole.etykieta) };
@@ -44,4 +53,15 @@ export function styleZDanych(
     return pole;
   };
   return ustaw(korzen) as Kontener;
+}
+
+/** Styl z nowym rozmiarem; minimalny rozmiar auto-dopasowania skalowany w tej samej proporcji. */
+export function zRozmiarem(styl: StylTekstu, rozmiar: number): StylTekstu {
+  if (!(styl.rozmiar > 0)) return { ...styl, rozmiar };
+  const { minRozmiar, ...reszta } = styl;
+  return {
+    ...reszta,
+    rozmiar,
+    ...(minRozmiar !== undefined ? { minRozmiar: (minRozmiar * rozmiar) / styl.rozmiar } : {}),
+  };
 }

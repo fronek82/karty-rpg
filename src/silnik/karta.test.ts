@@ -1055,3 +1055,54 @@ describe('zaokrąglone rogi karty', () => {
     expect(g.typ === 'grupa' && g.przyciecieKonturem).toBeFalsy();
   });
 });
+
+describe('rozmiary tekstu z kroku Karty', () => {
+  const s: Szablon = {
+    id: 's',
+    nazwa: 'S',
+    rozmiar: { tryb: 'mm', szerokosc: 40, wysokosc: 20 },
+    korzen: {
+      id: 'k',
+      typ: 'kolumna',
+      dzieci: [
+        {
+          id: 'p',
+          typ: 'tekst',
+          klucz: 'opis',
+          wysokosc: { mm: 8 },
+          styl: { czcionka: 'tresc', rozmiar: pt(10), minRozmiar: pt(5) },
+        },
+      ],
+    },
+  };
+  const dane = { opis: 'Krótki tekst' };
+
+  it('bez nadpisań: faktyczny rozmiar z szablonu, bez przepełnienia', () => {
+    const r = renderujKarte(s, { dane }, ctx);
+    expect(r.polaTekstu?.opis?.rozmiar).toBeCloseTo(pt(10));
+    expect(r.polaTekstu?.opis?.przepelnienie).toBe(false);
+  });
+
+  it('karta wygrywa z szablonem; scena i SVG używają nowego rozmiaru', () => {
+    const zSzablonu = renderujKarte({ ...s, rozmiaryTekstu: { opis: pt(6) } }, { dane }, ctx);
+    expect(zSzablonu.polaTekstu?.opis?.rozmiar).toBeCloseTo(pt(6));
+    const zKarty = renderujKarte(
+      { ...s, rozmiaryTekstu: { opis: pt(6) } },
+      { dane, rozmiaryTekstu: { opis: pt(8) } },
+      ctx,
+    );
+    expect(zKarty.polaTekstu?.opis?.rozmiar).toBeCloseTo(pt(8));
+    expect(scenaDoSvg(zKarty.scena)).not.toBe(scenaDoSvg(zSzablonu.scena));
+  });
+
+  it('za duży rozmiar: auto-dopasowanie zmniejsza (min w tej samej proporcji), potem przepełnienie', () => {
+    const dlugi = { opis: 'Bardzo długi tekst, który nie zmieści się w tak małym polu karty.' };
+    const r = renderujKarte(s, { dane: dlugi, rozmiaryTekstu: { opis: pt(40) } }, ctx);
+    const stan = r.polaTekstu!.opis!;
+    expect(stan.rozmiar).toBeLessThan(pt(40));
+    // Minimum skalowane razem z rozmiarem: 40 × 5/10 = 20 pt.
+    expect(stan.rozmiar).toBeGreaterThanOrEqual(pt(20) - 1e-6);
+    expect(stan.przepelnienie).toBe(true);
+    expect(r.ostrzezenia.some((o) => o.komunikat === 'tekst-nie-miesci-sie')).toBe(true);
+  });
+});

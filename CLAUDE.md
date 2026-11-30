@@ -76,7 +76,10 @@ Pages (`/karty-rpg/`, routing przez `location.hash`).
   jeden element stanu zapisu i poprawione „Nowy szablon”; zaktualizowana instrukcja PL/EN i zrzuty
   `ustawienia.png` oraz `ekran-kart.png`.
 - Kolejne etapy ustala właściciel – plan i decyzje zapisuj w `docs/plan-<nazwa>.md`.
-- Schemat projektu: `WERSJA_SCHEMATU = 36` (`src/model/projekt.ts`), baza Dexie w wersji 6.
+- Ukończone **rozmiar tekstu w kroku Karty** (`docs/plan-rozmiar-tekstu.md`): `Karta.rozmiaryTekstu`
+  i `Szablon.rozmiaryTekstu` (kopia w projekcie), logika `src/dane/rozmiaryTekstu.ts`, panel
+  `src/ui/karty/RozmiaryTekstu.tsx`.
+- Schemat projektu: `WERSJA_SCHEMATU = 37` (`src/model/projekt.ts`), baza Dexie w wersji 6.
 
 ## Gdzie co jest
 
