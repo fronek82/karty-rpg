@@ -156,8 +156,6 @@ export const en: Slownik = {
   'dane.brakSzablonu': 'The project has no template “{id}”.',
   'dane.licencjaCzcionki':
     'The font “{rodzina}” comes from your own file – check that its license allows sharing.',
-  'aplikacja.opis':
-    'Design and print cards for RPGs and board games. Everything runs in the browser and your data stays on your computer.',
   'start.wersja': 'Version {wersja}',
   'nawigacja.start': 'Home',
   'nawigacja.nieZnaleziono': 'There is no such page.',
@@ -374,8 +372,6 @@ export const en: Slownik = {
   'kartka.szerokoscPapieru': 'Width in portrait (mm)',
   'kartka.wysokoscPapieru': 'Height in portrait (mm)',
   'kartka.marginesBezpieczenstwa': 'Safe margin (mm)',
-  'linie.opis':
-    'Colour and pattern of cut lines, scissors and guide lines. On dark cards choose a light colour, e.g. white or light grey. Gap 0 – solid line.',
   'uklad.tryb': 'Card layout on the sheet',
   'uklad.automatyczny': 'automatic',
   'uklad.wlasny': 'custom sheet layout',
@@ -1126,7 +1122,6 @@ export const en: Slownik = {
   'kartka.pomocDruk':
     'When your cards are ready, click “Print cards ►” to set up paper, print layout, and download PDF. The dashed squares are on screen only.',
   'start.wsparcieEtykieta': 'Support the author on Buy Me a Coffee (opens in a new tab)',
-  'start.opis': 'Everything runs in the browser, and your projects stay on this computer.',
   'start.nowyProjekt': 'New project',
   'start.pustaPodpowiedz': 'Start with a button on the left or import a file.',
   'start.import': 'Import',

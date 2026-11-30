@@ -154,8 +154,6 @@ export const pl = {
   'dane.brakSzablonu': 'W projekcie nie ma szablonu „{id}”.',
   'dane.licencjaCzcionki':
     'Czcionka „{rodzina}” pochodzi z własnego pliku – sprawdź, czy jej licencja pozwala na udostępnianie.',
-  'aplikacja.opis':
-    'Projektuj i drukuj karty do gier RPG i planszowych. Wszystko działa w przeglądarce, a dane zostają na Twoim komputerze.',
   'start.wersja': 'Wersja {wersja}',
   'nawigacja.start': 'Start',
   'nawigacja.nieZnaleziono': 'Nie ma takiej strony.',
@@ -371,8 +369,6 @@ export const pl = {
   'kartka.szerokoscPapieru': 'Szerokość w pionie (mm)',
   'kartka.wysokoscPapieru': 'Wysokość w pionie (mm)',
   'kartka.marginesBezpieczenstwa': 'Margines bezpieczeństwa (mm)',
-  'linie.opis':
-    'Kolor i wzór linii cięcia, nożyczek i linii prowadzących. Na ciemnych kartach wybierz jasny kolor, np. biały lub jasnoszary. Przerwa 0 – linia ciągła.',
   'uklad.tryb': 'Układ kart na kartce',
   'uklad.automatyczny': 'automatyczny',
   'uklad.wlasny': 'własny układ arkusza',
@@ -1121,7 +1117,6 @@ export const pl = {
   'kartka.pomocDruk':
     'Gdy karty są gotowe, kliknij „Drukuj karty ►”, aby ustawić papier, układ druku i pobrać PDF. Przerywane kratki są tylko na ekranie.',
   'start.wsparcieEtykieta': 'Wesprzyj autora na Buy Me a Coffee (otwiera się w nowej karcie)',
-  'start.opis': 'Wszystko działa w przeglądarce, a projekty zostają na tym komputerze.',
   'start.nowyProjekt': 'Nowy projekt',
   'start.pustaPodpowiedz': 'Zacznij od przycisku po lewej albo zaimportuj plik.',
   'start.import': 'Import',
