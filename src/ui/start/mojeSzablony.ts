@@ -5,9 +5,7 @@ import {
   type WpisAwersuZProjektu,
   type WpisRewersuZProjektu,
 } from '../../dane/baza';
-import { duplikujRewersWProjekcie, usunRewers } from '../../dane/rewers';
-import { duplikujSzablonWProjekcie } from '../../dane/szablon';
-import { t } from '../../i18n';
+import { usunRewers } from '../../dane/rewers';
 import { baza } from '../bazaUI';
 
 /** Pozycja „Moich szablonów”: szablon awersu albo rewers zapisany w którymś projekcie. */
@@ -187,25 +185,6 @@ export async function usunZCofaniem(cele: readonly CelUsuniecia[]): Promise<{
     throw e;
   }
   return { przywroc, usuniete, pominiete };
-}
-
-const sufiksKopii = (n: number) => (n === 1 ? t('szablon.kopia') : t('szablon.kopiaNumer', { n }));
-
-/** Kopia szablonu/rewersu z dopiskiem „(kopia)” obok oryginału, w tym samym projekcie. */
-export async function duplikujPozycje(poz: PozycjaSzablonu): Promise<string> {
-  const projektId = poz.rodzaj === 'rewers' ? poz.rewers.projektId : poz.awers.projektId;
-  const { projekt } = await baza().wczytaj(projektId);
-  const wynik =
-    poz.rodzaj === 'rewers'
-      ? duplikujRewersWProjekcie(projekt, poz.rewers.rewersId, sufiksKopii)
-      : duplikujSzablonWProjekcie(projekt, poz.awers.szablonId, sufiksKopii);
-  if (!wynik.id) throw new Error(t('dane.brakProjektuWBazie', { id: projektId }));
-  await baza().zapisz(wynik.projekt);
-  const kopia =
-    poz.rodzaj === 'rewers'
-      ? wynik.projekt.rewersy?.find((r) => r.id === wynik.id)
-      : wynik.projekt.szablony.find((s) => s.id === wynik.id);
-  return kopia?.nazwa ?? poz.nazwa;
 }
 
 /** Brakujące miniatury kart do dorysowania (awers lub rewers konkretnego projektu). */

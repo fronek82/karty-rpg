@@ -2,7 +2,6 @@ import { dekodujCzescTrasy } from './useTrasa';
 import { przypiszRewers } from '../dane/rewers';
 import { czyProjektWlasny, dodajSzablonZKartka } from '../dane/wlasneKarty';
 import { t } from '../i18n';
-import { AktywnyProjektKontekst } from './AktywnyProjektKontekst';
 import { dolaczTyl, paczkaTyluZProjektu } from './bazaUI';
 import { EdytorKartki } from './kartka/EdytorKartki';
 import { EkranKart } from './karty/EkranKart';
@@ -121,7 +120,5 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
     );
   })();
 
-  return (
-    <AktywnyProjektKontekst.Provider value={stan}>{zawartosc}</AktywnyProjektKontekst.Provider>
-  );
+  return zawartosc;
 }

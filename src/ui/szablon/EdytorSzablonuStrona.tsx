@@ -19,7 +19,6 @@ import { BladDanych } from '../../dane/schemat';
 import { dodajSzablonZKartka, PAKIET_WLASNY, pakietWlasny } from '../../dane/wlasneKarty';
 import { t, tn } from '../../i18n';
 import type { DaneZasobow, Projekt } from '../../model/projekt';
-import { AktywnyProjektKontekst } from '../AktywnyProjektKontekst';
 import { baza } from '../bazaUI';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { OknoModalne } from '../OknoModalne';
@@ -580,7 +579,7 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
   };
 
   return (
-    <AktywnyProjektKontekst.Provider value={edycja}>
+    <>
       <EdytorKarty
         key={`${strona}:${idKarty}`}
         edycja={edycja}
@@ -608,6 +607,6 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
           </div>
         </OknoModalne>
       )}
-    </AktywnyProjektKontekst.Provider>
+    </>
   );
 }
