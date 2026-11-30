@@ -2,6 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
 import { plikSzablonu } from './kartkaUI';
 
+test.skip(
+  true,
+  'TYLKO STARY EKRAN (A3): przykładowe szablony (kafelki tworzące projekt), import szablonu do projektu i sam ekran – tylko na dawnym ekranie #/wlasne, po przekierowaniu na Start niedostępne; decyzja właściciela (przenieść na Start albo usunąć)',
+);
+
 /**
  * Ekran „Stwórz własne karty” (UI-5): menu po lewej, kafelki z podglądem karty liczonym
  * silnikiem (pusta karta i pięć przykładów), klik tworzy projekt z kartą i otwiera edytor kartki.

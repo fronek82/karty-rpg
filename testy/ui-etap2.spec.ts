@@ -4,27 +4,24 @@ import { kliknijPobierzPdf, nowaPustaKartka, otworzDruk, otworzUstawieniaAplikac
 
 /**
  * Etap 2 przebudowy UI:
- * - pośredni krok „Awers / Rewers” po „Nowy szablon od zera” (Awers → kreator, Rewers → edytor rewersu),
+ * - wybór „Przód / Tył” (dawniej osobny krok, od A2 w oknie „Nowy szablon”),
  * - przeniesienie „Pobierz PDF” do rozwijanego menu „Pobierz” (bez osobnego przycisku obok).
  */
 
-test('Nowy szablon od zera: krok Przód / Tył (PL i EN), Tył przez kreator otwiera edytor tyłu', async ({
+test('Nowy szablon: wybór Przód / Tył w oknie (PL i EN), Tył otwiera edytor tyłu', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne/nowy');
-
-  const menu = page.getByRole('navigation', { name: 'Strona karty' });
-  const linkAwers = menu.getByRole('link', { name: /^Przód/ });
-  const btnRewers = menu.getByRole('link', { name: /^Tył/ });
-  await expect(linkAwers).toBeVisible();
-  await expect(btnRewers).toBeVisible();
-
-  // Awers otwiera kreator, a Anuluj wraca do wyboru strony.
-  await linkAwers.click();
-  await expect(page).toHaveURL(/#\/wlasne\/nowy\/awers$/);
-  await expect(page.getByLabel('Nazwa szablonu')).toBeVisible();
-  await page.getByRole('button', { name: 'Anuluj', exact: true }).click();
-  await expect(page).toHaveURL(/#\/wlasne\/nowy$/);
+  // A2: dawny krok „Przód / Tył” (`#/wlasne/nowy`) jest teraz częścią okna „Nowy szablon”.
+  await page.goto('./');
+  await page.getByTestId('start-nowy-szablon').click();
+  let okno = page.getByTestId('okno-nowy-szablon');
+  const przod = okno.getByRole('button', { name: /^Przód/ });
+  const tyl = okno.getByRole('button', { name: /^Tył/ });
+  await expect(przod).toHaveAttribute('aria-pressed', 'true');
+  await expect(tyl).toHaveAttribute('aria-pressed', 'false');
+  // Anuluj zamyka okno.
+  await okno.getByRole('button', { name: 'Anuluj', exact: true }).click();
+  await expect(okno).toHaveCount(0);
 
   // Język angielski: Front i Back.
   const menuUst = await otworzUstawieniaAplikacji(page);
@@ -33,19 +30,17 @@ test('Nowy szablon od zera: krok Przód / Tył (PL i EN), Tył przez kreator otw
     .getByRole('button', { name: 'EN', exact: true })
     .click();
   await page.keyboard.press('Escape');
-  const menuEn = page.getByRole('navigation', { name: 'Card side' });
-  await expect(menuEn.getByRole('link', { name: /^Front/ })).toBeVisible();
-  await expect(menuEn.getByRole('link', { name: /^Back/ })).toBeVisible();
+  await page.getByTestId('start-nowy-szablon').click();
+  okno = page.getByTestId('okno-nowy-szablon');
+  await expect(okno.getByRole('button', { name: /^Front/ })).toBeVisible();
+  await expect(okno.getByRole('button', { name: /^Back/ })).toBeVisible();
 
-  // Tył: kreator (krok 1), potem nowy projekt i edytor tyłu.
-  await menuEn.getByRole('link', { name: /^Back/ }).click();
-  await expect(page).toHaveURL(/#\/wlasne\/nowy\/rewers$/);
-  await page.getByRole('button', { name: /Next: back editor/ }).click();
-  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/rewers\/[^/]+$/, { timeout: 15000 });
-  await expect(page.getByRole('heading', { level: 1, name: 'Card back editor' })).toBeVisible({
-    timeout: 15000,
-  });
+  // Tył: edytor tyłu w „Moich szablonach”.
+  await okno.getByRole('button', { name: /^Back/ }).click();
+  await okno.getByRole('button', { name: 'Create template' }).click();
+  await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
   await expect(page.getByRole('tree', { name: 'Card structure' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'Make cards with this back →' })).toBeVisible();
 });
 
 test('Pobierz PDF i rozwijane menu Pobierz mają kontrast AA i pobierają poprawny PDF', async ({

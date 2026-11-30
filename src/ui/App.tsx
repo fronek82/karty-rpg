@@ -12,15 +12,6 @@ import './ui2/ui2.css';
 
 // Strony ładowane leniwie: silnik (fontkit) i pakiet dopiero przy kartce; PDF – przy pobraniu.
 const Start = lazy(() => import('./start/Start').then((m) => ({ default: m.Start })));
-const WlasneKarty = lazy(() =>
-  import('./start/WlasneKarty').then((m) => ({ default: m.WlasneKarty })),
-);
-const WybierzStroneSzablonu = lazy(() =>
-  import('./start/WybierzStroneSzablonu').then((m) => ({ default: m.WybierzStroneSzablonu })),
-);
-const KreatorStrona = lazy(() =>
-  import('./start/KreatorStrona').then((m) => ({ default: m.KreatorStrona })),
-);
 const Biblioteki = lazy(() =>
   import('./biblioteki/Biblioteki').then((m) => ({ default: m.Biblioteki })),
 );
@@ -110,6 +101,16 @@ export function App() {
   useEffect(() => {
     if (dawna) window.location.replace('#/');
   }, [dawna]);
+  // Dawny ekran „Własne karty” z kreatorem (`#/wlasne…`, `#/gry/inne`; A2) – Start z otwartą
+  // zakładką „Moje szablony” (nowy szablon: okno „Nowy szablon”).
+  const dawneWlasne = trasa === '/wlasne' || trasa.startsWith('/wlasne/') || trasa === '/gry/inne';
+  useEffect(() => {
+    if (!dawneWlasne) return;
+    void import('./start/ListaProjektow')
+      .then((m) => m.zapiszZakladkeStart('szablony'))
+      .catch(() => undefined)
+      .finally(() => window.location.replace('#/'));
+  }, [dawneWlasne]);
   // Dawna biblioteka ozdobników projektu (N8): jedna biblioteka użytkownika na stronie Biblioteki.
   const dawnaBiblioteka = !!projekt && podtrasa === 'biblioteka';
   useEffect(() => {
@@ -117,18 +118,7 @@ export function App() {
       window.location.replace(adresBiblioteki('ozdobniki', `#/projekt/${projekt}`));
   }, [dawnaBiblioteka, projekt]);
 
-  // Ekrany z lewym menu (start, własne karty, kreator, AI) mają szeroką treść z jedną linią menu.
-  // `/wlasne/ai` – dawny ekran „Układ ze zdjęcia” (teraz w edytorze szablonu).
-  const wlasne = trasa === '/wlasne' || trasa === '/gry/inne' || trasa === '/wlasne/ai';
-  const szerokaTresc =
-    trasa === '/' ||
-    dawna ||
-    wlasne ||
-    trasa === '/wlasne/nowy' ||
-    trasa === '/wlasne/nowy/awers' ||
-    trasa === '/wlasne/nowy/rewers';
-
-  if (dawnaBiblioteka) return null;
+  if (dawnaBiblioteka || dawneWlasne) return null;
   if (szablonTrasa) {
     const szablonId = dekodujCzescTrasy(szablonTrasa[1]!);
     const zapytanie = szablonTrasa[2];
@@ -189,27 +179,10 @@ export function App() {
     <div className="aplikacja">
       {pominPasek}
       <NaglowekAplikacji />
-      <main
-        ref={tresc}
-        id="tresc-aplikacji"
-        tabIndex={-1}
-        className={szerokaTresc ? 'tresc tresc-start' : 'tresc'}
-      >
-        {trasa === '/wlasne/nowy' ? (
-          <Leniwa>
-            <WybierzStroneSzablonu />
-          </Leniwa>
-        ) : trasa === '/wlasne/nowy/awers' || trasa === '/wlasne/nowy/rewers' ? (
-          <Leniwa>
-            <KreatorStrona strona={trasa === '/wlasne/nowy/rewers' ? 'tyl' : 'przod'} />
-          </Leniwa>
-        ) : biblioteka ? (
+      <main ref={tresc} id="tresc-aplikacji" tabIndex={-1} className="tresc">
+        {biblioteka ? (
           <Leniwa>
             <Biblioteki zakladka={biblioteka[1] || 'obrazy'} zapytanie={biblioteka[2]} />
-          </Leniwa>
-        ) : wlasne ? (
-          <Leniwa>
-            <WlasneKarty />
           </Leniwa>
         ) : (
           <section>

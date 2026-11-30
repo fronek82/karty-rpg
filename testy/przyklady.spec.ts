@@ -38,7 +38,7 @@ import {
   etykieta,
   karta,
   kartaWKrokuKart,
-  kreator,
+  kreatorSzablonu,
   nazwij,
   odstepy,
   panel,
@@ -83,6 +83,8 @@ async function eksportZInterfejsu(page: Page) {
   await zapisano(page);
   const url = page.url();
   await page.goto('./#/');
+  // Po edytorze „Moich szablonów” Start pamięta zakładkę szablonów.
+  await page.getByRole('tab', { name: 'Moje projekty' }).click();
   const kafelek = page.locator('.kafelek-projektu').first();
   await expect(kafelek).toBeVisible({ timeout: 15000 });
   const [plik] = await Promise.all([
@@ -159,7 +161,7 @@ async function wzorzecKarty(page: Page, nazwa: string) {
 test('A. karta czaru: kolorowa karta, białe panele, siatka 2×2 etykieta/wartość, stopka', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Czar',
     format: 'Standard / Poker',
     rogi: 3,
@@ -246,7 +248,7 @@ const CECHY = ['Sz', 'WW', 'US', 'S', 'Wt', 'I', 'Zw', 'Zr', 'Int', 'SW', 'Ogd',
 test('B. blok statystyk: tytuł kapitalikami, tabela cech, separator, akapity wyjustowane', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Blok statystyk',
     format: 'Standard / Poker',
     pozioma: true,
@@ -313,7 +315,7 @@ test('B. blok statystyk: tytuł kapitalikami, tabela cech, separator, akapity wy
 test('C. karta wroga: zagnieżdżony nagłówek, wartości w rombach z etykietą, pola zwijane', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Wróg',
     format: 'Standard / Poker',
     rogi: 0,
@@ -487,7 +489,7 @@ test('D. ozdobna karta: motyw z narożnikami, separator ozdobny, podwójna linia
   page,
 }) => {
   // Karta 63×88 w kolorze pergaminu, tytuł i opis.
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Ozdobna',
     format: 'Standard / Poker',
     rogi: 3,
@@ -572,15 +574,15 @@ test('D. ozdobna karta: motyw z narożnikami, separator ozdobny, podwójna linia
   await wzorzecKarty(page, 'przyklad-ozdobna.png');
   await porownajOzdobna(page);
 
-  // Druga karta: szablon w tym samym projekcie z ramką 9-slice z PNG.
-  const idProjektu = /#\/projekt\/([^/]+)/.exec(page.url())![1]!;
-  await kreator(page, {
+  // Druga karta: drugi szablon w „Moich szablonach” z ramką 9-slice z PNG, dodany do tego
+  // projektu z grupy „Z Moich szablonów” w kroku Karty.
+  const adresKart = page.url();
+  await kreatorSzablonu(page, {
     nazwa: 'Ozdobna PNG',
     format: 'Standard / Poker',
     rogi: 0,
     kolor: '#f3e6c8',
     uklad: 'Tytuł i opis',
-    adres: `./#/projekt/${idProjektu}/nowy-szablon`,
   });
   await karta(page);
   const r2 = await sekcja(page, 'Ramka karty');
@@ -589,7 +591,9 @@ test('D. ozdobna karta: motyw z narożnikami, separator ozdobny, podwójna linia
   const ramkaPng = page.locator('.karta-podgladu svg image');
   await expect(ramkaPng.first()).toBeVisible();
   await expect(r2.getByRole('group', { name: 'Ramka 9-slice z biblioteki' })).toBeVisible();
-  await kartaWKrokuKart(page, 'Ozdobna PNG', { Tytuł: 'Ramka z obrazu' });
+  await zapisano(page);
+  await page.goto(adresKart);
+  await kartaWKrokuKart(page, 'Ozdobna PNG', { Tytuł: 'Ramka z obrazu' }, 'moje-szablony');
   await zapisano(page);
   await expect(page.getByTestId('kafelek-karty')).toHaveCount(2);
   // Treść drugiej karty nie jest zakryta środkiem ramki: w podglądzie karty są glify tytułu (pola)

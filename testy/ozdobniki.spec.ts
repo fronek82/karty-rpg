@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { karta, kreator, panel, sekcja, zaznacz } from './szablonUI';
+import { karta, kreatorSzablonu, panel, sekcja, zaznacz } from './szablonUI';
 
 /** M2b-3: panel „Ramka” – rodzaj, linia podwójna, narożniki z biblioteki (miniatury). */
 
@@ -8,7 +8,7 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 test('ramka karty: linia podwójna i narożnik z miniatur; zapis w modelu i w podglądzie', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Ozdobna',
     format: 'Standard / Poker',
     rogi: 3,
@@ -53,7 +53,11 @@ test('ramka karty: linia podwójna i narożnik z miniatur; zapis w modelu i w po
 test('nowe motywy rysują własne łuki i współpracują z narożnikami z biblioteki', async ({
   page,
 }) => {
-  await kreator(page, { nazwa: 'Płynna ramka', format: 'Standard / Poker', uklad: 'Pusta karta' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Płynna ramka',
+    format: 'Standard / Poker',
+    uklad: 'Pusta karta',
+  });
   await karta(page);
   const r = await sekcja(page, 'Ramka karty');
   await r.getByLabel('Ramka karty', { exact: true }).selectOption('motyw');
@@ -79,7 +83,11 @@ test('nowe motywy rysują własne łuki i współpracują z narożnikami z bibli
 });
 
 test('obramowanie węzła: linia podwójna i narożnik; rodzaj „brak” je czyści', async ({ page }) => {
-  await kreator(page, { nazwa: 'Węzeł', format: 'Standard / Poker', uklad: 'Tytuł i opis' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Węzeł',
+    format: 'Standard / Poker',
+    uklad: 'Tytuł i opis',
+  });
   await zaznacz(page, 'Opis');
   const w = await sekcja(page, 'Wygląd (tło, ramka, rogi)');
   const rodzaj = w.getByLabel('Ramka z linii', { exact: true });
@@ -96,7 +104,7 @@ test('obramowanie węzła: linia podwójna i narożnik; rodzaj „brak” je czy
 test('motyw: wybór z listy miniatur na ramce karty i na węźle, kolor, pas, szyny, podpowiedź', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Motywy',
     format: 'Standard / Poker',
     rogi: 3,
@@ -169,7 +177,7 @@ test('motyw: wybór z listy miniatur na ramce karty i na węźle, kolor, pas, sz
 test('separator ozdobny: trzy wzory z menu, zakończenia, środek, motyw, długość, pionowy', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Separatory',
     format: 'Standard / Poker',
     rogi: 3,

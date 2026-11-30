@@ -12,31 +12,6 @@ export const dokladnie = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const drzewo = (page: Page) => page.getByRole('tree', { name: 'Struktura karty' });
 export const panel = (page: Page) => page.getByRole('complementary', { name: 'Właściwości' });
 
-/** Kreator: nazwa, format (tekst kafelka), orientacja, rogi, kolor, układ startowy. */
-export async function kreator(
-  page: Page,
-  o: {
-    nazwa: string;
-    format: string;
-    pozioma?: boolean;
-    rogi?: number;
-    kolor?: string;
-    uklad: string;
-    /** Adres kreatora (domyślnie nowy projekt własnych kart; `#/projekt/<id>/nowy-szablon` – szablon w projekcie). */
-    adres?: string;
-  },
-) {
-  await page.goto(o.adres ?? './#/wlasne/nowy/awers');
-  await page.getByLabel('Nazwa szablonu').fill(o.nazwa);
-  await page.locator('label.format', { hasText: o.format }).click();
-  if (o.pozioma) await page.getByRole('button', { name: 'poziomo', exact: true }).click();
-  if (o.rogi !== undefined) await page.getByLabel('Zaokrąglenie rogów (mm)').fill(String(o.rogi));
-  if (o.kolor) await page.getByLabel('Kolor karty').fill(o.kolor);
-  await page.locator('label.uklad', { hasText: o.uklad }).click();
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-}
-
 /** Dawne nazwy układów kreatora → przyciski „Układ startowy” w oknie „Nowy szablon”. */
 const UKLADY_OKNA: Record<string, string> = {
   'Pusta karta': 'Pusta, w kolumnie',
@@ -44,6 +19,15 @@ const UKLADY_OKNA: Record<string, string> = {
   'Swobodny: pola w dowolnych miejscach': 'Pusta, swobodna',
   'Tytuł i opis': 'Tytuł i opis',
   'Tytuł, siatka 2×2, opis i stopka': 'Tytuł, siatka 2×2, stopka',
+  // Układy tyłu.
+  'Ramka z ornamentem': 'Ozdobna ramka',
+  'Wzór na całą kartę': 'Wzór',
+};
+
+/** Pola z białym panelem w układach dawnego kreatora (przy kolorowym tle karty). */
+const PANELE_UKLADU: Record<string, string[]> = {
+  'Tytuł i opis': ['Opis'],
+  'Tytuł, siatka 2×2, opis i stopka': ['Pole 1', 'Pole 2', 'Pole 3', 'Pole 4', 'Opis'],
 };
 
 /**
@@ -52,7 +36,15 @@ const UKLADY_OKNA: Record<string, string> = {
  */
 export async function nowySzablon(
   page: Page,
-  o: { nazwa: string; tyl?: boolean; format?: string; pozioma?: boolean; uklad?: string },
+  o: {
+    nazwa: string;
+    tyl?: boolean;
+    format?: string;
+    pozioma?: boolean;
+    uklad?: string;
+    /** Własny rozmiar w mm (kafelek „Własny”). */
+    wymiary?: [number, number];
+  },
 ) {
   await page.goto('./');
   await page.getByTestId('start-nowy-szablon').click();
@@ -60,6 +52,11 @@ export async function nowySzablon(
   await okno.getByLabel('Nazwa szablonu').fill(o.nazwa);
   if (o.pozioma) await okno.getByRole('button', { name: 'Poziomo', exact: true }).click();
   if (o.format) await okno.locator('.np-format-btn', { hasText: o.format }).first().click();
+  if (o.wymiary) {
+    await okno.locator('.np-format-btn', { hasText: 'Własny' }).click();
+    await okno.getByLabel('Szerokość (mm)').fill(String(o.wymiary[0]));
+    await okno.getByLabel('Wysokość (mm)').fill(String(o.wymiary[1]));
+  }
   if (o.tyl) await okno.getByRole('button', { name: /^Tył/ }).click();
   if (o.uklad)
     await okno
@@ -73,7 +70,24 @@ export async function nowySzablon(
 }
 
 /**
- * Jak dawny `kreator`, ale ścieżką „Moich szablonów” (A2): okno „Nowy szablon”, a rogi i kolor
+ * Import pliku `.kartyrpg-szablon` do „Moich szablonów”: Start → „Nowy szablon” → „Import pliku…”
+ * (dawniej „Importuj szablon” na ekranie `#/wlasne`) → edytor `#/szablon/<id>`.
+ */
+export async function importujSzablon(page: Page, plik: Parameters<Locator['setInputFiles']>[0]) {
+  await page.goto('./');
+  await page.getByTestId('start-nowy-szablon').click();
+  const okno = page.getByTestId('okno-nowy-szablon');
+  await okno.getByRole('button', { name: /^Import pliku \.kartyrpg-szablon/ }).click();
+  await okno.getByTestId('ns-plik-szablonu').setInputFiles(plik);
+  const utworz = okno.getByRole('button', { name: 'Utwórz szablon' });
+  await expect(utworz).toBeEnabled();
+  await utworz.click();
+  await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
+  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
+}
+
+/**
+ * Jak dawny pomocnik `kreator` (ekran `#/wlasne/nowy/awers`), ale ścieżką „Moich szablonów” (A2): okno „Nowy szablon”, a rogi i kolor
  * karty w panelu „Karta” edytora `#/szablon/<id>`. Kroki Karty – `kartaWKrokuKart`.
  */
 export async function kreatorSzablonu(
@@ -97,11 +111,40 @@ export async function kreatorSzablonu(
     if (o.kolor) {
       const tlo = await sekcja(page, 'Tło karty');
       await tlo.locator('#karta-tlo-kolor').fill(o.kolor);
+      // Dawny kreator przy kolorowym tle dawał białe panele (tło #ffffff, rogi 1 mm) pod polami
+      // treści (`nowySzablon` w dane/szablon.ts). W oknie nie ma koloru – te same kroki w panelu.
+      const panele = PANELE_UKLADU[o.uklad] ?? [];
+      if (o.kolor.toLowerCase() !== '#ffffff')
+        for (const nazwa of panele) {
+          await zaznacz(page, nazwa);
+          await wyglad(page, { tlo: '#ffffff', promien: 1 });
+        }
     }
     // Dawny kreator kończył się zapisanym szablonem – tu tak samo.
     await zapisano(page);
   }
   return adres;
+}
+
+/**
+ * TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie (`#/projekt/<id>/nowy-szablon`) – ten sam
+ * komponent co dawny ekran `#/wlasne/nowy/awers`. Projekt z pustego szablonu „Moich szablonów”
+ * („Zrób karty…”, zapis Ctrl+S – kreator czyta projekty z bazy). Zwraca id projektu.
+ */
+export async function doKreatoraWProjekcie(page: Page) {
+  await nowySzablon(page, { nazwa: 'Szablon startowy' });
+  await zrobKarty(page);
+  await expect(page.getByRole('navigation', { name: /^(Dodaj karty|Add cards)$/ })).toBeVisible();
+  await page.keyboard.press('Control+s');
+  await zapisano(page);
+  const id = /#\/projekt\/([^/]+)\//.exec(page.url())![1]!;
+  await page.goto(`./#/projekt/${id}/nowy-szablon`);
+  await expect(
+    page.getByRole('button', { name: /Dalej: układ pól|Next: field layout/ }),
+  ).toBeVisible({
+    timeout: 15000,
+  });
+  return id;
 }
 
 /** „Zrób karty z tego szablonu →” (albo „…z tym tyłem →”): nowy projekt, krok Karty. */
@@ -278,7 +321,13 @@ export async function karta(page: Page) {
  * jesteśmy): nowa karta szablonu
  * z lewego paska „W projekcie”, pola wypełnione w prawym panelu „Karta”. Zwraca ten panel.
  */
-export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<string, string>) {
+export async function kartaWKrokuKart(
+  page: Page,
+  szablon: string,
+  dane: Record<string, string>,
+  /** Grupa lewego paska: szablon w projekcie albo z „Moich szablonów” (kopia trafia do projektu). */
+  grupa: 'w-projekcie' | 'moje-szablony' = 'w-projekcie',
+) {
   if (/#\/szablon\//.test(page.url())) await zrobKarty(page);
   else if (!/\/karty$/.test(page.url()))
     await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
@@ -289,7 +338,7 @@ export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<
   const kafelki = page.getByTestId('kafelek-karty');
   const przed = await kafelki.count();
   await pasek
-    .locator('[data-grupa="w-projekcie"]')
+    .locator(`[data-grupa="${grupa}"]`)
     .getByRole('button', { name: szablon, exact: true })
     .click();
   await expect(kafelki).toHaveCount(przed + 1);
@@ -297,6 +346,50 @@ export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<
   for (const [pole, wartosc] of Object.entries(dane))
     await p.getByRole('textbox', { name: pole, exact: true }).fill(wartosc);
   return p;
+}
+
+/**
+ * TYLKO STARY EDYTOR KART (do decyzji w A3): z edytora `#/szablon/<id>` („Zrób karty…”) albo
+ * z kroku Karty na adres `#/projekt/<id>` (dawny Edytor kart) z jedną pustą stroną kartki.
+ */
+export async function doStaregoEdytoraKart(page: Page) {
+  if (/#\/szablon\//.test(page.url())) {
+    await zrobKarty(page);
+    // Nowy projekt trafia do bazy przy pierwszym zapisie (przeładowanie strony go nie zgubi).
+    await expect(page.getByRole('navigation', { name: 'Dodaj karty' })).toBeVisible();
+    await page.keyboard.press('Control+s');
+  }
+  const id = /#\/projekt\/([^/?]+)/.exec(page.url())![1]!;
+  await zapisano(page);
+  await page.goto(`./#/projekt/${id}`);
+  // Edytor gotowy: pusty slot albo (kartka bez przodu) wybór „Przód dla wszystkich kart”.
+  await expect(
+    page
+      .getByRole('button', { name: /^Pusty slot – strona 1, kolumna 1, rząd 1/ })
+      .or(page.getByLabel('Przód dla wszystkich kart'))
+      .first(),
+  ).toBeVisible({ timeout: 15000 });
+  return id;
+}
+
+/**
+ * TYLKO STARY EDYTOR KART: karta szablonu w pierwszym slocie strony 1 i jej zaznaczenie. Kartka
+ * projektu z „Zrób karty…” nie ma przodu ani siatki slotów – wtedy „Przód dla wszystkich kart”
+ * (tworzy pierwszą kartę), inaczej menu pustego slotu.
+ */
+export async function kartaNaPierwszejStronie(page: Page, szablon: string) {
+  const slot = page.getByRole('button', { name: /^Pusty slot – strona 1, kolumna 1, rząd 1/ });
+  const przod = page.getByLabel('Przód dla wszystkich kart');
+  await expect(slot.or(przod).first()).toBeVisible({ timeout: 15000 });
+  if (await slot.isVisible()) {
+    await slot.click();
+    await page.getByRole('menuitem', { name: new RegExp(dokladnie(szablon)) }).click();
+    return;
+  }
+  await przod.selectOption({ label: szablon });
+  const karta = page.locator('.strona-kartki [data-karta]').first();
+  await expect(karta).toBeVisible();
+  await karta.click();
 }
 
 /**
@@ -309,12 +402,8 @@ export async function kartaWStarymEdytorze(
   szablon: string,
   dane: Record<string, string>,
 ) {
-  if (/#\/szablon\//.test(page.url())) await zrobKarty(page);
-  const id = /#\/projekt\/([^/?]+)/.exec(page.url())![1]!;
-  await zapisano(page);
-  await page.goto(`./#/projekt/${id}`);
-  await page.getByRole('button', { name: /^Pusty slot – strona 1, kolumna 1, rząd 1/ }).click();
-  await page.getByRole('menuitem', { name: new RegExp(dokladnie(szablon)) }).click();
+  await doStaregoEdytoraKart(page);
+  await kartaNaPierwszejStronie(page, szablon);
   const p = page.getByRole('complementary', { name: 'Zaznaczone karty' });
   for (const [pole, wartosc] of Object.entries(dane))
     await p.getByLabel(pole, { exact: true }).fill(wartosc);

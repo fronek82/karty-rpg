@@ -8,6 +8,7 @@ import {
   ROZMIAR_ZRZUTU,
   sciezkaZrzutu,
 } from './zrzutyInstrukcji';
+import { nowySzablon } from './szablonUI';
 
 /** Strona instrukcji (UI-6): druga strona wejściowa, działa pod ścieżką bazową jak aplikacja. */
 
@@ -195,7 +196,7 @@ test('link „Instrukcja” z aplikacji otwiera stronę w nowym oknie w języku 
 });
 
 test('link działa także z edytora kartki i z edytora szablonu', async ({ page }) => {
-  await page.goto('./#/wlasne/nowy/awers');
+  await nowySzablon(page, { nazwa: 'Karta' });
   const menu = await otworzUstawieniaAplikacji(page);
   const link = menu.getByRole('link', { name: /^Instrukcja/ });
   await expect(link).toHaveAttribute('href', 'instrukcja/?lang=pl');
