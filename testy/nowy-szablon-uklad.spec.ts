@@ -51,7 +51,7 @@ test('tył ma własne układy; „Logo na środku” dodaje grafikę', async ({ 
     'Pusta',
     'Logo na środku',
     'Wzór',
-    'Ornament',
+    'Ozdobna ramka',
   ]);
   await uklady(okno).getByRole('button', { name: 'Logo na środku' }).click();
   await okno.getByRole('button', { name: 'Utwórz szablon' }).click();

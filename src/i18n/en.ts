@@ -1963,7 +1963,7 @@ export const en: Slownik = {
   'nowySzablon.ukladTylu.pusty': 'Blank',
   'nowySzablon.ukladTylu.logo': 'Logo in the centre',
   'nowySzablon.ukladTylu.wzor': 'Pattern',
-  'nowySzablon.ukladTylu.ornament': 'Ornament',
+  'nowySzablon.ukladTylu.ornament': 'Ornamental frame',
   'nowyProjekt.sciezka.mojeSzablony': 'From My templates',
   'nowyProjekt.sciezka.importProjektu': 'Import project file',
   'nowyProjekt.wybierzSzablony': 'Choose front templates (optional)',
