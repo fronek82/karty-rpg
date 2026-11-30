@@ -399,3 +399,23 @@ zachowania, **[B]** – poprawka błędu (zmienia zachowanie, opisane w PR).
 Proponuję zacząć od PR 1–5 (błędy, które mogą zepsuć dane albo aplikację). Potem PR 6–7 (szybkie
 porządki, które zmniejszą kod przed większymi zmianami). Pozycje 17–20 najlepiej zrobić przed
 podziałem dużych plików (21), bo usuną dużą część kodu, który trzeba by dzielić.
+
+### Plan W21 + W22 – wariant A (decyzja właściciela, 30.11.2026)
+
+Cztery etapy; po każdym przerwa na akceptację właściciela.
+
+1. **A1 – przepięcie wejść** (PR #170, scalony): import `.kartyrpg-szablon` ze Startu → „Moje
+   szablony” i edytor `#/szablon/<id>`; projekty „samego tyłu” z listy → krok Karty (link „Edytuj
+   tył”).
+   - **Przeniesione do etapu 3:** przepięcie „Przejdź do kart →” w edytorze szablonu w projekcie
+     (`robKarty` w `src/ui/szablon/EdytorKarty.tsx`) na krok Karty (`#/projekt/<id>/karty`; projekty
+     gier jak dotąd). Około 18 testów e2e i pomocnik `kartaNaKartce` w `testy/szablonUI.ts` klikają
+     ten przycisk tylko po to, żeby dojść do starego Edytora kart. Robimy to jako **pierwszy PR
+     etapu 3**, razem z przepisaniem `kartaNaKartce` i tych testów.
+2. **Rozmiar czcionki w kroku Karty** – nowa funkcja (nadpisania rozmiaru w projekcie: jedna karta
+   albo wszystkie karty szablonu; „przywróć z szablonu”; zmniejsz/zwiększ wszystko na karcie).
+3. **A2** – przekierowanie `#/wlasne…` → Start z zakładką „Moje szablony”, przepisanie testów e2e
+   i pomocników (`szablonUI.ts`, `kartkaUI.ts`) na nowe ścieżki, w kilku PR-ach, bez osłabiania
+   testów. Pierwszy PR: „Przejdź do kart →” (patrz wyżej).
+4. **A3** – usunięcie starego trybu edycji projektów własnych (`PanelKart`, `PanelRewersuIAwersu`,
+   `MenuRewersu`, kreator `#/wlasne/nowy/rewers` itd.); część Mausrittera zostaje.
