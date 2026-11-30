@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { zastosujKoloryPrzyciskow } from '../wspolne/koloryPrzyciskow';
-import { KLUCZ_MOTYWU } from '../wspolne/ustawienia';
+import { KLUCZ_MOTYWU, type Motyw } from '../wspolne/ustawienia';
 
 export { KLUCZ_MOTYWU };
+export type { Motyw };
 
 /** Wybór użytkownika: jawnie jasny lub ciemny albo zgodnie z ustawieniem systemu. */
 export type PreferencjaMotywu = 'light' | 'dark' | 'system';
-export type Motyw = 'light' | 'dark';
 
 const ZAPYTANIE_CIEMNE = '(prefers-color-scheme: dark)';
 

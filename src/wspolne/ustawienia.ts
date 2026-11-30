@@ -4,6 +4,9 @@
  * dzięki czemu jej pakiet zostaje maleńki, a obie strony zawsze czytają te same klucze.
  */
 
+/** Motyw wyglądu (jasny albo ciemny) – typ wspólny dla `ui/motyw` i kolorów przycisków. */
+export type Motyw = 'light' | 'dark';
+
 /** Klucz wyboru motywu w localStorage: `light`, `dark` albo `system`. */
 export const KLUCZ_MOTYWU = 'karty.motyw';
 

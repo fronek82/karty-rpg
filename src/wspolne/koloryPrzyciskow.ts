@@ -1,4 +1,4 @@
-import type { Motyw } from '../ui/motyw';
+import type { Motyw } from './ustawienia';
 
 /** Klucz w localStorage dla własnych kolorów przycisków (osobno dla motywu jasnego i ciemnego). */
 export const KLUCZ_KOLOROW_PRZYCISKOW = 'karty.koloryPrzyciskow';
