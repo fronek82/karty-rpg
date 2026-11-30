@@ -28,15 +28,17 @@ import {
   type CelUsuniecia,
   type Sortowanie,
 } from './mojeSzablony';
+import { Przyklady } from './Przyklady';
 
-export type ZakladkaStart = 'projekty' | 'szablony';
+export type ZakladkaStart = 'projekty' | 'szablony' | 'przyklady';
 type FiltrSzablonow = 'wszystkie' | 'awers' | 'rewers';
 
 const KLUCZ_ZAKLADKI = 'karty.zakladkaStart';
 
 export function odczytajZakladkeStart(): ZakladkaStart {
   try {
-    return sessionStorage.getItem(KLUCZ_ZAKLADKI) === 'szablony' ? 'szablony' : 'projekty';
+    const z = sessionStorage.getItem(KLUCZ_ZAKLADKI);
+    return z === 'szablony' || z === 'przyklady' ? z : 'projekty';
   } catch {
     return 'projekty';
   }
@@ -165,7 +167,9 @@ export function ListaProjektow({
     () =>
       zakladka === 'projekty'
         ? (widoczneProjekty ?? []).map((p) => p.id)
-        : widoczneSzablony.map((s) => s.id),
+        : zakladka === 'szablony'
+          ? widoczneSzablony.map((s) => s.id)
+          : [],
     [zakladka, widoczneProjekty, widoczneSzablony],
   );
   const zaznaczoneWidoczne = kluczeWidoczne.filter((k) => zaznaczone.has(k));
@@ -436,8 +440,17 @@ export function ListaProjektow({
       <div className="riso-pasek-listy">
         <div className="riso-zakladki">
           <h1 id="moje-projekty" ref={naglowek} tabIndex={-1} className="riso-h1">
-            {zakladka === 'projekty' ? t('start.mojeProjekty') : t('start.mojeSzablony')}{' '}
-            <span className="riso-licznik">{liczbaGlowna}</span>
+            {zakladka === 'projekty'
+              ? t('start.mojeProjekty')
+              : zakladka === 'szablony'
+                ? t('start.mojeSzablony')
+                : t('start.przyklady')}
+            {zakladka !== 'przyklady' && (
+              <>
+                {' '}
+                <span className="riso-licznik">{liczbaGlowna}</span>
+              </>
+            )}
           </h1>
           <div role="tablist" aria-label={t('start.zakladkiListy')} className="riso-zakladki">
             <button
@@ -458,45 +471,56 @@ export function ListaProjektow({
             >
               {t('start.szablonyLink', { n: szablonyBib.length })}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={zakladka === 'przyklady'}
+              className="riso-link-zakladka"
+              onClick={() => ustawZakladke('przyklady')}
+            >
+              {t('start.przyklady')}
+            </button>
           </div>
         </div>
 
-        <div className="riso-narzedzia-prawa">
-          <label className="riso-szukaj">
-            <span className="riso-szukaj-etykieta">{t('start.szukajEtykieta')}</span>
-            <input
-              type="search"
-              value={fraza}
-              onChange={(e) => ustawFraze(e.target.value)}
-              aria-label={
-                zakladka === 'projekty' ? t('lista.szukajProjektow') : t('lista.szukajSzablonow')
-              }
-            />
-          </label>
-          <label className="riso-sortuj">
-            <span>{t('lista.sortuj')}</span>
-            <select
-              value={sortowanie}
-              onChange={(e) => ustawSortowanie(e.target.value as Sortowanie)}
-              aria-label={t('lista.sortuj')}
-            >
-              {SORTOWANIA.map((s) => (
-                <option key={s} value={s}>
-                  {t(`lista.sort.${s}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {kluczeWidoczne.length > 0 && (
-            <button
-              type="button"
-              className="riso-przycisk-maly"
-              onClick={() => (zaznaczanie ? zakonczZaznaczanie() : ustawZaznaczanie(true))}
-            >
-              {zaznaczanie ? t('biblioteka.gotowe') : t('lista.zaznacz')}
-            </button>
-          )}
-        </div>
+        {zakladka !== 'przyklady' && (
+          <div className="riso-narzedzia-prawa">
+            <label className="riso-szukaj">
+              <span className="riso-szukaj-etykieta">{t('start.szukajEtykieta')}</span>
+              <input
+                type="search"
+                value={fraza}
+                onChange={(e) => ustawFraze(e.target.value)}
+                aria-label={
+                  zakladka === 'projekty' ? t('lista.szukajProjektow') : t('lista.szukajSzablonow')
+                }
+              />
+            </label>
+            <label className="riso-sortuj">
+              <span>{t('lista.sortuj')}</span>
+              <select
+                value={sortowanie}
+                onChange={(e) => ustawSortowanie(e.target.value as Sortowanie)}
+                aria-label={t('lista.sortuj')}
+              >
+                {SORTOWANIA.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`lista.sort.${s}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {kluczeWidoczne.length > 0 && (
+              <button
+                type="button"
+                className="riso-przycisk-maly"
+                onClick={() => (zaznaczanie ? zakonczZaznaczanie() : ustawZaznaczanie(true))}
+              >
+                {zaznaczanie ? t('biblioteka.gotowe') : t('lista.zaznacz')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {zakladka === 'szablony' && szablonyBib.length > 0 && (
@@ -558,7 +582,9 @@ export function ListaProjektow({
         </p>
       )}
 
-      {zakladka === 'projekty' ? (
+      {zakladka === 'przyklady' ? (
+        <Przyklady />
+      ) : zakladka === 'projekty' ? (
         !widoczneProjekty ? (
           <p className="podpis">{t('aplikacja.wczytywanieStrony')}</p>
         ) : widoczneProjekty.length === 0 ? (
