@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   czyJezyk,
@@ -244,5 +246,30 @@ describe('język domyślny z przeglądarki (D8)', () => {
     expect(czyJezyk('en')).toBe(true);
     expect(czyJezyk('de')).toBe(false);
     expect(czyJezyk(undefined)).toBe(false);
+  });
+});
+
+/** Pliki `src/` poza słownikami (z testami – testy instrukcji pilnują kluczy statycznej strony). */
+function zrodlaBezSlownikow(katalog: string): string[] {
+  return readdirSync(katalog).flatMap((nazwa) => {
+    const sciezka = join(katalog, nazwa);
+    if (statSync(sciezka).isDirectory()) return zrodlaBezSlownikow(sciezka);
+    return /\.tsx?$/.test(nazwa) && !/[\\/]i18n[\\/](pl|en)\.ts$/.test(sciezka) ? [sciezka] : [];
+  });
+}
+
+describe('klucze bez użycia (audyt W23)', () => {
+  it('każdy klucz słownika występuje w kodzie (wprost albo przez prefiks `x.${…}`)', () => {
+    const tresc = zrodlaBezSlownikow(resolve(__dirname, '..'))
+      .map((p) => readFileSync(p, 'utf8'))
+      .join('\n');
+    // Klucze składane w locie, np. t(`motyw.${m}`) – każdy klucz z takim prefiksem uznajemy za użyty.
+    const prefiksy = [...tresc.matchAll(/`([\w.]+\.)\$\{/g)].map((m) => m[1]!);
+    const nieuzywane = Object.keys(pl).filter(
+      (k) =>
+        !["'", '"', '`'].some((q) => tresc.includes(q + k + q)) &&
+        !prefiksy.some((p) => k.startsWith(p)),
+    );
+    expect(nieuzywane).toEqual([]);
   });
 });
