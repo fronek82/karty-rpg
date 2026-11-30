@@ -19,6 +19,7 @@ export function SekcjaObrazu({
   karty,
   pole,
   mausritterUi2 = false,
+  etykieta,
 }: {
   edycja: ProjektWEdycji;
   taliaId: string;
@@ -26,6 +27,8 @@ export function SekcjaObrazu({
   pole: PoleObraz;
   /** Tryb UI2 (Mausritter): bez ramki fieldset, skala/obrót/X/Y w zwijanej podsekcji „Położenie obrazu”. */
   mausritterUi2?: boolean;
+  /** Nagłówek sekcji (krok Karty: nazwa kolumny danych); domyślnie „Obraz”. */
+  etykieta?: string;
 }) {
   const { projekt, zmien } = edycja;
   const [blad, ustawBlad] = useState<string>();
@@ -187,7 +190,7 @@ export function SekcjaObrazu({
 
   return (
     <fieldset className="sekcja-obrazu">
-      <legend>{t('pole.obraz')}</legend>
+      <legend>{etykieta ?? t('pole.obraz')}</legend>
       {klucz && (
         <div className="wiersz-pol">
           <select
@@ -292,7 +295,8 @@ export function SekcjaObrazu({
               {t('karta.resetuj')}
             </button>
           </div>
-          <p className="podpis">{t('kartka.wskazowkaObrazu')}</p>
+          {/* Gesty myszy (kółko, Alt + przeciąganie) działają tylko na kartce dawnego edytora. */}
+          {etykieta === undefined && <p className="podpis">{t('kartka.wskazowkaObrazu')}</p>}
         </>
       )}
     </fieldset>

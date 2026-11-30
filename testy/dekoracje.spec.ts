@@ -1,14 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import {
-  karta,
-  kartaWKrokuKart,
-  kartaWStarymEdytorze,
-  dodaj,
-  kreatorSzablonu,
-  sekcja,
-  zaznacz,
-} from './szablonUI';
+import { karta, kartaWKrokuKart, dodaj, kreatorSzablonu, sekcja, zaznacz } from './szablonUI';
 import { kliknijPobierzPdf, otworzDruk, zapisano } from './pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
 
@@ -36,8 +28,8 @@ test('tekstura i postrzępiona krawędź trafiają na kartę, do PDF i pozostaj�
   });
   await karta(page);
   await dodaj(page, 'Obraz');
-  // TYLKO STARY EDYTOR KART (A3): wgrywanie obrazu w polu karty – krok Karty go nie ma.
-  await kartaWStarymEdytorze(page, 'Karta z fakturą', {});
+  // Obraz w polu karty w kroku Karty (etap 3.5, punkt 4) – trafia do biblioteki.
+  await kartaWKrokuKart(page, 'Karta z fakturą', {});
   await page.getByTestId('plik-obrazu').setInputFiles({
     name: 'faktura.png',
     mimeType: 'image/png',
