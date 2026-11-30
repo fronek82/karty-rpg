@@ -1337,6 +1337,8 @@ export const en: Slownik = {
   'pobierz.rasteryzacja': 'Creating images… {gotowe}/{razem}',
   'pobierz.obrazyGotowe': 'Images ready – check your downloads.',
   'pobierz.bladObrazow': 'Could not create the images: {szczegoly}',
+  'pobierz.brakKartDoDruku': 'All cards are deselected – there is nothing to print.',
+  'pobierz.pominieteObrazy': 'Skipped damaged images ({liczba}): {lista}.',
   'pobierz.ostrzezenieStrefy':
     'Warning – cards in the trim zone near the edge (a photo lab may trim them): {liczba}.',
   'pobierz.nicDoEksportu': 'No pages or cards to export.',

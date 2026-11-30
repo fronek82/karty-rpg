@@ -88,7 +88,8 @@ import {
 } from '../awersyZProjektow';
 import { baza } from '../bazaUI';
 import { komunikatyBrakujacychWariantow, tekstOstrzezeniaArkusza } from '../ostrzezenia';
-import { pdfWWatku } from '../pdfWWatku';
+import { czyPrzerwano, pdfWWatku } from '../pdfWWatku';
+import { liczbaKopii, talieBezPominietych } from '../../druk/pominieteKarty';
 import {
   odczytajKalibracje,
   odczytajKalibracjeRewersu,
@@ -372,6 +373,13 @@ export function EdytorKartki({
     [ustawBladUkladu],
   );
   const [statusPdf, ustawStatusPdf] = useState('');
+  const trwaPdf = useRef(false);
+  const przerwaniePdf = useRef<AbortController | undefined>(undefined);
+  useEffect(() => {
+    const k = new AbortController();
+    przerwaniePdf.current = k;
+    return () => k.abort();
+  }, []);
   /** Trwa tworzenie PDF albo obrazów – kolejne pobranie czeka (przyciski wyłączone). */
   const [zajete, ustawZajete] = useState(false);
   const wTle = (f: () => Promise<void>) => {
@@ -488,13 +496,7 @@ export function EdytorKartki({
   const arkusze = useDeferredValue(projekt.arkusze);
   const talie = useDeferredValue(projekt.talie);
   const talieDoDruku = useMemo(
-    () =>
-      druk && pominieteKarty.size > 0
-        ? talie.map((tl) => ({
-            ...tl,
-            karty: tl.karty.filter((k) => !pominieteKarty.has(k.id)),
-          }))
-        : talie,
+    () => (druk ? talieBezPominietych(talie, pominieteKarty) : talie),
     [druk, pominieteKarty, talie],
   );
   const rewersy = useDeferredValue(projekt.rewersy);
@@ -1416,13 +1418,7 @@ export function EdytorKartki({
   };
 
   const zadaniePdf = (z: NonNullable<typeof zasoby>, dodatki: Partial<ZadaniePdf> = {}) => {
-    const taliePdf =
-      druk && pominieteKarty.size > 0
-        ? projekt.talie.map((tl) => ({
-            ...tl,
-            karty: tl.karty.filter((k) => !pominieteKarty.has(k.id)),
-          }))
-        : projekt.talie;
+    const taliePdf = druk ? talieBezPominietych(projekt.talie, pominieteKarty) : projekt.talie;
     return {
       tytul: projekt.nazwa,
       dopisekKontynuacji: t('kartka.ciagDalszy'),
@@ -1463,19 +1459,44 @@ export function EdytorKartki({
     return n > 0 ? `${tekst} ${t('pobierz.ostrzezenieStrefy', { liczba: n })}` : tekst;
   };
 
+  /** Dopisek o obrazach, których nie dało się osadzić w PDF (np. uszkodzone pliki). */
+  const zPominietymi = (tekst: string, pominiete: readonly string[]) =>
+    pominiete.length > 0
+      ? `${tekst} ${t('pobierz.pominieteObrazy', { liczba: pominiete.length, lista: pominiete.join(', ') })}`
+      : tekst;
+  /**
+   * Jedno generowanie PDF naraz; zamknięcie ekranu przerywa budowę (worker jest zatrzymywany),
+   * a przerwany wynik nie jest pobierany.
+   */
+  const generujPdf = async (praca: (sygnal: AbortSignal) => Promise<string>) => {
+    const sygnal = przerwaniePdf.current?.signal;
+    if (trwaPdf.current || !sygnal) return;
+    trwaPdf.current = true;
+    ustawStatusPdf(t('arkusze.generowanie'));
+    try {
+      const status = await praca(sygnal);
+      if (!sygnal.aborted) ustawStatusPdf(status);
+    } catch (e) {
+      if (czyPrzerwano(e) || sygnal.aborted) return;
+      ustawStatusPdf(
+        t('kartka.bladPdf', { szczegoly: e instanceof Error ? e.message : String(e) }),
+      );
+    } finally {
+      trwaPdf.current = false;
+    }
+  };
+
   const pobierzPdf = async () => {
-    if (!zasoby) return;
+    if (!zasoby || trwaPdf.current) return;
+    const projektPdf = druk
+      ? { ...projekt, talie: talieBezPominietych(projekt.talie, pominieteKarty) }
+      : projekt;
+    // Wszystkie karty odznaczone w kroku Druk – nie generujemy pustego PDF.
+    if (druk && pominieteKarty.size > 0 && liczbaKopii(projektPdf.talie) === 0) {
+      ustawStatusPdf(t('pobierz.brakKartDoDruku'));
+      return;
+    }
     // Druk dwustronny z niezgodnymi rozmiarami przodu i tyłu – wyraźne pytanie przed generowaniem.
-    const projektPdf =
-      druk && pominieteKarty.size > 0
-        ? {
-            ...projekt,
-            talie: projekt.talie.map((tl) => ({
-              ...tl,
-              karty: tl.karty.filter((k) => !pominieteKarty.has(k.id)),
-            })),
-          }
-        : projekt;
     const rewersyMapa = new Map((projekt.rewersy ?? []).map((r) => [r.id, r] as const));
     const niezgodne = bezRewersow
       ? []
@@ -1494,57 +1515,43 @@ export function EdytorKartki({
           ),
         ];
     if (!(await pytajZgodnosc(t('zgodnosc.druk'), niezgodne, t('zgodnosc.generujMimo')))) return;
-    ustawStatusPdf(t('arkusze.generowanie'));
-    try {
-      const bajty = await pdfWWatku(zadaniePdf(zasoby));
+    await generujPdf(async (sygnal) => {
+      const { bajty, pominieteObrazy } = await pdfWWatku(zadaniePdf(zasoby), sygnal);
       zapiszPlik(bajty, 'application/pdf', nazwaPliku(projekt.nazwa, '.pdf'));
-      ustawStatusPdf(zStrefa(t('arkusze.pdfGotowy')));
-    } catch (e) {
-      ustawStatusPdf(
-        t('kartka.bladPdf', { szczegoly: e instanceof Error ? e.message : String(e) }),
-      );
-    }
+      return zPominietymi(zStrefa(t('arkusze.pdfGotowy')), pominieteObrazy);
+    });
   };
 
   const wydrukTestowy = async (arkusz: Arkusz) => {
     if (!zasoby) return;
-    ustawStatusPdf(t('arkusze.generowanie'));
-    try {
-      const bajty = await pdfWWatku(zadaniePdf(zasoby, { testowy: arkusz.id }));
+    await generujPdf(async (sygnal) => {
+      const { bajty } = await pdfWWatku(zadaniePdf(zasoby, { testowy: arkusz.id }), sygnal);
       zapiszPlik(
         bajty,
         'application/pdf',
         nazwaPliku(`${arkusz.nazwa}-${t('pobierz.plikTestowy')}`, '.pdf'),
       );
-      ustawStatusPdf(t('pobierz.wydrukTestowyGotowy'));
-    } catch (e) {
-      ustawStatusPdf(
-        t('kartka.bladPdf', { szczegoly: e instanceof Error ? e.message : String(e) }),
-      );
-    }
+      return t('pobierz.wydrukTestowyGotowy');
+    });
   };
 
   const wydrukTestowyDwustronny = async (arkusz: Arkusz) => {
     if (!zasoby) return;
-    ustawStatusPdf(t('arkusze.generowanie'));
-    try {
-      const bajty = await pdfWWatku(
+    await generujPdf(async (sygnal) => {
+      const { bajty } = await pdfWWatku(
         zadaniePdf(zasoby, {
           testowyDwustronny: arkusz.id,
           etykietyTestowe: { przod: t('dwustronny.testPrzod'), tyl: t('dwustronny.testTyl') },
         }),
+        sygnal,
       );
       zapiszPlik(
         bajty,
         'application/pdf',
         nazwaPliku(`${arkusz.nazwa}-${t('dwustronny.plikProbny')}`, '.pdf'),
       );
-      ustawStatusPdf(t('dwustronny.probnyGotowy'));
-    } catch (e) {
-      ustawStatusPdf(
-        t('kartka.bladPdf', { szczegoly: e instanceof Error ? e.message : String(e) }),
-      );
-    }
+      return t('dwustronny.probnyGotowy');
+    });
   };
 
   const pobierzObrazy = async (rodzaj: 'strony' | 'karty', format: FormatObrazu) => {
