@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { useJezyk } from '../i18n/react';
 import { GranicaBledu } from './GranicaBledu';
 import { adresBiblioteki } from './biblioteki/adresy';
-import { useTrasa } from './useTrasa';
+import { dekodujCzescTrasy, useTrasa } from './useTrasa';
 import { NaglowekAplikacji } from './NaglowekAplikacji';
 import './tokeny.css';
 import './App.css';
@@ -130,7 +130,7 @@ export function App() {
 
   if (dawnaBiblioteka) return null;
   if (szablonTrasa) {
-    const szablonId = decodeURIComponent(szablonTrasa[1]!);
+    const szablonId = dekodujCzescTrasy(szablonTrasa[1]!);
     const zapytanie = szablonTrasa[2];
     return (
       <div className="aplikacja">
@@ -154,7 +154,7 @@ export function App() {
         {pominPasek}
         <main ref={tresc} id="tresc-aplikacji" tabIndex={-1}>
           <Leniwa>
-            <EdytorStrona key={projekt} id={decodeURIComponent(projekt)} podtrasa={podtrasa} />
+            <EdytorStrona key={projekt} id={dekodujCzescTrasy(projekt)} podtrasa={podtrasa} />
           </Leniwa>
         </main>
       </div>
