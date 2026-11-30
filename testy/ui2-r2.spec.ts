@@ -131,7 +131,7 @@ test.describe('UI2 R2 – strona główna drukarnia riso', () => {
       .selectOption({ label: 'Osobny tył · 63×88 mm' });
     await okno.getByRole('button', { name: 'Utwórz projekt' }).click();
     await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
-    await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    // Projekt jest w bazie od utworzenia (3.5 A3) – bez ręcznego zapisu.
     await expect(page.getByText('✓ zapisano', { exact: true })).toBeVisible();
 
     // 3. Projekt jednostronny z szablonu SzJednostronny.
@@ -145,7 +145,7 @@ test.describe('UI2 R2 – strona główna drukarnia riso', () => {
       .click();
     await okno.getByRole('button', { name: 'Utwórz projekt' }).click();
     await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
-    await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    // Projekt jest w bazie od utworzenia (3.5 A3) – bez ręcznego zapisu.
     await expect(page.getByText('✓ zapisano', { exact: true })).toBeVisible();
 
     // Powrót na stronę główną (zakładka Moje projekty).

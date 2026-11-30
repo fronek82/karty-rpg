@@ -125,11 +125,11 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
     await linkEdytuj.click();
     await page.getByRole('button', { name: 'Wyjdź bez zapisywania' }).click();
     await expect(page).toHaveURL(/#\/szablon\/[^/?]+\?powrot=/);
-    await page.getByRole('link', { name: '← Projekty' }).click();
-    await expect(page.getByRole('tab', { name: 'Moje projekty' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(page.locator('.kafelek-projektu')).toHaveCount(0);
+    // Projekt jest w bazie od utworzenia (3.5 A3) – link powrotu prowadzi z powrotem do niego.
+    await page.getByRole('link', { name: '← Wróć do projektu Kampania S5' }).click();
+    await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
+    await page.goto('./#/');
+    await page.getByRole('tab', { name: 'Moje projekty' }).click();
+    await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
   });
 });
