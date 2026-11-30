@@ -250,20 +250,23 @@ export function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablo
   }, [projektZElementami, daneZasobow]);
   useEffect(() => () => zasoby?.zwolnij(), [zasoby]);
 
-  const zmien = useCallback((f: (p: Projekt) => Projekt, opcje?: { klucz?: string }) => {
-    ustawEd((pop) => {
-      if (!pop) return pop;
-      const nowy = f(pop.projekt);
-      if (nowy === pop.projekt) return pop;
-      return {
-        ...pop,
-        projekt: nowy,
-        historia: zapamietaj(pop.historia, pop.projekt, opcje),
-        wersja: pop.wersja + 1,
-        niezapisane: true,
-      };
-    });
-  }, [ustawEd]);
+  const zmien = useCallback(
+    (f: (p: Projekt) => Projekt, opcje?: { klucz?: string }) => {
+      ustawEd((pop) => {
+        if (!pop) return pop;
+        const nowy = f(pop.projekt);
+        if (nowy === pop.projekt) return pop;
+        return {
+          ...pop,
+          projekt: nowy,
+          historia: zapamietaj(pop.historia, pop.projekt, opcje),
+          wersja: pop.wersja + 1,
+          niezapisane: true,
+        };
+      });
+    },
+    [ustawEd],
+  );
 
   const zmienZZasobami = useCallback(
     async (f: (p: Projekt, d: DaneZasobow) => { projekt: Projekt; dane: DaneZasobow }) => {
