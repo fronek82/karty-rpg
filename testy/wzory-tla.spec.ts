@@ -1,5 +1,12 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { doBibliotekiOzdobnikow, karta, kreator, sekcja, zBiblioteki, zaznacz } from './szablonUI';
+import {
+  doBibliotekiOzdobnikow,
+  karta,
+  kreatorSzablonu,
+  sekcja,
+  zBiblioteki,
+  zaznacz,
+} from './szablonUI';
 import { zapisano } from './pomoc';
 
 /** Przycisk wbudowanego wzoru w grupie „Wzór” sekcji „Tło karty”. */
@@ -7,7 +14,7 @@ const wbudowany = (tlo: Locator, nazwa: string) =>
   tlo.getByTestId('wzory-wbudowane').getByRole('button', { name: nazwa, exact: true });
 
 test('wzór tła karty: wybór, parametry, podgląd na żywo i zapis', async ({ page }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta w kratkę',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
@@ -58,7 +65,7 @@ const plikSvg = (nazwa: string, tresc: string) => ({
 test('wzór z biblioteki SVG: dodanie plikiem, układy, kolor tylko dla jednokolorowych, usunięcie z biblioteki', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta w gwiazdki',
     format: 'Standard / Poker',
     uklad: 'Pusta karta',
@@ -127,7 +134,7 @@ test('wzór z biblioteki SVG: dodanie plikiem, układy, kolor tylko dla jednokol
 test('pusta karta: zachęta na podglądzie i w drzewie tylko w edytorze, znika po dodaniu', async ({
   page,
 }) => {
-  await kreator(page, { nazwa: 'Pusta', format: 'Standard / Poker', uklad: 'Pusta karta' });
+  await kreatorSzablonu(page, { nazwa: 'Pusta', format: 'Standard / Poker', uklad: 'Pusta karta' });
   const zacheta = page.getByTestId('pusty-stan-karty');
   await expect(zacheta).toContainText('Pusta karta – kliknij ＋ Dodaj');
   await expect(page.getByTestId('pusty-stan-drzewa')).toContainText('Brak elementów');

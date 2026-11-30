@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ADRES_CLAUDE_API, KLUCZ_STORAGE_AI } from '../src/dane/aiUklad';
 import { otworzUstawieniaAplikacji } from './pomoc';
-import { drzewo, kreator } from './szablonUI';
+import { drzewo, kreatorSzablonu } from './szablonUI';
 
 /**
  * M5-2 / N7: układ ze zdjęcia przez Claude API (zapisana odpowiedź offline) w Edytorze szablonu:
@@ -38,7 +38,11 @@ test('układ ze zdjęcia (AI) w edytorze szablonu: błąd klucza, podgląd, zast
 }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await kreator(page, { nazwa: 'Karta AI', format: 'Standard / Poker', uklad: 'Tytuł i opis' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Karta AI',
+    format: 'Standard / Poker',
+    uklad: 'Tytuł i opis',
+  });
   const liczbaPrzed = await drzewo(page).getByRole('treeitem').count();
 
   let statusApi = 401;

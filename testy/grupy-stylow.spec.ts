@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { karta, kreator, sekcja, zaznacz } from './szablonUI';
+import { karta, kreatorSzablonu, sekcja, zaznacz } from './szablonUI';
 import { zapisano } from './pomoc';
 
 test.use({ viewport: { width: 1440, height: 960 } });
@@ -7,7 +7,7 @@ test.use({ viewport: { width: 1440, height: 960 } });
 test('grupa zmienia dwa pola, tło zależy od przykładu, a odłączenie zachowuje styl', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Wspólne style',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',

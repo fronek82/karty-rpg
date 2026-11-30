@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { zapisano } from './pomoc';
-import { karta, dodaj, drzewo, kreator, sekcja, zaznacz } from './szablonUI';
+import { karta, dodaj, drzewo, kreatorSzablonu, sekcja, zaznacz } from './szablonUI';
 
 test.use({ viewport: { width: 1440, height: 960 } });
 
 test('zestaw stylów zmienia ramkę i separator, daje się cofnąć i zapisać', async ({ page }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta z zestawem',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
