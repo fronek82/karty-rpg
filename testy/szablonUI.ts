@@ -215,8 +215,7 @@ export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<
   const kafelki = page.getByTestId('kafelek-karty');
   const przed = await kafelki.count();
   await pasek
-    .locator('.ui2-pasek-grupa')
-    .first()
+    .locator('[data-grupa="w-projekcie"]')
     .getByRole('button', { name: szablon, exact: true })
     .click();
   await expect(kafelki).toHaveCount(przed + 1);
