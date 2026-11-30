@@ -4,7 +4,6 @@ import { BladDanych } from '../dane/schemat';
 import type { UkladTylu } from '../dane/rewers';
 import type { UkladStartowy } from '../dane/szablon';
 import { t } from '../i18n';
-import type { DaneZasobow, Projekt } from '../model/projekt';
 import type { Pakiet } from '../pakiety/typy';
 
 let instancja: BazaProjektow | undefined;
@@ -362,20 +361,11 @@ export async function utworzSzablonWBibliotece(
   return { id: dodany.id, rodzaj, nazwa: wpis?.nazwa ?? nazwa };
 }
 
-// Nowy projekt czeka tu tylko na otwarcie edytora. Pierwszy zapis należy do edytora.
-let projektDoOtwarcia: { projekt: Projekt; zasoby: DaneZasobow } | undefined;
-
-export function przejmijNowyProjekt(id: string) {
-  if (projektDoOtwarcia?.projekt.id !== id) return undefined;
-  const wynik = projektDoOtwarcia;
-  projektDoOtwarcia = undefined;
-  return wynik;
-}
-
 /**
  * Tworzy nowy projekt własnych kart z wybranych szablonów w „Moich szablonach” (Plan S, S3, sekcja 5.3).
  * Każdy wybrany szablon trafia do projektu jako kopia z `zrodlo: { id, hash }`.
- * Można nie wybrać żadnego szablonu (projekt zaczyna pusty). Zwraca id projektu.
+ * Można nie wybrać żadnego szablonu (projekt zaczyna pusty). Projekt od razu trafia do bazy
+ * (stan „✓ zapisano” w kroku Karty jest prawdziwy, przeładowanie go nie gubi). Zwraca id projektu.
  */
 export async function nowyProjektZSzablonowBiblioteki(
   opcje: { nazwa: string; szablonIds: readonly string[]; tylId?: string },
@@ -429,8 +419,5 @@ export async function nowyProjektZSzablonowBiblioteki(
     };
   }
 
-  const { dolaczZasobyGlobalne } = await import('./zasobyGlobalne');
-  const zGlobalnymi = await dolaczZasobyGlobalne(projekt, bazowy.zasoby);
-  projektDoOtwarcia = await baza().widokProjektu(zGlobalnymi.projekt, zGlobalnymi.dane);
-  return projekt.id;
+  return zapiszNowyProjekt(projekt, bazowy.zasoby);
 }

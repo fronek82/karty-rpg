@@ -10,7 +10,7 @@ import { rejestrZProjektu } from '../dane/pakiet';
 import { czyKartkaZnormalizowana, normalizujKartki } from '../druk/normalizacja';
 import { t } from '../i18n';
 import type { DaneZasobow, Projekt } from '../model/projekt';
-import { baza, przejmijNowyProjekt } from './bazaUI';
+import { baza } from './bazaUI';
 import { polaczElementy, useElementyOzdobne } from './useBiblioteka';
 import { zasobyProjektu, type ZasobyProjektu } from './zasobyProjektu';
 
@@ -110,8 +110,6 @@ interface Biezacy {
   dane: DaneZasobow;
   /** Dokument zmieniony od ostatniego udanego zapisu. */
   brudny: boolean;
-  /** Projekt nie miał jeszcze pierwszego zapisu. */
-  nowy: boolean;
   /** Biblioteka zasobów zmieniona – następny zapis musi zawierać bajty. */
   zasobyBrudne: boolean;
 }
@@ -167,7 +165,6 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
       b.zasobyBrudne = false;
       try {
         const mapy = await baza().zapisz(projekt, zZasobami ? dane : undefined, { dane });
-        b.nowy = false;
         // Wgrany plik był już w bibliotece (ten sam skrót) – odwołania wskazują istniejący wpis.
         if (mapy && (mapy.obrazy.size > 0 || mapy.elementy.size > 0) && biezacy.current === b) {
           b.projekt = przepiszZasobyProjektu(b.projekt, mapy.obrazy, mapy.elementy);
@@ -188,24 +185,17 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
   }, []);
 
   useEffect(() => {
-    if (autozapis && biezacy.current?.brudny && !biezacy.current.nowy)
-      void zapiszTeraz().catch(() => undefined);
+    if (autozapis && biezacy.current?.brudny) void zapiszTeraz().catch(() => undefined);
   }, [autozapis, zapiszTeraz]);
 
   useEffect(() => {
     let aktywny = true;
-    // Opóźnij przejęcie do mikrozadania, aby pominięty efekt (np. StrictMode) nie zużył projektu.
-    Promise.resolve()
-      .then(async () => {
-        if (!aktywny) return;
-        const szkic = przejmijNowyProjekt(id);
-        const wczytany = szkic ?? (await baza().wczytaj(id));
-        return { ...wczytany, nowy: szkic !== undefined };
-      })
+    baza()
+      .wczytaj(id)
       .then(
         (wczytanyProjekt) => {
           if (!aktywny || !wczytanyProjekt) return;
-          const { projekt: wczytany, zasoby: dane, nowy } = wczytanyProjekt;
+          const { projekt: wczytany, zasoby: dane } = wczytanyProjekt;
           // Projekt sprzed edytora kartki – normalizacja (wydruk bez zmian) i zapis.
           let projekt: Projekt;
           try {
@@ -216,11 +206,10 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
             ustawWidok({ id, blad: t('kartka.bladNormalizacji', { szczegoly: komunikat(e) }) });
             return;
           }
-          const brudny = nowy || projekt !== wczytany;
-          biezacy.current = { id, projekt, dane, brudny, nowy, zasobyBrudne: nowy };
+          const brudny = projekt !== wczytany;
+          biezacy.current = { id, projekt, dane, brudny, zasobyBrudne: false };
           ustawWidok({ id, projekt, dane });
-          if (nowy) ustawZapis({ stan: 'niezapisane' });
-          else if (brudny) void zapiszTeraz().catch(() => undefined);
+          if (brudny) void zapiszTeraz().catch(() => undefined);
         },
         (e: unknown) => aktywny && ustawWidok({ id, blad: komunikat(e) }),
       );
@@ -233,15 +222,14 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
   useEffect(() => {
     const przedZamknieciem = (e: BeforeUnloadEvent) => {
       if (biezacy.current?.brudny) {
-        if (autozapisRef.current && !biezacy.current.nowy)
-          void zapiszTeraz().catch(() => undefined);
+        if (autozapisRef.current) void zapiszTeraz().catch(() => undefined);
         e.preventDefault();
       }
     };
     window.addEventListener('beforeunload', przedZamknieciem);
     return () => {
       window.removeEventListener('beforeunload', przedZamknieciem);
-      if (autozapisRef.current && !biezacy.current?.nowy) void zapiszTeraz().catch(() => undefined);
+      if (autozapisRef.current) void zapiszTeraz().catch(() => undefined);
     };
   }, [zapiszTeraz]);
 
@@ -255,7 +243,7 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
       b.brudny = true;
       odswiez();
       clearTimeout(zegar.current);
-      if (autozapisRef.current && !b.nowy) {
+      if (autozapisRef.current) {
         ustawZapis({ stan: 'zapisywanie' });
         zegar.current = setTimeout(
           () => void zapiszTeraz().catch(() => undefined),
@@ -320,7 +308,7 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
       b.brudny = true;
       b.zasobyBrudne = true;
       odswiez();
-      if (autozapisRef.current && !b.nowy) {
+      if (autozapisRef.current) {
         ustawZapis({ stan: 'zapisywanie' });
         await zapiszTeraz();
       } else {
