@@ -16,6 +16,10 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test('ekran wyboru strony Awers / Rewers ma opisy na środku bez SVG i wyrównane przyciski po lewej', async ({
   page,
 }) => {
+  test.skip(
+    true,
+    'TYLKO STARY EKRAN (A3): układ dawnych ekranów #/wlasne, #/wlasne/nowy i kreatora – po przekierowaniu niedostępne',
+  );
   await page.goto('./#/wlasne');
   await expect(page.getByRole('heading', { level: 1, name: 'Własne karty' })).toBeVisible();
   const kolWlasne = (await page.locator('.wybor-kolumny').boundingBox())!;

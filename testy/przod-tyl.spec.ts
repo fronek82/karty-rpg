@@ -145,6 +145,10 @@ test('nowy tył przez kreator → nowy przód z rozmiarem tego tyłu (pola zablo
 test('najpierw przód, potem tył z rozmiarem z przodu; „Odblokuj” pozwala zmienić pola', async ({
   page,
 }) => {
+  test.skip(
+    true,
+    'TYLKO STARY EDYTOR (A3): dawny kreator tyłu #/wlasne/nowy/rewers – po przekierowaniu niedostępny; decyzja właściciela („Rozmiar jak w szablonie” i „Odblokuj” w kreatorze tyłu)',
+  );
   await page.goto('./#/wlasne/nowy/awers');
   await page.getByLabel('Nazwa szablonu').fill('Potwory');
   await page.locator('label.format', { hasText: 'Tarot' }).click();
@@ -357,6 +361,10 @@ test('tył: pole o nazwie pola przodu pokazuje i zmienia wartość przykładową
 test('projekt samego tyłu z listy otwiera krok Karty z linkiem do edycji tyłu', async ({
   page,
 }) => {
+  test.skip(
+    true,
+    'TYLKO STARY EDYTOR (A3): dawny kreator tyłu #/wlasne/nowy/rewers – po przekierowaniu niedostępny; decyzja właściciela („projekt samego tyłu” tworzy tylko on; krok Karty dalej obsługuje takie projekty z bazy)',
+  );
   // TYLKO STARY EDYTOR (A3): „projekt samego tyłu” tworzy tylko dawny kreator tyłu.
   await staryKreatorTylu(page, 'Tył samodzielny', 'Standard / Poker');
   await page.goto('./#/');

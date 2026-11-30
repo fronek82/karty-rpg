@@ -15,6 +15,7 @@ import {
   panelDruku,
   zapisano,
 } from './pomoc';
+import { kartaWKrokuKart, nowySzablon } from './szablonUI';
 
 /**
  * M5-4: opcjonalna niewidoczna warstwa tekstowa w PDF (`3 Tr`):
@@ -114,15 +115,9 @@ test('niewidoczna warstwa tekstowa (3 Tr) nie zmienia ani jednego piksela wzglę
 test('przełącznik warstwy tekstowej PDF w Ustawieniach działa (PL/EN), pamięta wybór i zapisuje tekst do PDF', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne');
-  await page.getByRole('button', { name: 'Karta z opisem' }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-
-  // Wpisz polskie znaki w tytule karty.
-  await page.locator('[data-karta]').first().click();
-  const panelKart = page.getByRole('complementary', { name: /Zaznaczona karta|Zaznaczone karty/ });
-  const poleTytul = panelKart.getByLabel('Nazwa');
-  await poleTytul.fill('Żółty kompas łąkowy');
+  // Karta z polskimi znakami w tytule (szablon z „Moich szablonów”, krok Karty).
+  await nowySzablon(page, { nazwa: 'Karta z opisem', uklad: 'Tytuł i opis' });
+  await kartaWKrokuKart(page, 'Karta z opisem', { Tytuł: 'Żółty kompas łąkowy' });
   await zapisano(page);
 
   // Otwórz widok drukowania i włącz niewidoczną warstwę tekstową PDF.

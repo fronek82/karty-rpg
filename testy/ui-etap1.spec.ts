@@ -54,9 +54,7 @@ async function tloStrony(page: Page): Promise<string> {
 }
 
 for (const motyw of ['light', 'dark'] as const) {
-  test(`jednolite kolory kroków menu, Awers/Rewers i układ kreatora (${motyw})`, async ({
-    page,
-  }) => {
+  test(`jednolite kolory przycisków Startu i okna Mausrittera (${motyw})`, async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.emulateMedia({ colorScheme: motyw });
 
@@ -87,7 +85,20 @@ for (const motyw of ['light', 'dark'] as const) {
       expect(kontrastRgb(kPusty.tekst, kPusty.tlo)).toBeGreaterThanOrEqual(4.5);
       expect(kontrastRgb(kUklad1.tekst, kUklad1.tlo)).toBeGreaterThanOrEqual(4.5);
     }
+  });
 
+  test(`dawne ekrany własnych kart: kafelki menu, Przód/Tył i kreator (${motyw})`, async ({
+    page,
+  }) => {
+    test.skip(
+      true,
+      'TYLKO STARY EKRAN (A3): menu „Własne karty”, wybór Przód/Tył i lewe menu kreatora – po przekierowaniu #/wlasne niedostępne',
+    );
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.emulateMedia({ colorScheme: motyw });
+    await page.goto('./#/');
+    await page.mouse.move(0, 0);
+    const kWlasne1 = await kolory(page.getByRole('button', { name: /\+ NOWE KARTY/ }));
     // 3) Własne karty: stała szerokość kafelków menu i kontrast.
     await page.goto('./#/wlasne');
     await page.mouse.move(0, 0);
