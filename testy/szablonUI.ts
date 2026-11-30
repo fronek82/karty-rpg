@@ -135,7 +135,6 @@ export async function doKreatoraWProjekcie(page: Page) {
   await nowySzablon(page, { nazwa: 'Szablon startowy' });
   await zrobKarty(page);
   await expect(page.getByRole('navigation', { name: /^(Dodaj karty|Add cards)$/ })).toBeVisible();
-  await page.keyboard.press('Control+s');
   await zapisano(page);
   const id = /#\/projekt\/([^/]+)\//.exec(page.url())![1]!;
   await page.goto(`./#/projekt/${id}/nowy-szablon`);
@@ -355,9 +354,7 @@ export async function kartaWKrokuKart(
 export async function doStaregoEdytoraKart(page: Page) {
   if (/#\/szablon\//.test(page.url())) {
     await zrobKarty(page);
-    // Nowy projekt trafia do bazy przy pierwszym zapisie (przeładowanie strony go nie zgubi).
     await expect(page.getByRole('navigation', { name: 'Dodaj karty' })).toBeVisible();
-    await page.keyboard.press('Control+s');
   }
   const id = /#\/projekt\/([^/?]+)/.exec(page.url())![1]!;
   await zapisano(page);

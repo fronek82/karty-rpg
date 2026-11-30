@@ -39,9 +39,8 @@ async function nowyTyl(
 async function tylWProjekcie(page: Page) {
   await zapisano(page);
   await zrobKarty(page);
-  // Nowy projekt trafia do bazy przy pierwszym zapisie – kreator w projekcie czyta listę z bazy.
+  // Projekt z „Zrób karty…” jest już w bazie – kreator w projekcie czyta listę z bazy.
   await expect(page.getByRole('navigation', { name: 'Dodaj karty' })).toBeVisible();
-  await page.keyboard.press('Control+s');
   await zapisano(page);
   return /#\/projekt\/([^/]+)\//.exec(page.url())![1]!;
 }
