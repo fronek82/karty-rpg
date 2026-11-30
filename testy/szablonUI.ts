@@ -44,6 +44,15 @@ const UKLADY_OKNA: Record<string, string> = {
   'Swobodny: pola w dowolnych miejscach': 'Pusta, swobodna',
   'Tytuł i opis': 'Tytuł i opis',
   'Tytuł, siatka 2×2, opis i stopka': 'Tytuł, siatka 2×2, stopka',
+  // Układy tyłu.
+  'Ramka z ornamentem': 'Ozdobna ramka',
+  'Wzór na całą kartę': 'Wzór',
+};
+
+/** Pola z białym panelem w układach dawnego kreatora (przy kolorowym tle karty). */
+const PANELE_UKLADU: Record<string, string[]> = {
+  'Tytuł i opis': ['Opis'],
+  'Tytuł, siatka 2×2, opis i stopka': ['Pole 1', 'Pole 2', 'Pole 3', 'Pole 4', 'Opis'],
 };
 
 /**
@@ -52,7 +61,15 @@ const UKLADY_OKNA: Record<string, string> = {
  */
 export async function nowySzablon(
   page: Page,
-  o: { nazwa: string; tyl?: boolean; format?: string; pozioma?: boolean; uklad?: string },
+  o: {
+    nazwa: string;
+    tyl?: boolean;
+    format?: string;
+    pozioma?: boolean;
+    uklad?: string;
+    /** Własny rozmiar w mm (kafelek „Własny”). */
+    wymiary?: [number, number];
+  },
 ) {
   await page.goto('./');
   await page.getByTestId('start-nowy-szablon').click();
@@ -60,6 +77,11 @@ export async function nowySzablon(
   await okno.getByLabel('Nazwa szablonu').fill(o.nazwa);
   if (o.pozioma) await okno.getByRole('button', { name: 'Poziomo', exact: true }).click();
   if (o.format) await okno.locator('.np-format-btn', { hasText: o.format }).first().click();
+  if (o.wymiary) {
+    await okno.locator('.np-format-btn', { hasText: 'Własny' }).click();
+    await okno.getByLabel('Szerokość (mm)').fill(String(o.wymiary[0]));
+    await okno.getByLabel('Wysokość (mm)').fill(String(o.wymiary[1]));
+  }
   if (o.tyl) await okno.getByRole('button', { name: /^Tył/ }).click();
   if (o.uklad)
     await okno
@@ -97,6 +119,14 @@ export async function kreatorSzablonu(
     if (o.kolor) {
       const tlo = await sekcja(page, 'Tło karty');
       await tlo.locator('#karta-tlo-kolor').fill(o.kolor);
+      // Dawny kreator przy kolorowym tle dawał białe panele (tło #ffffff, rogi 1 mm) pod polami
+      // treści (`nowySzablon` w dane/szablon.ts). W oknie nie ma koloru – te same kroki w panelu.
+      const panele = PANELE_UKLADU[o.uklad] ?? [];
+      if (o.kolor.toLowerCase() !== '#ffffff')
+        for (const nazwa of panele) {
+          await zaznacz(page, nazwa);
+          await wyglad(page, { tlo: '#ffffff', promien: 1 });
+        }
     }
     // Dawny kreator kończył się zapisanym szablonem – tu tak samo.
     await zapisano(page);
@@ -278,7 +308,13 @@ export async function karta(page: Page) {
  * jesteśmy): nowa karta szablonu
  * z lewego paska „W projekcie”, pola wypełnione w prawym panelu „Karta”. Zwraca ten panel.
  */
-export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<string, string>) {
+export async function kartaWKrokuKart(
+  page: Page,
+  szablon: string,
+  dane: Record<string, string>,
+  /** Grupa lewego paska: szablon w projekcie albo z „Moich szablonów” (kopia trafia do projektu). */
+  grupa: 'w-projekcie' | 'moje-szablony' = 'w-projekcie',
+) {
   if (/#\/szablon\//.test(page.url())) await zrobKarty(page);
   else if (!/\/karty$/.test(page.url()))
     await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
@@ -289,7 +325,7 @@ export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<
   const kafelki = page.getByTestId('kafelek-karty');
   const przed = await kafelki.count();
   await pasek
-    .locator('[data-grupa="w-projekcie"]')
+    .locator(`[data-grupa="${grupa}"]`)
     .getByRole('button', { name: szablon, exact: true })
     .click();
   await expect(kafelki).toHaveCount(przed + 1);

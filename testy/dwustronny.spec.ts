@@ -18,7 +18,7 @@ import {
   rozwinSekcje,
   zapisano,
 } from './pomoc';
-import { dodaj, kartaWKrokuKart, kreator, panel } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreatorSzablonu, nowySzablon, panel } from './szablonUI';
 
 /**
  * M4-4: Dwustronny podgląd (pary przód/tył), przełączanie krawędzi odwracania,
@@ -135,7 +135,7 @@ test('druk dwustronny E2E: podgląd pary, zmiana krawędzi, korekta X/Y, PDF i w
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta dwustronna',
     format: 'Poker',
     uklad: 'Swobodny',
@@ -146,11 +146,7 @@ test('druk dwustronny E2E: podgląd pary, zmiana krawędzi, korekta X/Y, PDF i w
   const urlProjektu = page.url();
 
   // Utwórz niesymetryczny rewers w Moich szablonach.
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edytor tyłu' })).toBeVisible({
-    timeout: 15000,
-  });
+  await nowySzablon(page, { nazwa: 'Tył niesymetryczny', tyl: true });
   await dodaj(page, 'Tekst', 'Napis góry');
   await panel(page).getByLabel('Stały tekst').fill('TYŁ KARTY');
   await zapisano(page);
