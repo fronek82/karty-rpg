@@ -417,7 +417,9 @@ Cztery etapy; po każdym przerwa na akceptację właściciela.
 3. **A2** – przekierowanie `#/wlasne…` → Start z zakładką „Moje szablony”, przepisanie testów e2e
    i pomocników (`szablonUI.ts`, `kartkaUI.ts`) na nowe ścieżki, w kilku PR-ach, bez osłabiania
    testów. Pierwszy PR: „Przejdź do kart →” (patrz wyżej).
-4. **A3** – usunięcie starego trybu edycji projektów własnych (`PanelKart`, `PanelRewersuIAwersu`,
+4. **A3** – usunięcie starego trybu edycji projektów własnych (edytor szablonu i tyłu w projekcie
+   `#/projekt/<id>/szablon|rewers/…` i kreator `#/projekt/<id>/nowy-szablon` – decyzja właściciela,
+   zgodnie z Planem S szablony edytuje się w „Moich szablonach”; `PanelKart`, `PanelRewersuIAwersu`,
    `MenuRewersu`, kreator `#/wlasne/nowy/rewers` itd.); część Mausrittera zostaje.
 
 ### Etap 3 (A2) – postęp i testy tylko starego trybu
@@ -443,3 +445,6 @@ Cztery etapy; po każdym przerwa na akceptację właściciela.
   z Edytora kart (→ Wstecz, `ui-etap3.spec.ts`), „Eksportuj szablon CSV” w panelach „Pomoc”
   i „Zaznaczone karty” (→ „Eksport do CSV” w lewym pasku, `szablon-czcionki-csv.spec.ts`),
   nagłówek panelu karty (→ nazwa na kafelku, `uwagi-ux.spec.ts`).
+- **Decyzja właściciela (wariant a):** okno „Nowy szablon” z układem startowym (PR #174), przycisk
+  „Zrób karty z tego szablonu →” w `#/szablon/<id>` (PR #175; rogi i kolor były już w tym edytorze).
+  Potem przekierowanie `#/wlasne…` i testy przez ścieżkę okno → `#/szablon/<id>` → „Zrób karty…”.
