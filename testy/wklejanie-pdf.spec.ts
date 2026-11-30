@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { otworzUstawieniaAplikacji, zapisano } from './pomoc';
-import { dodaj, kartaWStarymEdytorze, kreator } from './szablonUI';
+import { dodaj, kartaWStarymEdytorze, kreatorSzablonu } from './szablonUI';
 
 /**
  * M5-1: automatyczne czyszczenie tekstu wklejanego z PDF w polach tekstowych
@@ -46,7 +46,7 @@ test('wklejanie tekstu z PDF czyści złamania w edytorze szablonu i na karcie, 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta opisu',
     format: 'Poker',
     uklad: 'Swobodny',
