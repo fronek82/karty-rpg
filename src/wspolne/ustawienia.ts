@@ -29,3 +29,9 @@ export const PREFIKS_PASKA_BOCZNEGO = 'karty.pasekBoczny.';
 
 /** Klucz zapamiętanej wysokości panelu Struktury w edytorze szablonu (w px). */
 export const KLUCZ_WYSOKOSCI_STRUKTURY = 'karty.wysokoscStruktury';
+
+/**
+ * Dawny klucz listy tyłów ukrytych na liście „Zapisane tyły” (JSON: tablica kluczy
+ * `rewers:<projekt>:<tył>`). Czyta go tylko migracja zapisanych tyłów do „Moich szablonów”.
+ */
+export const KLUCZ_UKRYTYCH_TYLOW_DAWNY = 'karty-rpg:ukryte-rewersy';

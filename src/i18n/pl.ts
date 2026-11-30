@@ -1453,7 +1453,6 @@ export const pl = {
   'ikona.wybierzOzdobnik': 'Wybierz grafikę SVG',
   'ikona.kolorWlasnyInfo':
     'Ten rysunek ma stałe kolory (zmień je w bibliotece na jednolite, aby kolorować).',
-  'rewersy.globalneGrupa': 'Zapisane tyły',
   'rewers.tytulEdytora': 'Edytor tyłu',
   'rewers.przykladZPrzodu': 'Wartość przykładowa (z przodu „{szablon}”)',
   'rewers.przykladZPrzoduOpis':

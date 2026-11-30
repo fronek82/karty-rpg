@@ -14,14 +14,8 @@ import {
 } from '../awersyZProjektow';
 import { PodgladRewersu } from '../rewers/PodgladRewersu';
 import { przodyDoPrzypisania, useZgodnoscTylu } from '../zgodnoscTylu';
-import { dolaczRewersGlobalnyDoProjektu, useRewersyGlobalne } from '../rewersyGlobalne';
 import type { ProjektWEdycji } from '../useProjekt';
-import {
-  atrybutyZrodla,
-  OpcjeRewersowGlobalnych,
-  wybranaOpcja,
-  type ZrodloOpcji,
-} from '../zrodloOpcji';
+import { atrybutyZrodla, wybranaOpcja, type ZrodloOpcji } from '../zrodloOpcji';
 
 /**
  * Sekcja w prawym panelu Edytora kart (gdy żadna karta nie jest zaznaczona):
@@ -40,7 +34,6 @@ export function PanelRewersuIAwersu({
 }) {
   const { projekt, zmien } = edycja;
   const projektRewersowy = czyProjektRewersowy(projekt);
-  const { rewersyGlobalne } = useRewersyGlobalne(projekt);
   const { okno: oknoZgodnosci, potwierdz: potwierdzZgodnosc } = useZgodnoscTylu();
   const awersyInne = useAwersyZProjektow(projekt.id, projekt.szablony);
   const [status, ustawStatus] = useState('');
@@ -212,20 +205,8 @@ export function PanelRewersuIAwersu({
             aria-label={t('kartka.rewersWszystkich')}
             value={typeof talia.rewersId === 'string' ? talia.rewersId : ''}
             onChange={(e) => {
-              const { id: v, zrodlo } = wybranaOpcja(e);
+              const v = e.target.value;
               const przody = przodyDoPrzypisania(projekt, talia.id);
-              if (zrodlo === 'globalny') {
-                const wpis = rewersyGlobalne.find((w) => w.klucz === v);
-                if (wpis) {
-                  void dolaczRewersGlobalnyDoProjektu(
-                    wpis,
-                    edycja,
-                    (p, rid) => przypiszRewers(p, { rodzaj: 'talia', id: talia.id }, rid),
-                    (r) => potwierdzZgodnosc(przody, r),
-                  ).catch(() => undefined);
-                }
-                return;
-              }
               const r = projekt.rewersy?.find((x) => x.id === v);
               void (r ? potwierdzZgodnosc(przody, r) : Promise.resolve(true)).then(
                 (tak) =>
@@ -242,7 +223,6 @@ export function PanelRewersuIAwersu({
                 {r.nazwa}
               </option>
             ))}
-            <OpcjeRewersowGlobalnych lista={rewersyGlobalne} />
           </select>
           {rewersTalii && (
             <PodgladRewersu

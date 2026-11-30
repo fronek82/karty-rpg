@@ -147,6 +147,7 @@ Wzorce PNG kart i arkuszy nie mogą się zmienić. Wygląd kart po migracji jest
 - **D-S5** Pakiety gier (Mausritter) nie korzystają z biblioteki szablonów.
 - **D-S8** Wpis w tabeli `szablony` (`WpisSzablonu`) przechowuje także podzbiór ról czcionek używanych przez szablon/tył (`role`) oraz opcjonalny `domyslnyRewersId` (dla przodu); samodzielne projekty rewersowe (`czyProjektRewersowy`) i dawne schowki `tylkoSzablony` są usuwane z `projekty` po przeniesieniu ich szablonów i tyłów w migracji S1.
 - **D-S9** Bezpośrednie trasy `#/projekt/<id>/szablon/<sid>` i `#/projekt/<id>/rewers/<rid>` w `EdytorStrona.tsx` pozostają bez linków w UI projektu (krok „Szablony” i zakładki wielu szablonów zostały usunięte), aby nie zrywać starszych testów jednostkowych edytora opartych na `szablonUI.ts`; użytkownik edytuje szablony wyłącznie przez „Moje szablony” (`#/szablon/<id>`).
+- **D-S10** (audyt, PR 17) Dawna lista „Zapisane tyły” (tabela `bibliotekaGlobalna` + `paczkiBiblioteki`, rodzaj `rewers`, oraz tyły z innych projektów) zostaje wygaszona: jednorazowa migracja `migracjaTylow.ts` dopisuje te tyły do `szablony` (deduplikacja po `hash`, projekty bez zmian), paczki usuwa dopiero po udanym zapisie; paczki kopii z usuniętych projektów i tyły ukryte przez użytkownika zostają nietknięte w dawnej tabeli. Tył z kreatora trafia od razu do „Moich szablonów”; tył edytowany w projekcie nie jest już kopiowany poza projekt.
 
 ## 8. Stan
 

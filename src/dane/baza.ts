@@ -49,6 +49,7 @@ import {
   type RodzajWpisuBiblioteki,
   type WpisBiblioteki,
 } from './bibliotekaUzytkownika';
+import { KLUCZ_UKRYTYCH_TYLOW_DAWNY } from '../wspolne/ustawienia';
 import { unikalneId } from './czcionki';
 import {
   BladDanych,
@@ -250,6 +251,17 @@ export interface UzycieWpisuBiblioteki {
   tla?: number;
 }
 
+/** Dawna lista tyłów ukrytych na liście „Zapisane tyły” (localStorage; poza przeglądarką – pusta). */
+function ukryteTylyDawne(): Set<string> {
+  try {
+    if (typeof localStorage === 'undefined') return new Set();
+    const lista = JSON.parse(localStorage.getItem(KLUCZ_UKRYTYCH_TYLOW_DAWNY) ?? '[]') as unknown;
+    return new Set(Array.isArray(lista) ? lista.filter((x) => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export class BazaDexie extends Dexie {
   biblioteka!: EntityTable<WpisBiblioteki, 'id'>;
   bajtyBiblioteki!: EntityTable<{ id: string; dane: BajtyWBazie }, 'id'>;
@@ -334,6 +346,10 @@ export class BazaProjektow {
         if ((await pomocnicza.db.meta.get('migracjaS1'))?.wartosc !== 'gotowa') {
           const { migrujSzablonyDoBiblioteki } = await import('./migracjaSzablonow');
           await migrujSzablonyDoBiblioteki(pomocnicza.db, pomocnicza);
+        }
+        if ((await pomocnicza.db.meta.get('migracjaZapisanychTylow'))?.wartosc !== 'gotowa') {
+          const { migrujZapisaneTyly } = await import('./migracjaTylow');
+          await migrujZapisaneTyly(pomocnicza.db, pomocnicza, { ukryte: ukryteTylyDawne() });
         }
       } catch (e) {
         console.error('Migracja bazy danych nie powiodła się', e);

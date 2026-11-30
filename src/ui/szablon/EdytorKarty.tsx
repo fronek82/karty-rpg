@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   czcionkiSzablonu,
   dodajRewersZPaczki,
@@ -314,7 +314,6 @@ export function EdytorKarty({
   const idProjektu = encodeURIComponent(projekt.id);
   const adres = (x: string) => `#/projekt/${idProjektu}/${k.segment}/${encodeURIComponent(x)}`;
   const teksty = k.teksty();
-  useZapisTyluWBibliotece(edycja, id, strona === 'tyl' && !!rewers && !trybBiblioteki);
 
   const zmienSz = (f: (s: Szablon) => Szablon, klucz?: string) =>
     zmien((p) => k.zmienSzablon(p, id, f), klucz ? { klucz: `${k.segment}:${klucz}` } : {});
@@ -566,34 +565,3 @@ const teSameWymiary = (s: Szablon, w: WymiaryKarty) =>
   s.rozmiar.szerokosc === w.szer &&
   s.rozmiar.wysokosc === w.wys &&
   (s.promienRogow ?? 0) === w.promien;
-
-/**
- * Tył zaprojektowany w edytorze trafia do biblioteki tyłów przeglądarki (po zapisaniu oraz przy
- * opuszczeniu edytora bez niezapisanych zmian), żeby można go było wybrać przy dowolnej karcie.
- */
-function useZapisTyluWBibliotece(edycja: ProjektWEdycji, rewersId: string, aktywny: boolean) {
-  const { projekt, dane, niezapisane, zapis, wersja } = edycja;
-  const aktualny = useRef<{ projekt: Projekt; dane: DaneZasobow } | undefined>(undefined);
-  // Zapis ręczny: przy wyjściu do biblioteki trafia tylko stan zapisany w projekcie.
-  useEffect(() => {
-    aktualny.current = aktywny && !niezapisane ? { projekt, dane } : undefined;
-  }, [projekt, dane, niezapisane, aktywny]);
-  useEffect(() => {
-    if (!aktywny || zapis.stan !== 'zapisano') return;
-    void import('../rewersyGlobalne')
-      .then(({ zapiszRewersGlobalnie }) => zapiszRewersGlobalnie(projekt, dane, rewersId))
-      .catch(() => undefined);
-  }, [zapis.stan, wersja, dane, projekt, aktywny, rewersId]);
-  useEffect(
-    () => () => {
-      const stan = aktualny.current;
-      if (!stan) return;
-      void import('../rewersyGlobalne')
-        .then(({ zapiszRewersGlobalnie }) =>
-          zapiszRewersGlobalnie(stan.projekt, stan.dane, rewersId),
-        )
-        .catch(() => undefined);
-    },
-    [rewersId],
-  );
-}

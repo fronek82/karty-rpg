@@ -208,12 +208,15 @@ export async function nowyProjektZTylemKreatora(
     ? przypiszRewers(zTylem, { rodzaj: 'talia', id: taliaId }, rewersId)
     : zTylem;
   const id = await zapiszNowyProjekt(projekt, zasoby);
-  const [{ zapiszRewersGlobalnie }, { zapiszMiniatureRewersu }] = await Promise.all([
-    import('./rewersyGlobalne'),
-    import('./miniaturaRewersu'),
-  ]);
+  const { zapiszMiniatureRewersu } = await import('./miniaturaRewersu');
+  const tyl = projekt.rewersy?.find((r) => r.id === rewersId);
   await Promise.all([
-    zapiszRewersGlobalnie(projekt, zasoby, rewersId).catch(() => undefined),
+    // Nowy tył trafia do „Moich szablonów” (dawniej: do listy „Zapisane tyły”).
+    tyl
+      ? Promise.resolve()
+          .then(() => baza().dodajRewersDoBiblioteki(tyl, projekt.role))
+          .catch(() => undefined)
+      : undefined,
     zapiszMiniatureRewersu(projekt, zasoby, rewersId).catch(() => undefined),
   ]);
   return { id, rewersId };

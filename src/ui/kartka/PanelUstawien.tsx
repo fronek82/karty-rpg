@@ -31,7 +31,6 @@ import type { Projekt } from '../../model/projekt';
 import { baza } from '../bazaUI';
 import { MAKS_PRZESUNIECIA, type Kalibracja } from '../kalibracja';
 import { PodgladRewersu } from '../rewers/PodgladRewersu';
-import { dolaczRewersGlobalnyDoProjektu, useRewersyGlobalne } from '../rewersyGlobalne';
 import { PanelSekcji, SekcjaPanelu } from '../ui2/PanelSekcji';
 import type { ProjektWEdycji } from '../useProjekt';
 import {
@@ -40,7 +39,6 @@ import {
   wgrajCzcionkiGlobalnie,
 } from '../zasobyGlobalne';
 import { niezgodnosciDruku, przodyDoPrzypisania, useZgodnoscTylu } from '../zgodnoscTylu';
-import { OpcjeRewersowGlobalnych, wybranaOpcja } from '../zrodloOpcji';
 import type { CoPobrac } from './MenuPobierz';
 import { PanelUkladu, SekcjaKalibracji, SekcjaKartyWSlocie } from './PanelUkladu';
 import { PoleLiczby } from './PoleLiczby';
@@ -142,7 +140,6 @@ export function PanelUstawien({
   blad?: string;
 }) {
   const { projekt, zmien } = edycja;
-  const { rewersyGlobalne } = useRewersyGlobalne(projekt);
   const { okno: oknoZgodnosci, potwierdz: potwierdzZgodnosc } = useZgodnoscTylu();
   const { rodzinyGlobalne } = useCzcionkiGlobalne(projekt);
   const [wpisySzablonow, ustawWpisySzablonow] = useState<WpisSzablonu[]>([]);
@@ -677,19 +674,7 @@ export function PanelUstawien({
                     });
                     return;
                   }
-                  const { id: v, zrodlo } = wybranaOpcja(e);
-                  if (zrodlo === 'globalny') {
-                    const wpis = rewersyGlobalne.find((w) => w.klucz === v);
-                    if (wpis) {
-                      void dolaczRewersGlobalnyDoProjektu(
-                        wpis,
-                        edycja,
-                        (p, rid) => przypiszRewers(p, { rodzaj: 'talia', id: talia.id }, rid),
-                        (r) => potwierdzZgodnosc(przody, r),
-                      ).catch(() => undefined);
-                    }
-                    return;
-                  }
+                  const v = raw;
                   const r = projekt.rewersy?.find((x) => x.id === v);
                   void (r ? potwierdzZgodnosc(przody, r) : Promise.resolve(true)).then(
                     (tak) =>
@@ -719,7 +704,6 @@ export function PanelUstawien({
                     ))}
                   </optgroup>
                 )}
-                <OpcjeRewersowGlobalnych lista={rewersyGlobalne} />
               </select>
             </div>
             <PodgladRewersu

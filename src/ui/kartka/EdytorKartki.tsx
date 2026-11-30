@@ -103,11 +103,6 @@ import { obrazyScen, scenyKart, scenyStron, spakuj, type FormatObrazu } from '..
 import type { ZadaniePdf } from '../../druk/budowaPdf';
 import { nazwaPliku, zapiszPlik } from '../pliki';
 import { niezgodnosciDruku, przodyDoPrzypisania, useZgodnoscTylu } from '../zgodnoscTylu';
-import {
-  dolaczRewersGlobalnyDoProjektu,
-  useRewersyGlobalne,
-  type ZapisanyRewersGlobalny,
-} from '../rewersyGlobalne';
 import { useZSzarymiObrazami } from '../szareObrazy';
 import type { ProjektWEdycji } from '../useProjekt';
 import type { ZasobyPakietu } from '../zasoby';
@@ -285,7 +280,6 @@ export function EdytorKartki({
   // useMemo, który woła t() / tn() / tJesliJest() (także pośrednio), musi mieć `jezykUi` w zależnościach.
   const jezykUi = useJezyk();
   const awersyInne = useAwersyZProjektow(projekt.id, projekt.szablony);
-  const { rewersyGlobalne } = useRewersyGlobalne(projekt);
   useSkrotZapisu(edycja.zapiszTeraz);
   const { sprawdzWyjscie, okno: oknoWyjscia } = useStrazWyjscia(edycja);
   // Po wejściu z edytora szablonu – przewiń do kartki dla jego rozmiaru.
@@ -1367,19 +1361,6 @@ export function EdytorKartki({
     );
   };
 
-  const wybierzRewersGlobalnyKarty = (
-    taliaId: string,
-    kartaId: string,
-    wpis: ZapisanyRewersGlobalny,
-  ) => {
-    const przody = przodyDoPrzypisania(projekt, taliaId, [kartaId]);
-    void dolaczRewersGlobalnyDoProjektu(
-      wpis,
-      edycja,
-      (p, rid) => przypiszRewers(p, { rodzaj: 'karta', taliaId, id: kartaId }, rid),
-      (r) => potwierdzZgodnosc(przody, r),
-    ).catch((e) => ustawToast({ tekst: e instanceof Error ? e.message : String(e) }));
-  };
   // Przycisk „Rozmiar” na pasku nad kartą: następny (cyklicznie) rozmiar typu, który się mieści.
   const nastepnyRozmiar = (() => {
     const jedna = aktywne?.rodzaj === 'karty' && zaznaczoneKarty.length === 1 && zaznaczoneKarty[0];
@@ -2316,11 +2297,7 @@ export function EdytorKartki({
       }))}
       dodajZInnegoProjektu={(klucz) => void dodajZInnegoProjektu(klucz)}
       rewersyLokalne={projekt.rewersy ?? []}
-      rewersyGlobalne={rewersyGlobalne}
       wybierzRewersKarty={(kartaId, rid) => wybierzRewersKarty(k.talia.id, kartaId, rid)}
-      wybierzRewersGlobalnyKarty={(kartaId, wpis) =>
-        wybierzRewersGlobalnyKarty(k.talia.id, kartaId, wpis)
-      }
       zamknijMenu={zamknijMenu}
       poczatekGestu={poczatekGestu}
       duplikuj={() => duplikuj(1)}
@@ -3010,9 +2987,7 @@ function WidokKartki({
   dodatkoweAwersy,
   dodajZInnegoProjektu,
   rewersyLokalne,
-  rewersyGlobalne,
   wybierzRewersKarty,
-  wybierzRewersGlobalnyKarty,
   blokada,
   uwaga,
   przesun,
@@ -3052,9 +3027,7 @@ function WidokKartki({
   dodatkoweAwersy: { klucz: string; etykieta: string }[];
   dodajZInnegoProjektu: (klucz: string) => void;
   rewersyLokalne: readonly Rewers[];
-  rewersyGlobalne: readonly ZapisanyRewersGlobalny[];
   wybierzRewersKarty: (kartaId: string, rewersId: PrzypisanieRewersu | undefined) => void;
-  wybierzRewersGlobalnyKarty: (kartaId: string, wpis: ZapisanyRewersGlobalny) => void;
   /** Powód, dla którego typu nie można dodać w tym slocie (undefined – można). */
   blokada: (typ: TypKarty) => string | undefined;
   /** Ostrzeżenie przy typie, który nadal można dodać (mieszane: nie zmieści się w tym miejscu). */
@@ -3584,15 +3557,10 @@ function WidokKartki({
                 <MenuRewersu
                   key={menuRewersu.kartaId}
                   rewersyLokalne={rewersyLokalne}
-                  rewersyGlobalne={rewersyGlobalne}
                   maNadpisanie={menuRewersu.maNadpisanie}
                   styl={menuRewersu.styl}
                   wybierzLokalny={(rid) => {
                     wybierzRewersKarty(menuRewersu.kartaId, rid);
-                    ustawMenuRewersu(undefined);
-                  }}
-                  wybierzGlobalny={(wpis) => {
-                    wybierzRewersGlobalnyKarty(menuRewersu.kartaId, wpis);
                     ustawMenuRewersu(undefined);
                   }}
                   zamknij={() => ustawMenuRewersu(undefined)}
