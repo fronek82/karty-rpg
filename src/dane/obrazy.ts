@@ -6,6 +6,12 @@ import { BladDanych } from './schemat';
 export const MAKS_BAJTOW_OBRAZU = 20 * 1024 * 1024;
 /** Bezpieczny limit powierzchni kanwy (Safari na iOS: ~16,7 Mpx). */
 export const MAKS_PIKSELI = 16_000_000;
+/**
+ * Górna granica powierzchni obrazu w importowanym pliku (projekt, szablon, tył). Wyższa niż
+ * `MAKS_PIKSELI`, bo starsze wersje nie zmniejszały obrazów przy wgrywaniu – chroni tylko przed
+ * „bombą pikseli” (mały plik, który po zdekodowaniu zajmuje gigabajty pamięci).
+ */
+export const MAKS_PIKSELI_IMPORTU = 4 * MAKS_PIKSELI;
 
 /**
  * Opis obrazu do biblioteki projektu. Format z sygnatury pliku (nie z rozszerzenia), wymiary
@@ -149,4 +155,17 @@ export function wymiaryPliku(
   if (format !== 'jpg') return undefined;
   const surowe = wymiaryJpeg(dane);
   return surowe && wymiaryPoObrocie(orientacjaExif(dane) ?? 1, surowe.szerokosc, surowe.wysokosc);
+}
+
+/** Wymiary obrazu PNG albo JPG z nagłówka pliku (JPG bez orientacji EXIF); nieczytelne – undefined. */
+export function wymiaryZNaglowka(
+  dane: Uint8Array,
+): { szerokosc: number; wysokosc: number } | undefined {
+  const format = formatObrazu(dane);
+  if (format === 'jpg') return wymiaryJpeg(dane);
+  const v = new DataView(dane.buffer, dane.byteOffset, dane.byteLength);
+  // PNG: pierwszy fragment to IHDR (szerokość i wysokość na bajtach 16–23).
+  if (format === 'png' && v.byteLength >= 24 && v.getUint32(12) === 0x49484452)
+    return { szerokosc: v.getUint32(16), wysokosc: v.getUint32(20) };
+  return undefined;
 }

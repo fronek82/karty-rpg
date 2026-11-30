@@ -32,10 +32,12 @@ import {
   eksportujProjekt,
   eksportujSzablon,
   importujProjekt,
+  sprawdzZasob,
   importujSzablon,
   LIMITY_ARCHIWUM,
 } from './archiwum';
 import { MAKS_BAJTOW_CZCIONKI, wariantCzcionki, wgrajCzcionke } from './czcionki';
+import { wymiaryZNaglowka } from './obrazy';
 import { projektZPakietu, rejestrZProjektu } from './pakiet';
 import { BladDanych, MIGRACJE, migruj, ostrzezeniaProjektu, przygotujProjekt } from './schemat';
 import { szablonCzaru, szablonStatystyk, szablonWroga } from '../silnik/__testy__/przyklady';
@@ -155,6 +157,15 @@ it('odczytuje starszą paczkę zapisaną jako Blob obok nowych paczek z tablicą
   stara.close();
 });
 
+const opisPng = (plik: string) => ({
+  rodzaj: 'obraz' as const,
+  id: plik,
+  nazwa: plik,
+  format: 'png' as const,
+  szerokosc: 1,
+  wysokosc: 1,
+});
+
 describe('projekt z pakietu', () => {
   it('ma zasoby z biblioteki, role i unikalne id czcionek w silniku', () => {
     expect(projekt.role).toEqual({ tytul: 'Grenze Gotisch', tresc: 'EB Garamond' });
@@ -266,6 +277,22 @@ describe('eksport i import .kartyrpg', () => {
     expect(() => importujProjekt(zipSync({ ...pliki, [png]: strToU8('GIF89a') }))).toThrow(
       /nie jest obrazem PNG ani JPG/,
     );
+  });
+
+  it('obraz o ogromnych wymiarach w nagłówku („bomba pikseli”) → błąd importu pliku', () => {
+    const pliki = unzipSync(eksportujProjekt(projekt, zasoby));
+    const png = Object.keys(pliki).find((n) => n.endsWith('.png'))!;
+    const bomba = new Uint8Array(pliki[png]!);
+    const v = new DataView(bomba.buffer);
+    v.setUint32(16, 20_000); // szerokość w IHDR
+    v.setUint32(20, 20_000); // wysokość w IHDR – 400 Mpx
+    expect(wymiaryZNaglowka(bomba)).toEqual({ szerokosc: 20_000, wysokosc: 20_000 });
+    expect(() => importujProjekt(zipSync({ ...pliki, [png]: bomba }))).toThrow(
+      /za duży \(400 Mpx\)/,
+    );
+    // Zwykły obraz przechodzi; dane już zapisane w przeglądarce (migracje) – bez limitu.
+    expect(() => sprawdzZasob(opisPng(png), pliki[png]!)).not.toThrow();
+    expect(() => sprawdzZasob(opisPng(png), bomba, { bezLimituPikseli: true })).not.toThrow();
   });
 
   it('wpisy spoza projekt.json i zasoby/ oraz limity rozmiaru są odrzucane', () => {

@@ -166,7 +166,8 @@ export async function dolaczRewersGlobalnyDoProjektu(
   sprawdz?: (rewers: Rewers) => Promise<boolean>,
 ): Promise<string> {
   const bajty = await wczytajPaczkeRewersu(wpis);
-  const paczka = importujRewers(bajty);
+  // Paczka z bazy przeglądarki (zapisany tył) – bez limitu wymiarów obcych plików.
+  const paczka = importujRewers(bajty, { bezLimituPikseli: true });
   if (sprawdz && !(await sprawdz(paczka.rewers))) return '';
   let wynikoweId = '';
   await edycja.zmienZZasobami((p, d) => {

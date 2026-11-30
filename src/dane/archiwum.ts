@@ -18,9 +18,11 @@ import { MAKS_BAJTOW_CZCIONKI, formatObrazu, unikalneId } from './czcionki';
 import {
   MAKS_BAJTOW_OBRAZU,
   MAKS_PIKSELI,
+  MAKS_PIKSELI_IMPORTU,
   orientacjaExif,
   wymiaryJpeg,
   wymiaryPoObrocie,
+  wymiaryZNaglowka,
 } from './obrazy';
 import { czyWbudowany, znajdzElement } from '../ozdobniki/katalog';
 import { elementyUzyteWDokumencie, obrazyUzyteWDokumencie } from './bibliotekaUzytkownika';
@@ -84,8 +86,9 @@ function rozpakuj(bajty: Uint8Array, plikJson: string): Record<string, Uint8Arra
   let suma = 0;
   let wpisy = 0;
   const mb = (n: number) => formatujLiczbe(n / MB, 0);
+  let pliki: Record<string, Uint8Array>;
   try {
-    return unzipSync(bajty, {
+    pliki = unzipSync(bajty, {
       filter: (plik) => {
         if (plik.name === KATALOG_ZASOBOW) return false;
         if (plik.name !== plikJson && !/^zasoby\/[^/]+$/.test(plik.name)) {
@@ -107,6 +110,16 @@ function rozpakuj(bajty: Uint8Array, plikJson: string): Record<string, Uint8Arra
     if (e instanceof BladDanych) throw e;
     throw new BladDanych(t('dane.nieArchiwum'));
   }
+  // Rozmiary z nagłówka ZIP podaje autor pliku – sprawdzamy też to, co faktycznie rozpakowano.
+  let faktycznie = 0;
+  for (const [nazwa, dane] of Object.entries(pliki)) {
+    if (dane.length > LIMITY_ARCHIWUM.plik)
+      throw new BladDanych(t('dane.zaDuzy', { plik: nazwa, mb: mb(dane.length) }));
+    faktycznie += dane.length;
+  }
+  if (faktycznie > LIMITY_ARCHIWUM.suma)
+    throw new BladDanych(t('dane.zaDuzeArchiwum', { mb: mb(faktycznie) }));
+  return pliki;
 }
 
 /**
@@ -139,10 +152,27 @@ function odczytajJson(pliki: Record<string, Uint8Array>, plik: string): unknown 
   }
 }
 
+/**
+ * Opcje odczytu archiwum. `bezLimituPikseli` – dla danych, które już są w przeglądarce użytkownika
+ * (migracje, kopie wewnętrzne): limit wymiarów obrazów chroni tylko import obcych plików.
+ */
+export interface OpcjeOdczytu {
+  bezLimituPikseli?: boolean;
+}
+
 /** Sprawdza, że bajty zasobu to rzeczywiście czytelna czcionka / obraz PNG lub JPG. */
-export function sprawdzZasob(opis: OpisZasobu, dane: Uint8Array): void {
+export function sprawdzZasob(opis: OpisZasobu, dane: Uint8Array, opcje: OpcjeOdczytu = {}): void {
   if (opis.rodzaj === 'obraz') {
     if (!formatObrazu(dane)) throw new BladDanych(t('dane.zlyZasobObrazu', { id: opis.id }));
+    // Rzeczywiste wymiary z nagłówka pliku, nie z opisu (opis może kłamać).
+    const wymiary = opcje.bezLimituPikseli ? undefined : wymiaryZNaglowka(dane);
+    if (wymiary && wymiary.szerokosc * wymiary.wysokosc > MAKS_PIKSELI_IMPORTU)
+      throw new BladDanych(
+        t('dane.zaDuzyObraz', {
+          id: opis.id,
+          mpx: formatujLiczbe((wymiary.szerokosc * wymiary.wysokosc) / 1e6, 0),
+        }),
+      );
     return;
   }
   if (dane.length > MAKS_BAJTOW_CZCIONKI) {
@@ -166,6 +196,7 @@ function zbierzZasoby(
   pliki: Record<string, Uint8Array>,
   plikJson: string,
   opisy: OpisZasobu[],
+  opcje: OpcjeOdczytu = {},
 ): DaneZasobow {
   const wynik: DaneZasobow = new Map();
   const uzyte = new Set<string>([plikJson]);
@@ -173,7 +204,7 @@ function zbierzZasoby(
     const nazwa = nazwaPlikuZasobu(opis);
     const bajty = pliki[nazwa];
     if (!bajty) throw new BladDanych(t('dane.brakZasobu', { id: opis.id }));
-    sprawdzZasob(opis, bajty);
+    sprawdzZasob(opis, bajty, opcje);
     wynik.set(opis.id, bajty);
     uzyte.add(nazwa);
   }
@@ -381,7 +412,7 @@ export interface TrescPlikuSzablonu extends Omit<PaczkaSzablonu, 'szablon'> {
 }
 
 /** Dawny plik `.kartyrpg-rewers` (`rewers.json`) jako treść wspólnego pliku szablonu. */
-function odczytajDawnyPlikRewersu(bajty: Uint8Array): TrescPlikuSzablonu {
+function odczytajDawnyPlikRewersu(bajty: Uint8Array, opcje: OpcjeOdczytu): TrescPlikuSzablonu {
   const pliki = rozpakuj(bajty, PLIK_REWERSU_DAWNY);
   const plik = sprawdz(schematPaczkiRewersu, odczytajJson(pliki, PLIK_REWERSU_DAWNY)) as Omit<
     PaczkaRewersu,
@@ -391,17 +422,20 @@ function odczytajDawnyPlikRewersu(bajty: Uint8Array): TrescPlikuSzablonu {
   sprawdzRewers(plik.rewers, plik.zasoby, plik.biblioteka);
   const { wersja: _wersja, ...reszta } = plik as typeof plik & { wersja?: number };
   void _wersja;
-  return { ...reszta, dane: zbierzZasoby(pliki, PLIK_REWERSU_DAWNY, plik.zasoby) };
+  return { ...reszta, dane: zbierzZasoby(pliki, PLIK_REWERSU_DAWNY, plik.zasoby, opcje) };
 }
 
 /**
  * Odczyt i walidacja pliku szablonu w obu postaciach (`szablon.json` z awersem i/lub rewersem
  * oraz dawny `rewers.json`). Rozpoznaje je po wpisach archiwum, nie po rozszerzeniu.
  */
-export function odczytajPlikSzablonu(bajty: Uint8Array): TrescPlikuSzablonu {
+export function odczytajPlikSzablonu(
+  bajty: Uint8Array,
+  opcje: OpcjeOdczytu = {},
+): TrescPlikuSzablonu {
   const nazwy = nazwyWpisowArchiwum(bajty);
   if (nazwy?.includes(PLIK_REWERSU_DAWNY) && !nazwy.includes(PLIK_SZABLONU))
-    return odczytajDawnyPlikRewersu(bajty);
+    return odczytajDawnyPlikRewersu(bajty, opcje);
   const pliki = rozpakuj(bajty, PLIK_SZABLONU);
   const zmigrowane = migruj(odczytajJson(pliki, PLIK_SZABLONU), 'szablon');
   const plik = sprawdz(schematPlikuSzablonu, zmigrowane) as Omit<TrescPlikuSzablonu, 'dane'> & {
@@ -422,7 +456,7 @@ export function odczytajPlikSzablonu(bajty: Uint8Array): TrescPlikuSzablonu {
   } else if (plik.rewers) {
     sprawdzRewers(plik.rewers, plik.zasoby, plik.biblioteka);
   }
-  return { ...plik, dane: zbierzZasoby(pliki, PLIK_SZABLONU, plik.zasoby) };
+  return { ...plik, dane: zbierzZasoby(pliki, PLIK_SZABLONU, plik.zasoby, opcje) };
 }
 
 /** Biblioteka ozdobników z paczki: unikalne id i obrazy ramek 9-slice obecne w paczce. */
@@ -515,8 +549,8 @@ export function rewersZSzablonu(s: Szablon): Rewers {
  * Plik szablonu wczytany jako awers. Plik samego rewersu (także dawny `.kartyrpg-rewers`)
  * daje awers o wyglądzie tego rewersu.
  */
-export function importujSzablon(bajty: Uint8Array): PaczkaSzablonu {
-  const { szablon, rewers, ...reszta } = odczytajPlikSzablonu(bajty);
+export function importujSzablon(bajty: Uint8Array, opcje: OpcjeOdczytu = {}): PaczkaSzablonu {
+  const { szablon, rewers, ...reszta } = odczytajPlikSzablonu(bajty, opcje);
   if (szablon) return { ...reszta, szablon, ...(rewers ? { rewers } : {}) };
   return { ...reszta, szablon: szablonZRewersu(rewers!) };
 }
@@ -818,8 +852,8 @@ export function kluczTresciRewersuWPaczce(bajty: Uint8Array): string | undefined
  * Plik szablonu wczytany jako rewers (także dawny `.kartyrpg-rewers`). Plik awersu daje rewers
  * o wyglądzie tego awersu (dołączony do niego rewers jest wtedy pomijany).
  */
-export function importujRewers(bajty: Uint8Array): PaczkaRewersu {
-  const { szablon, rewers, ...reszta } = odczytajPlikSzablonu(bajty);
+export function importujRewers(bajty: Uint8Array, opcje: OpcjeOdczytu = {}): PaczkaRewersu {
+  const { szablon, rewers, ...reszta } = odczytajPlikSzablonu(bajty, opcje);
   if (!szablon) return { ...reszta, rewers: rewers! };
   // Plik awersu „na krzyż”: do projektu trafiają tylko zasoby użyte przez powstały rewers
   // (bez zasobów pominiętego rewersu z pliku i cech awersu, których rewers nie ma).

@@ -139,7 +139,9 @@ export async function paczkaTyluZProjektu(zrodlo: {
 }): Promise<import('../dane/archiwum').PaczkaRewersu> {
   const { eksportujRewers, importujRewers } = await import('../dane/archiwum');
   const { projekt, zasoby } = await baza().wczytaj(zrodlo.projektId);
-  return importujRewers(eksportujRewers(projekt, zasoby, zrodlo.rewersId));
+  return importujRewers(eksportujRewers(projekt, zasoby, zrodlo.rewersId), {
+    bezLimituPikseli: true,
+  });
 }
 
 /** Dołącza kopię tyłu z paczki do projektu (z rolami czcionek) i przypisuje ją funkcją `przypisz`. */
@@ -260,7 +262,9 @@ export async function nowyProjektZRewersuZProjektu(
     import('./szablon/nowySzablonUI'),
   ]);
   const { projekt: zrodlo, zasoby: zrodloZasoby } = await baza().wczytaj(projektId);
-  const paczka = importujRewers(eksportujRewers(zrodlo, zrodloZasoby, rewersId));
+  const paczka = importujRewers(eksportujRewers(zrodlo, zrodloZasoby, rewersId), {
+    bezLimituPikseli: true,
+  });
   const szablon = szablonZKreatora({
     nazwa: t('kreator.nazwaDomyslna'),
     szer: paczka.rewers.rozmiar.szerokosc,

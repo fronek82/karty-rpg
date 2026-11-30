@@ -123,6 +123,8 @@ export const pl = {
   'dane.zbytWieleWpisow': 'Plik zawiera zbyt wiele wpisów ({liczba}).',
   'dane.zaDuzeArchiwum': 'Rozpakowana zawartość pliku jest zbyt duża ({mb} MB).',
   'dane.zlyZasobCzcionki': 'Czcionka „{id}” w pliku jest uszkodzona: {powod}',
+  'dane.zaDuzyObraz':
+    'Obraz „{id}” w pliku jest za duży ({mpx} Mpx) – nie da się go bezpiecznie wczytać.',
   'dane.zlyZasobObrazu': 'Obraz „{id}” w pliku nie jest obrazem PNG ani JPG.',
   'dane.uszkodzonaCzcionka':
     'Nie udało się wczytać czcionki „{id}” – użyta będzie czcionka zapasowa.',

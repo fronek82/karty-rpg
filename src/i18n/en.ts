@@ -127,6 +127,7 @@ export const en: Slownik = {
   'dane.zbytWieleWpisow': 'The file contains too many entries ({liczba}).',
   'dane.zaDuzeArchiwum': 'The unpacked contents of the file are too large ({mb} MB).',
   'dane.zlyZasobCzcionki': 'The font “{id}” in the file is damaged: {powod}',
+  'dane.zaDuzyObraz': 'The image “{id}” in the file is too large ({mpx} Mpx) to load safely.',
   'dane.zlyZasobObrazu': 'The image “{id}” in the file is not a PNG or JPG image.',
   'dane.uszkodzonaCzcionka': 'Could not load the font “{id}” – a fallback font will be used.',
   'dane.niepoprawnaStruktura': 'Invalid data in the file – {sciezka}: {komunikat}',
