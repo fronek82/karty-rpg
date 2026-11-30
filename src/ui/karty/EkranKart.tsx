@@ -15,20 +15,33 @@ import { szablonCsv, type WartosciImportu } from '../../dane/importTabeli';
 import { przypiszRewers, rewersKarty, type CelRewersu } from '../../dane/rewers';
 import { nazwaKarty } from '../../dane/szablon';
 import { t } from '../../i18n';
-import type { Karta, PrzypisanieRewersu, Rewers, Szablon, Talia } from '../../model/szablon';
 import {
+  korzenieSzablonu,
+  polaDrzewa,
+  type Karta,
+  type PoleObraz,
+  type PrzypisanieRewersu,
+  type Rewers,
+  type Szablon,
+  type Talia,
+} from '../../model/szablon';
+import {
+  MIN_DPI_DRUKARNI,
   renderujKarte,
   renderujRewers,
   type KontekstRenderowania,
+  type Ostrzezenie,
   type WyrenderowanaKarta,
 } from '../../silnik/karta';
 import { scenaDoSvg } from '../../silnik/svg';
 import { baza } from '../bazaUI';
 import { ImportDanych } from '../kartka/ImportDanych';
+import { SekcjaObrazu } from '../kartka/SekcjaObrazu';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { usePasekKomunikatu } from '../PasekKomunikatu';
 import { nazwaPliku, zapiszPlik } from '../pliki';
 import { PoleWielowierszowe } from '../PoleWielowierszowe';
+import { tekstOstrzezenia } from '../ostrzezenia';
 import { OknoNowySzablon } from '../start/OknoNowySzablon';
 import { NaglowekProjektu, type DefinicjaKroku, type StanZapisuUi2 } from '../ui2/NaglowekProjektu';
 import { PasekBoczny, type GrupaPaskaBocznego } from '../ui2/PasekBoczny';
@@ -72,6 +85,52 @@ function renderPrzoduZPamieci(
   }
   pamiecRenderu.set(w.karta, { szablon: w.szablon, ctx, wynik });
   return wynik;
+}
+
+let pamiecDpi:
+  { szablon: Szablon; ctx: KontekstRenderowania; klucz: string; wynik: Ostrzezenie[] } | undefined;
+
+/**
+ * Ostrzeżenia o obrazach poniżej 300 dpi aktywnej karty. Pamięć zależy tylko od obrazów, kadrów
+ * i rozmiaru karty – pisanie w polach tekstowych nie rysuje karty drugi raz.
+ */
+function ostrzezeniaDpiZPamieci(
+  w: Pick<WpisKarty, 'karta' | 'szablon'>,
+  kluczeObrazow: readonly string[],
+  ctx: KontekstRenderowania,
+): Ostrzezenie[] {
+  if (!w.szablon) return [];
+  const klucz = JSON.stringify([
+    w.karta.id,
+    kluczeObrazow.map((k) => w.karta.dane[k] ?? ''),
+    w.karta.obrazy ?? null,
+    w.karta.rozmiar ?? null,
+  ]);
+  const zapis = pamiecDpi;
+  if (zapis && zapis.szablon === w.szablon && zapis.ctx === ctx && zapis.klucz === klucz)
+    return zapis.wynik;
+  let wynik: Ostrzezenie[];
+  try {
+    wynik = renderujKarte(w.szablon, w.karta, ctx, { minDpi: MIN_DPI_DRUKARNI }).ostrzezenia.filter(
+      (o) => o.komunikat === 'niska-rozdzielczosc-obrazu',
+    );
+  } catch {
+    wynik = [];
+  }
+  pamiecDpi = { szablon: w.szablon, ctx, klucz, wynik };
+  return wynik;
+}
+
+/**
+ * Pole obrazu szablonu o danym kluczu – pierwsze w dowolnym wariancie układu. Kadr (`Karta.obrazy`)
+ * jest według id pola, więc przy kilku polach z jednym kluczem panel edytuje pierwsze (jak dawny
+ * Edytor kart).
+ */
+function poleObrazu(s: Szablon | undefined, klucz: string): PoleObraz | undefined {
+  if (!s) return undefined;
+  for (const k of korzenieSzablonu(s))
+    for (const p of polaDrzewa(k)) if (p.typ === 'obraz' && p.klucz === klucz) return p;
+  return undefined;
 }
 
 const wielowierszowa = (kol: KolumnaDanych): boolean =>
@@ -758,6 +817,15 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   }, [projekt.szablony, filtrSzablonu, szablonyPoId, kolumnyPoSzablonie]);
 
   const kolumnyAktywnej = kolumnyPoSzablonie.get(aktywnyWpis?.karta.szablonId ?? '') ?? [];
+  // Ostrzeżenia o niskiej rozdzielczości obrazów aktywnej karty (próg jak w trybie drukarni).
+  const ostrzezeniaDpi =
+    aktywnyWpis && kolumnyAktywnej.some((k) => k.typPola === 'obraz')
+      ? ostrzezeniaDpiZPamieci(
+          aktywnyWpis,
+          kolumnyAktywnej.filter((k) => k.typPola === 'obraz').map((k) => k.klucz),
+          ctxRenderu,
+        )
+      : [];
 
   const rewersyProjektu = projekt.rewersy ?? [];
   const wartoscSelectTylu = (k: Karta) =>
@@ -1197,6 +1265,30 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
 
                 {rozmiary.naglowek}
                 {kolumnyAktywnej.map((kol) => {
+                  const pole =
+                    kol.typPola === 'obraz'
+                      ? poleObrazu(aktywnyWpis.szablon, kol.klucz)
+                      : undefined;
+                  if (pole) {
+                    return (
+                      <div key={kol.klucz}>
+                        <SekcjaObrazu
+                          edycja={edycja}
+                          taliaId={aktywnyWpis.talia.id}
+                          karty={[aktywnyWpis.karta]}
+                          pole={pole}
+                          etykieta={kol.nazwa}
+                        />
+                        {ostrzezeniaDpi
+                          .filter((o) => o.pole === pole.id)
+                          .map((o, i) => (
+                            <p key={i} role="alert" className="uwaga">
+                              {tekstOstrzezenia({ ...o, pole: kol.nazwa })}
+                            </p>
+                          ))}
+                      </div>
+                    );
+                  }
                   const wspolne = {
                     value: aktywnyWpis.karta.dane[kol.klucz] ?? '',
                     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>

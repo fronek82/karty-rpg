@@ -3,7 +3,6 @@ import { utils, write } from 'xlsx';
 import {
   doStaregoEdytoraKart,
   kartaWKrokuKart,
-  kartaWStarymEdytorze,
   kreatorSzablonu,
   zrobKarty,
   dodaj as dodajPole,
@@ -19,17 +18,17 @@ test('CSV: ręczne mapowanie, blokada błędnej partii i cofnięcie w jednym kro
     uklad: 'Tytuł i opis',
   });
   await dodajPole(page, 'Obraz', 'Ilustracja');
-  // TYLKO STARY EDYTOR KART (A3): wgrywanie obrazu w polu karty – krok Karty go nie ma.
-  await kartaWStarymEdytorze(page, 'Wyprawa', {});
+  // Obraz w polu karty w kroku Karty (etap 3.5, punkt 4) – trafia do biblioteki.
+  await kartaWKrokuKart(page, 'Wyprawa', {});
   await page.getByTestId('plik-obrazu').setInputFiles('testy/zasoby/litera-f.png');
   const obraz = page.getByLabel('Ilustracja z biblioteki', { exact: true });
   await expect(obraz).not.toHaveValue('');
   await obraz.selectOption('');
-  await expect(page.locator('.svg-strony image')).toHaveCount(0);
-  const karty = page.locator('.strona-kartki [data-karta]');
+  const karty = page.getByTestId('kafelek-karty');
+  await expect(karty.locator('image')).toHaveCount(0);
   const start = await karty.count();
   expect(start).toBeGreaterThan(0);
-  const importuj = page.getByRole('button', { name: 'Importuj CSV lub XLSX' });
+  const importuj = page.getByRole('button', { name: 'Import z CSV / Excela' });
   await importuj.click();
   const okno = page.getByRole('dialog');
   await okno.getByRole('button', { name: 'Anuluj' }).press('Escape');
@@ -57,8 +56,9 @@ test('CSV: ręczne mapowanie, blokada błędnej partii i cofnięcie w jednym kro
   if (process.env.ZRZUTY_M3_7) await page.screenshot({ path: 'docs/obrazy/m3-7-import.png' });
   await dodaj.click();
   await expect(okno).toHaveCount(0);
-  await expect(karty).toHaveCount(start + 3);
-  await expect(page.locator('.svg-strony image')).toHaveCount(2);
+  // Krok Karty: jedna karta na wiersz (ilość to liczba kopii), obraz z biblioteki po nazwie pliku.
+  await expect(karty).toHaveCount(start + 2);
+  await expect(karty.filter({ hasText: 'Szczyt' }).locator('image')).toHaveCount(1);
   await zapisano(page);
   await page.getByRole('button', { name: 'Cofnij', exact: true }).first().click();
   await expect(karty).toHaveCount(start);

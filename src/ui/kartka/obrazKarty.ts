@@ -2,7 +2,7 @@ import { dodajZasoby, ustawDane, ustawObrazKarty } from '../../dane/edycja';
 import { MAKS_BAJTOW_OBRAZU, opisObrazu } from '../../dane/obrazy';
 import { BladDanych } from '../../dane/schemat';
 import { formatujLiczbe, t } from '../../i18n';
-import type { Projekt } from '../../model/projekt';
+import type { DaneZasobow, OpisZasobu, Projekt } from '../../model/projekt';
 import type { UstawieniaObrazu } from '../../model/szablon';
 import { normalizujUstawieniaObrazu } from '../../silnik/karta';
 import { przygotujObraz } from '../obrazyUI';
@@ -66,10 +66,32 @@ export async function wgrajObrazDoKart(
     new Uint8Array(await plik.arrayBuffer()),
   );
   await edycja.zmienZZasobami((p, d) => {
-    const opis = opisObrazu(plik.name, bajty, wymiary, new Set(p.zasoby.map((z) => z.id)));
-    const w = dodajZasoby(p, d, [{ opis, dane: bajty }]);
+    // Ten sam plik już jest w projekcie albo bibliotece – karty dostają istniejący obraz.
+    let w = { projekt: p, dane: d };
+    let idObrazu = obrazOTychSamychBajtach(p.zasoby, d, bajty);
+    if (!idObrazu) {
+      const opis = opisObrazu(plik.name, bajty, wymiary, new Set(p.zasoby.map((z) => z.id)));
+      w = dodajZasoby(p, d, [{ opis, dane: bajty }]);
+      idObrazu = opis.id;
+    }
     let projekt = w.projekt;
-    if (klucz) for (const id of kartyIds) projekt = ustawDane(projekt, taliaId, id, klucz, opis.id);
+    if (klucz)
+      for (const id of kartyIds) projekt = ustawDane(projekt, taliaId, id, klucz, idObrazu);
     return { projekt, dane: w.dane };
   });
+}
+
+/** Id obrazu z widoku projektu (projekt + biblioteka) o identycznych bajtach albo `undefined`. */
+export function obrazOTychSamychBajtach(
+  zasoby: readonly OpisZasobu[],
+  dane: DaneZasobow,
+  bajty: Uint8Array,
+): string | undefined {
+  return zasoby.find((z) => z.rodzaj === 'obraz' && takieSameBajty(dane.get(z.id), bajty))?.id;
+}
+
+function takieSameBajty(a: Uint8Array | undefined, b: Uint8Array): boolean {
+  if (!a || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }

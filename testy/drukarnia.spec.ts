@@ -18,7 +18,7 @@ import {
   rozwinSekcje,
   zapisano,
 } from './pomoc';
-import { dodaj, kartaWStarymEdytorze, kreatorSzablonu } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreatorSzablonu } from './szablonUI';
 
 /**
  * M4-5: Tryb drukarni (spad, znaczniki cięcia, układ siatki i pojedynczej karty,
@@ -136,11 +136,12 @@ test('tryb drukarni E2E: spad, znaczniki, ostrzeżenie DPI, układ pojedynczej k
   await dodaj(page, 'Obraz', 'Ilustracja');
 
   // Dodaj kartę z rastrem 640×480 px (litera-f.png) i powiększ kadr 3×, żeby efektywne DPI spadło poniżej 300.
-  // TYLKO STARY EDYTOR KART (A3): obraz i kadr w polu karty oraz ostrzeżenie DPI w panelu karty.
-  const panelKarty = await kartaWStarymEdytorze(page, 'Karta drukarska', {});
+  // Obraz i kadr w polu karty w kroku Karty (etap 3.5, punkt 4) – od razu ostrzeżenie DPI w panelu.
+  const panelKarty = await kartaWKrokuKart(page, 'Karta drukarska', {});
   await expect(panelKarty).toBeVisible();
-  await panelKarty.locator('input[type="file"]').setInputFiles('testy/zasoby/litera-f.png');
+  await panelKarty.getByTestId('plik-obrazu').setInputFiles('testy/zasoby/litera-f.png');
   await panelKarty.getByLabel('Skala').fill('3');
+  await expect(panelKarty.getByRole('alert').filter({ hasText: /dpi/ })).toBeVisible();
   await zapisano(page);
 
   // Otwórz widok drukowania i włącz Tryb drukarni.
@@ -170,18 +171,16 @@ test('tryb drukarni E2E: spad, znaczniki, ostrzeżenie DPI, układ pojedynczej k
   expect(width / PT_NA_MM).toBeCloseTo(83, 1);
   expect(height / PT_NA_MM).toBeCloseTo(108, 1);
 
-  // Powrót do Edytora kart: kliknięcie karty w układzie pojedynczej karty otwiera panel z dokładnym ostrzeżeniem DPI.
+  // Powrót do kroku Karty: kliknięcie karty otwiera panel z dokładnym ostrzeżeniem DPI.
   await page.goBack();
-  await page.locator('.strona-kartki .karta-na-kartce').first().click();
+  await page.getByTestId('kafelek-karty').first().click();
   await expect(
-    page.getByRole('complementary', { name: 'Zaznaczone karty' }).getByText(/dpi/i),
+    page.getByRole('complementary', { name: 'Karta', exact: true }).getByText(/dpi/i),
   ).toBeVisible();
 
   // Przeładowanie utrwala ustawienia trybu drukarni w IndexedDB.
   await page.reload();
-  await expect(page.locator('.strona-kartki .karta-na-kartce').first()).toBeVisible({
-    timeout: 15000,
-  });
+  await expect(page.getByTestId('kafelek-karty').first()).toBeVisible({ timeout: 15000 });
   const ustPo = await otworzDruk(page);
   await expect(ustPo.getByLabel('Przygotuj do drukarni (spad i znaczniki cięcia)')).toBeChecked();
   await expect(ustPo.getByLabel('Układ drukarski')).toHaveValue('pojedyncza');
@@ -199,5 +198,6 @@ test('tryb drukarni E2E: spad, znaczniki, ostrzeżenie DPI, układ pojedynczej k
   await expect(ustEn.getByLabel('Bleed (mm)')).toHaveValue('3');
   await expect(ustEn.getByLabel('Crop marks', { exact: true })).toBeChecked();
   await expect(ustEn.getByLabel('Print layout')).toHaveValue('pojedyncza');
+  await rozwinSekcje(ustEn, 'Print-shop mode');
   await expect(ustEn.getByText(/below 300 dpi/)).toBeVisible();
 });
