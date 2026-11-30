@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { slot, zapisano } from './pomoc';
-import { dodaj, kreator, sekcja, zaznacz } from './szablonUI';
+import { zapisano } from './pomoc';
+import { dodaj, kartaWKrokuKart, kreator, sekcja, zaznacz } from './szablonUI';
 
 /**
  * Nowe poprawki UX:
@@ -85,7 +85,9 @@ test('czcionka pobrana z Google Fonts w projekcie A jest od razu dostępna w ist
   await expect(wyborCzcionki).toHaveValue('MedievalSharp');
 });
 
-test('Edytor kart: eksport przygotowanego szablonu CSV u dołu prawego panelu', async ({ page }) => {
+test('Krok Karty: eksport przygotowanego szablonu CSV z lewego paska (bez kart i z kartą)', async ({
+  page,
+}) => {
   await kreator(page, {
     nazwa: 'Zaklęcia Warlocka',
     format: 'Standard / Poker',
@@ -93,27 +95,30 @@ test('Edytor kart: eksport przygotowanego szablonu CSV u dołu prawego panelu', 
   });
   await dodaj(page, 'Tekst', 'Koszt');
   await page.getByRole('button', { name: 'Przejdź do kart →', exact: true }).click();
-  await expect(slot(page, 1, 1, 1)).toBeVisible({ timeout: 15000 });
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
 
-  // Bez zaznaczonej karty: przycisk eksportu szablonu CSV jest u dołu prawego panelu.
-  const panelPomoc = page.getByRole('complementary', { name: 'Pomoc' });
-  const przyciskCsv = panelPomoc.getByRole('button', { name: 'Eksportuj szablon CSV' });
-  await expect(przyciskCsv).toBeVisible();
+  const przyciskCsv = page
+    .getByRole('navigation', { name: 'Dodaj karty' })
+    .getByRole('button', { name: 'Eksport do CSV', exact: true });
+  const pobierzCsv = async () => {
+    const [pobranie] = await Promise.all([page.waitForEvent('download'), przyciskCsv.click()]);
+    expect(pobranie.suggestedFilename()).toMatch(/\.csv$/);
+    const tresc = readFileSync((await pobranie.path())!, 'utf8');
+    expect(tresc.startsWith('\uFEFF')).toBe(true);
+    return tresc
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split(/\r?\n/);
+  };
 
-  const [pobranie] = await Promise.all([page.waitForEvent('download'), przyciskCsv.click()]);
-  expect(pobranie.suggestedFilename()).toMatch(/\.csv$/);
-  const sciezka = await pobranie.path();
-  const tresc = readFileSync(sciezka!, 'utf8');
-  expect(tresc.startsWith('\uFEFF')).toBe(true);
-  const naglowki = tresc
-    .replace(/^\uFEFF/, '')
-    .trim()
-    .split(';');
-  expect(naglowki).toEqual(['Tytuł', 'Opis', 'Koszt', 'Ilość']);
+  // Bez kart: sam wiersz nagłówków (pola szablonu i „Ilość”).
+  const [naglowki, ...bezKart] = await pobierzCsv();
+  expect(naglowki!.split(',')).toEqual(['Tytuł', 'Opis', 'Koszt', 'Ilość']);
+  expect(bezKart).toEqual([]);
 
-  // Po zaznaczeniu karty: przycisk jest także u dołu panelu zaznaczonej karty.
-  await slot(page, 1, 1, 1).click();
-  await page.getByRole('menuitem', { name: /Zaklęcia Warlocka/ }).click();
-  const panelKarty = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  await expect(panelKarty.getByRole('button', { name: 'Eksportuj szablon CSV' })).toBeVisible();
+  // Z zaznaczoną kartą: przycisk dalej dostępny, w pliku także wiersz karty.
+  await kartaWKrokuKart(page, 'Zaklęcia Warlocka', { Tytuł: 'Pakt', Koszt: '2' });
+  const wiersze = await pobierzCsv();
+  expect(wiersze).toHaveLength(2);
+  expect(wiersze[1]).toContain('Pakt');
 });

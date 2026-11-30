@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { kontrastObrysu, kontrastTekstu } from './kontrastUI';
-import { dodaj, kreator, nazwij, panel, sekcja, zaznacz } from './szablonUI';
-import { otworzDruk, otworzUstawieniaAplikacji, rozwinSekcje, slot, zapisano } from './pomoc';
+import { dodaj, kartaWKrokuKart, kreator, nazwij, panel, sekcja, zaznacz } from './szablonUI';
+import { otworzDruk, otworzUstawieniaAplikacji, rozwinSekcje, zapisano } from './pomoc';
 
 /**
  * M4-2: Edycja warstwowego rewersu (4 tryby tła, czcionki, ramki, grafika SVG, przyciąganie,
@@ -150,20 +150,13 @@ test('przypisania rewersu na 3 poziomach (talia -> szablon -> karta), duplikowan
     format: 'Poker',
     uklad: 'Swobodny',
   });
-  await page.getByRole('button', { name: /Przejdź do kart/ }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-
-  // Dodaj dwie karty na arkusz.
-  await slot(page, 1, 1, 1).click();
-  await page.getByRole('menuitem', { name: /Szablon talii/ }).click();
-  await expect(page.locator('[data-karta]')).toHaveCount(1);
-
-  await slot(page, 1, 2, 1).click();
-  await page.getByRole('menuitem', { name: /Szablon talii/ }).click();
-  await expect(page.locator('[data-karta]')).toHaveCount(2);
-
+  // Dwie karty w kroku Karty.
+  await kartaWKrokuKart(page, 'Szablon talii', {});
+  await kartaWKrokuKart(page, 'Szablon talii', {});
   await zapisano(page);
-  const urlProjektu = page.url();
+  // TYLKO STARY EDYTOR KART (do przepisania w kolejnym PR etapu A2): przypisania tyłu w panelach
+  // „Zaznaczone karty” i „Pomoc”.
+  const urlProjektu = page.url().replace(/\/karty$/, '');
 
   // Utwórz dwa rewersy o różnych kolorach tła w Moich szablonach.
   await page.goto('./#/wlasne/nowy/rewers');

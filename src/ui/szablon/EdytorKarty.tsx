@@ -408,8 +408,12 @@ export function EdytorKarty({
     },
   };
 
-  // Przód: „Zrób karty” dokłada kartkę dla szablonu; tył – przejście do Edytora kart.
+  // Projekt własny: krok Karty. Projekt gry: przód dokłada kartkę dla szablonu, tył – Edytor kart.
   const robKarty = () => {
+    if (czyProjektWlasny(projekt)) {
+      window.location.hash = `#/projekt/${idProjektu}/karty`;
+      return;
+    }
     let cel = `#/projekt/${idProjektu}`;
     if (strona === 'przod')
       zmien((p) => {

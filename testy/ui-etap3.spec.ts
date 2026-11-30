@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { otworzDruk, panelDruku, slot, zapisano } from './pomoc';
+import { otworzDruk, panelDruku, zapisano } from './pomoc';
 
 /**
  * Etap 3 przebudowy UI + poprawki wizualne:
@@ -54,9 +54,7 @@ test('ekran wyboru strony Awers / Rewers ma opisy na środku bez SVG i wyrównan
   expect(przyciskKreator.y - kolKreator.y).toBeGreaterThanOrEqual(40);
 });
 
-test('przepływ Szablon → Edytor kart → Drukuj karty oraz przycisk ← Powrót na każdym kroku', async ({
-  page,
-}) => {
+test('przepływ Szablon → Karty → Druk oraz powrót z każdego kroku', async ({ page }) => {
   await page.goto('./#/wlasne/nowy/awers');
   await page.getByLabel('Nazwa szablonu').fill('Karta etapu 3');
   await page.getByText('Tytuł i opis').click();
@@ -68,12 +66,12 @@ test('przepływ Szablon → Edytor kart → Drukuj karty oraz przycisk ← Powr�
   await expect(page.getByRole('button', { name: 'Przejdź do kart →', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Rób karty|← Kartki/ })).toHaveCount(0);
 
-  // Przejście do „Edytor kart”.
+  // Przejście do kroku Karty.
   await page.getByRole('button', { name: 'Przejdź do kart →', exact: true }).click();
-  await expect(slot(page, 1, 1, 1)).toBeVisible({ timeout: 15000 });
-  await expect(page.getByRole('link', { name: '← Powrót', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Drukuj karty ►', exact: true })).toBeVisible();
-  // W edytorze kart nie ma przycisku „Pobierz” ani otwartego panelu opcji druku.
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
+  await expect(page.getByRole('link', { name: '← Projekty', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Do druku →', exact: true })).toBeVisible();
+  // W kroku Karty nie ma przycisku „Pobierz” ani otwartego panelu opcji druku.
   await expect(page.getByRole('button', { name: 'Pobierz', exact: true })).toHaveCount(0);
   await expect(panelDruku(page)).toHaveCount(0);
 
@@ -100,13 +98,11 @@ test('przepływ Szablon → Edytor kart → Drukuj karty oraz przycisk ← Powr�
   await expect(pionowo).toHaveAttribute('aria-pressed', 'true');
   await zapisano(page);
 
-  // Powrót przeglądarki z widoku druku wraca do „Edytor kart”.
+  // Powrót przeglądarki z widoku druku wraca do kroku Karty, a z niego do edytora szablonu.
   await page.goBack();
-  await expect(slot(page, 1, 1, 1)).toBeVisible();
-  await expect(page).not.toHaveURL(/\/drukuj/);
-
-  // „← Powrót” z „Edytor kart” (dla projektu z własnego szablonu) wraca do edytora szablonu.
-  await page.getByRole('link', { name: '← Powrót', exact: true }).click();
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
+  await expect(page.getByRole('navigation', { name: 'Dodaj karty' })).toBeVisible();
+  await page.goBack();
   await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible();
 });
 

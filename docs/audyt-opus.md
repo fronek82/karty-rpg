@@ -419,3 +419,27 @@ Cztery etapy; po każdym przerwa na akceptację właściciela.
    testów. Pierwszy PR: „Przejdź do kart →” (patrz wyżej).
 4. **A3** – usunięcie starego trybu edycji projektów własnych (`PanelKart`, `PanelRewersuIAwersu`,
    `MenuRewersu`, kreator `#/wlasne/nowy/rewers` itd.); część Mausrittera zostaje.
+
+### Etap 3 (A2) – postęp i testy tylko starego trybu
+
+- **PR 1:** „Przejdź do kart →” w edytorze szablonu projektu własnego prowadzi do kroku Karty
+  (`#/projekt/<id>/karty`; projekty gier bez zmian). Pomocnik `kartaNaKartce` zastąpiony przez
+  `kartaWKrokuKart` (`testy/szablonUI.ts`); wzorce `przyklady.spec.ts` to teraz podgląd karty
+  w prawym panelu kroku Karty (5 nowych PNG).
+- **Funkcje, których krok Karty nie ma (blokują A3)** – testy sprawdzają je nadal w starym Edytorze
+  kart, wchodząc wprost na `#/projekt/<id>` (`kartaWStarymEdytorze`, komentarz „TYLKO STARY EDYTOR
+  KART”):
+  - wgrywanie obrazu i wybór „z biblioteki” w polu obrazu karty, kadr („Skala”) i ostrzeżenie DPI
+    w panelu karty – `dekoracje.spec.ts`, `import-tabeli.spec.ts` (CSV z obrazem), `drukarnia.spec.ts`;
+  - lista wyboru odmiany (przełącznik) w danych karty – `odmiany.spec.ts`;
+  - czyszczenie tekstu wklejonego z PDF w polach karty – `wklejanie-pdf.spec.ts` (krok 3);
+  - „Przód dla wszystkich kart” i usuwanie karty z kartki – `import-tabeli.spec.ts`;
+  - dalsze części karty („Ciąg dalszy”) jako osobne karty na kartce – `kontynuacja.spec.ts` (końcówka);
+  - przeciąganie karty na kartce przy podglądzie tyłów – `dwustronny.spec.ts` (regresja NaN);
+  - przypisania tyłu w panelach „Zaznaczone karty” / „Pomoc” – `rewersy.spec.ts` (do przepisania
+    na wybór tyłu w kroku Karty w kolejnym PR).
+- **Zastąpione elementy starego interfejsu** (sprawdzane teraz odpowiednikiem w kroku Karty):
+  link „Edytuj szablon …” z panelu karty (→ Wstecz przeglądarki, `szablon.spec.ts`), „← Powrót”
+  z Edytora kart (→ Wstecz, `ui-etap3.spec.ts`), „Eksportuj szablon CSV” w panelach „Pomoc”
+  i „Zaznaczone karty” (→ „Eksport do CSV” w lewym pasku, `szablon-czcionki-csv.spec.ts`),
+  nagłówek panelu karty (→ nazwa na kafelku, `uwagi-ux.spec.ts`).

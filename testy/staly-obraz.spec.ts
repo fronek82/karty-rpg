@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { dodaj, kartaNaKartce, kreator, panel, karta, sekcja, zaznacz } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreator, panel, karta, sekcja, zaznacz } from './szablonUI';
 import { otworzDruk, zapisano } from './pomoc';
 
 test('wgrany stały obraz jest wybrany w polu, widoczny w PNG i cofany w jednym kroku', async ({
@@ -50,9 +50,9 @@ test('wgrany stały obraz jest wybrany w polu, widoczny w PNG i cofany w jednym 
   await page.getByRole('button', { name: 'Ponów', exact: true }).click();
   await expect(svg).toHaveCount(1);
   await zapisano(page);
-  await kartaNaKartce(page, 'Stała ilustracja', {});
-  await expect(page.locator('.strona-kartki svg image')).toHaveCount(1);
+  await kartaWKrokuKart(page, 'Stała ilustracja', {});
   await otworzDruk(page);
+  await expect(page.locator('.strona-kartki svg image')).toHaveCount(1);
   await page.getByRole('button', { name: 'Pobierz', exact: true }).click();
   const [plik] = await Promise.all([
     page.waitForEvent('download'),

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { zapisano } from './pomoc';
 
 /**
  * Kroki budowania szablonu wyłącznie przez interfejs edytora (kreator, drzewo, panel
@@ -199,9 +200,44 @@ export async function karta(page: Page) {
   await expect(panel(page).getByRole('heading', { name: 'Karta', exact: true })).toBeVisible();
 }
 
-/** Kartka: karta z menu w slocie, pola z panelu karty. */
-export async function kartaNaKartce(page: Page, szablon: string, dane: Record<string, string>) {
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
+/**
+ * Z edytora szablonu w projekcie do kroku Karty („Przejdź do kart →”; pomija, gdy już tam
+ * jesteśmy): nowa karta szablonu
+ * z lewego paska „W projekcie”, pola wypełnione w prawym panelu „Karta”. Zwraca ten panel.
+ */
+export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<string, string>) {
+  if (!/\/karty$/.test(page.url()))
+    await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
+  // Pasek i kafelki rysują się razem – liczba kart dopiero po pojawieniu się paska.
+  const pasek = page.getByRole('navigation', { name: 'Dodaj karty' });
+  await expect(pasek).toBeVisible({ timeout: 15000 });
+  const kafelki = page.getByTestId('kafelek-karty');
+  const przed = await kafelki.count();
+  await pasek
+    .locator('[data-grupa="w-projekcie"]')
+    .getByRole('button', { name: szablon, exact: true })
+    .click();
+  await expect(kafelki).toHaveCount(przed + 1);
+  const p = page.getByRole('complementary', { name: 'Karta', exact: true });
+  for (const [pole, wartosc] of Object.entries(dane))
+    await p.getByRole('textbox', { name: pole, exact: true }).fill(wartosc);
+  return p;
+}
+
+/**
+ * TYLKO STARY EDYTOR KART (do decyzji w A3): z edytora szablonu w projekcie wprost na adres
+ * `#/projekt/<id>` (bez przycisku), karta z menu w pustym slocie, pola w panelu „Zaznaczone
+ * karty”. Dla testów funkcji, których krok Karty jeszcze nie ma (pola obrazu, wybór odmiany…).
+ */
+export async function kartaWStarymEdytorze(
+  page: Page,
+  szablon: string,
+  dane: Record<string, string>,
+) {
+  const id = /#\/projekt\/([^/?]+)/.exec(page.url())![1]!;
+  await zapisano(page);
+  await page.goto(`./#/projekt/${id}`);
   await page.getByRole('button', { name: /^Pusty slot – strona 1, kolumna 1, rząd 1/ }).click();
   await page.getByRole('menuitem', { name: new RegExp(dokladnie(szablon)) }).click();
   const p = page.getByRole('complementary', { name: 'Zaznaczone karty' });

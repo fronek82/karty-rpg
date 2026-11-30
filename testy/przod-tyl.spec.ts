@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { kliknijPobierzPdf, otworzDruk, rozwinSekcje, zapisano } from './pomoc';
-import { dodaj, drzewo, kartaNaKartce, nazwij, panel, sekcja, zaznacz } from './szablonUI';
+import { dodaj, drzewo, kartaWKrokuKart, nazwij, panel, sekcja, zaznacz } from './szablonUI';
 
 /*
  * Przód i tył karty: wspólny edytor, kreator tyłu, „Rozmiar jak w szablonie”, kontrola zgodności
@@ -161,7 +161,7 @@ test('przypisanie tyłu o innym rozmiarze: ostrzeżenie z różnicą, „Anuluj�
   await page.getByLabel('Nazwa szablonu').fill('Duży przód');
   await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-  await kartaNaKartce(page, 'Duży przód', {});
+  await kartaWKrokuKart(page, 'Duży przód', {});
   const druk = await otworzDruk(page);
   const tyly = await rozwinSekcje(druk, 'Tyły talii');
   const wybor = tyly.getByLabel('Domyślny tył talii');

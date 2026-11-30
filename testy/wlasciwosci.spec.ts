@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { slot } from './pomoc';
+import { kartaWKrokuKart } from './szablonUI';
 
 /** Panel właściwości edytora szablonu: wszystkie ustawienia z ogólnych klocków. */
 
@@ -54,15 +54,8 @@ test('tabela: kolumny, wiersze, nagłówki, linie; komórki to pola karty', asyn
   await panel(page).getByLabel('Linie siatki', { exact: true }).uncheck();
   await expect(page.locator('.karta-podgladu svg line')).toHaveCount(0);
 
-  // Na kartce: komórki 2 wierszy × 3 kolumn jako osobne pola.
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
-  // Kartka musi być gotowa (slot widoczny), zanim klikniemy; karta dodana i zaznaczona (panel
-  // widoczny) – dopiero potem sprawdzamy pola. Dłuższe limity: wolne CI (rzadka niestabilność).
-  await expect(slot(page, 1, 1, 1)).toBeVisible({ timeout: 15000 });
-  await slot(page, 1, 1, 1).click();
-  await page.getByRole('menuitem', { name: /Moja karta/ }).click();
-  const karta = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  await expect(karta).toBeVisible({ timeout: 15000 });
+  // W kroku Karty: komórki 2 wierszy × 3 kolumn jako osobne pola karty.
+  const karta = await kartaWKrokuKart(page, 'Moja karta', {});
   for (const n of [
     'Siła (1)',
     'Wola (1)',

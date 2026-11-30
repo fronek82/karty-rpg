@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { przeciagnij, srodek, zapisano } from './pomoc';
+import { otworzDruk, przeciagnij, srodek, zapisano } from './pomoc';
 import {
   PODKLAD,
   cofnij,
@@ -14,7 +14,7 @@ import {
   uchwyt,
   wTolerancji,
 } from './swobodnyUI';
-import { dodaj, drzewo, karta, panel, sekcja, zaznacz } from './szablonUI';
+import { dodaj, drzewo, karta, kartaWKrokuKart, panel, sekcja, zaznacz } from './szablonUI';
 
 /**
  * M2b-9: tryb swobodny – praca myszą (przeciąganie, uchwyty, przyciąganie, prowadnice), klawiaturą
@@ -201,9 +201,13 @@ test('podkład: pokaż / ukryj, przezroczystość, nie łapie kliknięć i nie t
   await expect(page.getByTestId('podklad-podgladu')).toBeVisible();
   await expect(page.getByTestId('podklad-podgladu')).toHaveCSS('opacity', '0.2');
 
-  // Na kartce (jak w PDF) podkładu nie ma.
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
+  // Na karcie w kroku Karty i na kartce w druku (jak w PDF) podkładu nie ma.
+  await kartaWKrokuKart(page, 'Podkład', { Napis: 'Tekst' });
   await expect(page.getByTestId('podklad-podgladu')).toHaveCount(0);
+  await expect(page.getByTestId('kafelek-karty').locator('svg path').first()).toBeAttached();
+  await expect(page.locator('svg image')).toHaveCount(0);
+  await otworzDruk(page);
+  await expect(page.locator('.strona-kartki .svg-strony').first()).toBeVisible();
   await expect(page.locator('svg image')).toHaveCount(0);
 });
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { otworzUstawieniaAplikacji, zapisano } from './pomoc';
-import { dodaj, kreator } from './szablonUI';
+import { dodaj, kartaWStarymEdytorze, kreator } from './szablonUI';
 
 /**
  * M5-1: automatyczne czyszczenie tekstu wklejanego z PDF w polach tekstowych
@@ -71,12 +71,9 @@ test('wklejanie tekstu z PDF czyści złamania w edytorze szablonu i na karcie, 
   await panelWlasciwosci.getByLabel('Treść', { exact: true }).selectOption('dane');
 
   // 3) Pole opisu na karcie: wklejanie z PDF + Ctrl+Z z fokusem w polu + przycisk Cofnij.
-  await page.getByRole('button', { name: /Przejdź do kart/ }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-  await page.locator('.strona-kartki .slot').first().click();
-  await page.getByRole('menu').getByRole('menuitem').first().click();
-
-  const panelKarty = page.getByRole('complementary', { name: 'Zaznaczone karty' });
+  // TYLKO STARY EDYTOR KART (A3): czyszczenie tekstu wklejonego z PDF w polach karty – krok
+  // Karty go nie ma.
+  const panelKarty = await kartaWStarymEdytorze(page, 'Karta opisu', {});
   const poleOpisu = panelKarty.getByLabel('Opis');
   await poleOpisu.fill('Wstęp: ');
   await wklejTekst(poleOpisu, TEKST_Z_PDF);

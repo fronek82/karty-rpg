@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { otworzDruk, panelDruku, rozwinSekcje, slot, zapisano } from './pomoc';
+import { otworzDruk, panelDruku, rozwinSekcje, zapisano } from './pomoc';
+import { kartaWKrokuKart } from './szablonUI';
 
 /**
  * Tyły w „Moich szablonach” + wyrównanie lewego menu na ekranie startowym:
@@ -39,10 +40,7 @@ test('zaprojektowany tył jest w Moich szablonach i można go wybrać w osobnym 
   await page.getByText('Tytuł i opis').click();
   await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
   await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Przejdź do kart →', exact: true }).click();
-  await expect(slot(page, 1, 1, 1)).toBeVisible({ timeout: 15000 });
-  await slot(page, 1, 1, 1).click();
-  await page.getByRole('menuitem', { name: /Warlock! Czary/ }).click();
+  await kartaWKrokuKart(page, 'Warlock! Czary', {});
   await zapisano(page);
 
   // 4) W „Druk” rewers jest dostępny w sekcji „Tyły talii”.

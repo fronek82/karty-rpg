@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { dodaj, kreator, panel, sekcja, zaznacz } from './szablonUI';
-import { otworzUstawieniaAplikacji, slot, zapisano } from './pomoc';
+import { dodaj, kartaWKrokuKart, kreator, panel, sekcja, zaznacz } from './szablonUI';
+import { otworzUstawieniaAplikacji, zapisano } from './pomoc';
 
 /**
  * Poprawki UX po uwagach użytkownika:
@@ -12,7 +12,7 @@ import { otworzUstawieniaAplikacji, slot, zapisano } from './pomoc';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 
-test('nagłówek panelu karty nie pokazuje opisu, wysokość textarea zostaje między kartami i węzłami, opcje nie zawijają się', async ({
+test('nazwa karty nie pokazuje opisu, wysokość textarea zostaje między kartami i węzłami, opcje nie zawijają się', async ({
   page,
 }) => {
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
@@ -68,22 +68,16 @@ test('nagłówek panelu karty nie pokazuje opisu, wysokość textarea zostaje mi
     .poll(() => polePrzykladu2.evaluate((el: HTMLTextAreaElement) => el.style.height))
     .toBe('196px');
 
-  // 3) W „Edytor kart”: pusty tytuł + długi opis → opis NIE trafia w nagłówek panelu.
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-  await slot(page, 1, 1, 1).click();
-  await page.getByRole('menuitem', { name: /Karta zaklęcia/ }).click();
-
-  const panelKarty = page.getByRole('complementary', { name: 'Zaznaczone karty' });
+  // 3) W kroku Karty: pusty tytuł + długi opis → opis NIE trafia w nazwę karty.
   const dlugiOpis =
     'Pewnego jasnego sierpniowego wieczora, pod koniec lat 80., bardzo długi opis zaklęcia testowego.';
-  const poleOpisu1 = panelKarty.getByLabel('Opis');
-  await poleOpisu1.fill(dlugiOpis);
+  const panelKarty = await kartaWKrokuKart(page, 'Karta zaklęcia', { Opis: dlugiOpis });
+  const poleOpisu1 = panelKarty.getByRole('textbox', { name: 'Opis', exact: true });
   await zapisano(page);
 
-  const naglowek = panelKarty.locator('.naglowek-panelu h2');
-  await expect(naglowek).not.toContainText('Pewnego jasnego');
-  await expect(naglowek).toHaveText('Karta zaklęcia');
+  const nazwa = page.getByTestId('kafelek-karty').first().locator('.karty-ui2-kafelek-nazwa');
+  await expect(nazwa).not.toContainText('Pewnego jasnego');
+  await expect(nazwa).toHaveText('Karta zaklęcia');
 
   // Rozciągnięcie pola Opis na karcie 1 utrzymuje się po przełączeniu na kartę 2.
   await poleOpisu1.evaluate((el: HTMLTextAreaElement) => {
@@ -91,9 +85,14 @@ test('nagłówek panelu karty nie pokazuje opisu, wysokość textarea zostaje mi
   });
   await poleOpisu1.dispatchEvent('pointerup');
 
-  await slot(page, 1, 2, 1).click();
-  await page.getByRole('menuitem', { name: /Karta zaklęcia/ }).click();
-  const poleOpisu2 = panelKarty.getByLabel('Opis');
+  await page
+    .getByRole('navigation', { name: 'Dodaj karty' })
+    .getByRole('button', { name: 'Karta zaklęcia', exact: true })
+    .first()
+    .click();
+  await expect(page.getByTestId('kafelek-karty')).toHaveCount(2);
+  const poleOpisu2 = panelKarty.getByRole('textbox', { name: 'Opis', exact: true });
+  await expect(poleOpisu2).toHaveValue('');
   await expect
     .poll(() => poleOpisu2.evaluate((el: HTMLTextAreaElement) => el.style.height))
     .toBe('224px');
