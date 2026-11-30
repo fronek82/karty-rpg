@@ -137,61 +137,38 @@ describe('usunięcie projektu zachowuje szablony i rewersy', () => {
   let baza: BazaProjektow;
   afterEach(() => baza?.zamknij());
 
-  it('karty znikają, a szablony awersów i rewersy (także powstałe w projekcie) zostają w Moich szablonach', async () => {
+  it('usunięty projekt znika w całości, a jego szablony i tyły zostają w Moich szablonach', async () => {
     baza = new BazaProjektow('n1-usun');
     const sz = niepusty();
     const p = wlasny('u1', { rewersy: [rewers('r1', 'Mój rewers')] });
     expect(p.talie.some((tl) => tl.karty.length > 0)).toBe(true);
     await baza.zapisz(p, zasoby);
     await baza.zapiszMiniature('u1', '<svg/>');
-    await baza.zapiszMiniature(kluczMiniaturySzablonu('u1', sz.id), '<svg/>');
-    const awersyPrzed = await baza.szablonyAwersowZProjektow();
+    const bibliotekaPrzed = (await baza.wpisyBiblioteki()).map((w) => w.id).sort();
 
     await baza.usunProjekt('u1');
 
+    // Bez ukrytego schowka: projektu nie ma w bazie ani na liście.
+    expect(await baza.istnieje('u1')).toBe(false);
     expect(await baza.lista()).toEqual([]);
-    const bezDaty = (l: { zmieniono?: string }[]) => l.map((w) => ({ ...w, zmieniono: undefined }));
-    expect(bezDaty(await baza.szablonyAwersowZProjektow())).toEqual(bezDaty(awersyPrzed));
-    expect((await baza.rewersyZProjektow()).map((r) => r.nazwa)).toEqual(['Mój rewers']);
-    const { projekt: poUsunieciu, zasoby: zasobyPo } = await baza.wczytaj('u1');
-    expect(poUsunieciu.talie.every((tl) => tl.karty.length === 0)).toBe(true);
-    expect(poUsunieciu.szablony).toEqual(p.szablony);
-    // Czcionki zostają; obrazy – tylko używane przez szablony, rewersy i ozdobniki.
-    const czcionki = (pr: Projekt) => pr.zasoby.filter((z) => z.rodzaj === 'czcionka').length;
-    expect(czcionki(poUsunieciu)).toBe(czcionki(p));
-    expect([...zasobyPo.keys()].every((k) => zasoby.has(k))).toBe(true);
-    expect(zasobyPo.size).toBe(poUsunieciu.zasoby.length);
-    expect(await baza.czyTylkoSzablony('u1')).toBe(true);
-    const miniatury = await baza.miniatury();
-    expect(miniatury.has('u1')).toBe(false);
-    expect(miniatury.has(kluczMiniaturySzablonu('u1', sz.id))).toBe(true);
+    expect((await baza.miniatury()).has('u1')).toBe(false);
+    // Szablon przodu i tył są w „Moich szablonach”, biblioteka zasobów bez zmian.
+    expect((await baza.szablonyBiblioteki('awers')).map((w) => w.nazwa)).toContain(sz.nazwa);
+    expect((await baza.szablonyBiblioteki('rewers')).map((w) => w.nazwa)).toEqual(['Mój rewers']);
+    expect((await baza.wpisyBiblioteki()).map((w) => w.id).sort()).toEqual(bibliotekaPrzed);
 
-    // Edycja szablonu (zapis bez kart) nie przywraca projektu na listę…
-    await baza.zapisz({ ...poUsunieciu, nazwa: 'Po edycji szablonu' });
-    expect(await baza.lista()).toEqual([]);
-    // …a projekt z kartami – wraca do Moich projektów.
+    // Ponowne dodanie i usunięcie tego samego projektu nie dubluje szablonów.
     await baza.zapisz(p, zasoby);
-    expect((await baza.lista()).map((x) => x.id)).toEqual(['u1']);
-    expect(await baza.czyTylkoSzablony('u1')).toBe(false);
+    await baza.usunProjekt('u1');
+    expect(await baza.szablonyBiblioteki('rewers')).toHaveLength(1);
   });
 
-  it('projekt bez szablonów do zachowania jest usuwany w całości; pusty schowek też', async () => {
+  it('projekt gry (Mausritter) jest usuwany bez dopisywania do Moich szablonów', async () => {
     baza = new BazaProjektow('n1-usun-calosc');
     await baza.zapisz({ ...structuredClone(bazowy), id: 'm1', pakiet: 'mausritter' }, zasoby);
     await baza.usunProjekt('m1');
     expect(await baza.istnieje('m1')).toBe(false);
-
-    await baza.zapisz(wlasny('s1', { rewersy: [rewers('r1', 'Ostatni')] }), zasoby);
-    await baza.usunProjekt('s1');
-    const { projekt } = await baza.wczytaj('s1');
-    // Usunięcie ostatniego szablonu i rewersu ze schowka usuwa wpis.
-    await baza.zapisz({
-      ...projekt,
-      rewersy: [],
-      szablony: projekt.szablony.map((s) => ({ ...s, korzen: { ...s.korzen, dzieci: [] } })),
-    });
-    await baza.usunPustySchowek('s1');
-    expect(await baza.istnieje('s1')).toBe(false);
+    expect(await baza.szablonyBiblioteki('awers')).toEqual([]);
   });
 });
 
