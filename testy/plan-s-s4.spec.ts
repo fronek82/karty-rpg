@@ -30,7 +30,7 @@ test.describe('Plan S (S4) – Edytor szablonu poza projektem (#/szablon/<id>)',
     const menu = page.getByTestId('menu-szablon');
     await expect(menu.getByRole('menuitem', { name: 'Duplikuj szablon' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Eksport do pliku' })).toBeVisible();
-    await expect(menu.getByRole('menuitem', { name: 'Importuj (zastąp)…' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Importuj jako nowy szablon…' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Układ ze zdjęcia (AI)…' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Zmień rozmiar karty…' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Usuń szablon' })).toBeVisible();

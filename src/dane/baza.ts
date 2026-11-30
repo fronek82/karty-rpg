@@ -1286,7 +1286,15 @@ export class BazaProjektow {
    */
   async importujSzablonDoBiblioteki(
     bajty: Uint8Array,
-    opcje: { jako?: RodzajSzablonu; bezLimituPikseli?: boolean } = {},
+    opcje: {
+      jako?: RodzajSzablonu;
+      bezLimituPikseli?: boolean;
+      /**
+       * Import z interfejsu: główny wpis (przód, a w pliku samego tyłu – tył) zawsze jako nowy,
+       * nawet przy identycznej treści. Tył dołączony do przodu dalej łączy się po skrócie.
+       */
+      bezDeduplikacji?: boolean;
+    } = {},
   ): Promise<{
     id: string;
     rodzaj: RodzajSzablonu;
@@ -1332,10 +1340,14 @@ export class BazaProjektow {
     const nowyRewers = przepisany.rewersy?.[0];
     let zapisanyRewers: { id: string; hash: string; nowy: boolean } | undefined;
     if (nowyRewers) {
-      zapisanyRewers = await this.dodajRewersDoBiblioteki(nowyRewers, przepisany.role);
+      zapisanyRewers = await this.dodajRewersDoBiblioteki(nowyRewers, przepisany.role, {
+        bezDeduplikacji: !!opcje.bezDeduplikacji && !nowySzablon,
+      });
     }
     if (nowySzablon) {
-      const wynik = await this.dodajSzablonDoBiblioteki(nowySzablon, przepisany.role);
+      const wynik = await this.dodajSzablonDoBiblioteki(nowySzablon, przepisany.role, {
+        bezDeduplikacji: !!opcje.bezDeduplikacji,
+      });
       return {
         ...wynik,
         rodzaj: 'awers',

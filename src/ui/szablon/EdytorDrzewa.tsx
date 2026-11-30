@@ -1150,7 +1150,7 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
                       }}
                     >
                       {u.trybBiblioteki
-                        ? t('edytor.menuSzablon.importZastap')
+                        ? t('edytor.menuSzablon.importNowy')
                         : t('edytor.menuSzablon.import')}
                     </button>
                     <button
