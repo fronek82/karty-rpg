@@ -4,8 +4,9 @@ import { eksportujSzablon } from '../src/dane/archiwum';
 import { WERSJA_SCHEMATU, type Projekt } from '../src/model/projekt';
 import type { Szablon } from '../src/model/szablon';
 import { szablonCzaru } from '../src/silnik/__testy__/przyklady';
-import { kliknijPobierzPdf, otworzDruk, slot, zapisano } from './pomoc';
+import { kliknijPobierzPdf, otworzDruk, zapisano } from './pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
+import { importujSzablon, kartaWKrokuKart, kartaWStarymEdytorze } from './szablonUI';
 
 /** Własne karty: import szablonu, karty w mm na kartce, papier, eksport i import szablonów. */
 
@@ -32,23 +33,15 @@ function plikSzablonu(s: Szablon) {
   };
 }
 
-test('import szablonu → kartka 63×88 (3×3), karta z menu, papier zdjęciowy, eksport', async ({
-  page,
-}) => {
-  await page.goto('./#/wlasne');
-  await page.getByTestId('plik-szablonu-start').setInputFiles(plikSzablonu(szablonCzaru));
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('.nazwa-projektu')).toHaveValue('Czar (test)');
-  // A4 pionowo, karta 63×88 – 3 × 3 sloty.
-  await expect(page.locator('.slot')).toHaveCount(9);
-
-  await slot(page, 1, 2, 1).click();
-  const pozycja = page.getByRole('menuitem', { name: /Czar \(test\)/ });
-  await expect(pozycja).toContainText('63×88 mm');
-  await pozycja.click();
-  const panel = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  await panel.getByLabel('Nazwa', { exact: true }).fill('Ognista kula');
-  await expect(page.locator('[data-karta]')).toHaveAttribute('aria-label', /^Ognista kula – /);
+test('import szablonu → karta 63×88 w kroku Karty, papier zdjęciowy, eksport', async ({ page }) => {
+  // Szablon z pliku w „Moich szablonach” (A2; dawna pusta kartka 3×3 z menu slotu – tylko stary
+  // Edytor kart, lista w docs/audyt-opus.md) → „Zrób karty…” → karta w kroku Karty.
+  await importujSzablon(page, plikSzablonu(szablonCzaru));
+  await expect(page.locator('#karta-szer')).toHaveValue('63');
+  await kartaWKrokuKart(page, 'Czar (test)', { Nazwa: 'Ognista kula' });
+  await expect(page.getByTestId('kafelek-karty').locator('.karty-ui2-kafelek-nazwa')).toHaveText(
+    'Ognista kula',
+  );
   await zapisano(page);
 
   // Papier zdjęciowy 10×15: strefa bezpieczeństwa 3 mm widoczna; karta 63×88 mieści się
@@ -66,19 +59,16 @@ test('import szablonu → kartka 63×88 (3×3), karta z menu, papier zdjęciowy,
   const [pdf] = await Promise.all([page.waitForEvent('download'), kliknijPobierzPdf(page)]);
   expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
 
-  // Karta została na kartce (poza strefą).
+  // Karta została w projekcie.
   await page.goBack();
-  await expect(page.locator('[data-karta]')).toHaveCount(1);
+  await expect(page.getByTestId('kafelek-karty')).toHaveCount(1);
 });
 
 test('własny papier: pola wymiarów, odrzucenie zbyt małego, Cofnij przywraca pole', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne');
-  await page.getByTestId('plik-szablonu-start').setInputFiles(plikSzablonu(szablonCzaru));
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-  await slot(page, 1, 1, 1).click();
-  await page.getByRole('menuitem', { name: /Czar \(test\)/ }).click();
+  await importujSzablon(page, plikSzablonu(szablonCzaru));
+  await kartaWKrokuKart(page, 'Czar (test)', {});
   const ust = await otworzDruk(page);
   await ust.locator('[data-papier="wlasny"]').click();
   const szer = ust.getByLabel('Szerokość w pionie (mm)');
@@ -118,11 +108,9 @@ test('pole tekstu zawija ciąg bez spacji i zachowuje szerokość panelu na kart
       ],
     },
   };
-  await page.goto('./#/wlasne');
-  await page.getByTestId('plik-szablonu-start').setInputFiles(plikSzablonu(s));
-  await slot(page, 1, 2, 1).click();
-  await page.getByRole('menuitem', { name: /Próba tekstu/ }).click();
-  const panel = page.getByRole('complementary', { name: 'Zaznaczone karty' });
+  // TYLKO STARY EDYTOR KART (A3): nagłówek panelu „Zaznaczone karty” i karta na kartce.
+  await importujSzablon(page, plikSzablonu(s));
+  const panel = await kartaWStarymEdytorze(page, 'Próba tekstu', {});
   const pole = panel.getByLabel('Tekst', { exact: true });
   const tekst = 'a'.repeat(46);
   await pole.fill(tekst);
@@ -144,7 +132,8 @@ test('pole tekstu zawija ciąg bez spacji i zachowuje szerokość panelu na kart
   const [pdf] = await Promise.all([page.waitForEvent('download'), kliknijPobierzPdf(page)]);
   const bajty = await readFile(await pdf.path());
   await przygotujStrone(page);
-  const wydruk = await porownaj(page, svgTekst, bajty, { x: 76, y: 12, szer: 55, wys: 40 });
+  // Karta w slocie kolumny 1 (dawniej kolumny 2 – obszar o 63 mm w lewo).
+  const wydruk = await porownaj(page, svgTekst, bajty, { x: 13, y: 12, szer: 55, wys: 40 });
   expect(wydruk.ciemneSvg).toBeGreaterThan(100);
   expect(wydruk.rozne / wydruk.wszystkie).toBeLessThan(0.001);
 });

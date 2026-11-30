@@ -455,6 +455,28 @@ Cztery etapy; po każdym przerwa na akceptację właściciela.
     „Nowy szablon” koloru nie ma, pomocnik `kreatorSzablonu` ustawia panele w panelu „Wygląd”;
   - format Bridge (57×89 mm) – w oknie tylko „Własny”; Mini Euro: okno 44×67 mm, dawny kreator
     44×68 mm (niespójność do decyzji).
+- kreator szablonu (kontrast, fokus, forced-colors, Enter zatwierdza, napisy EN) – testy idą teraz
+  przez kreator w projekcie `#/projekt/<id>/nowy-szablon` (pomocnik `doKreatoraWProjekcie`):
+  `kontrast-edytory.spec.ts` (3 testy), `ui-etap1.spec.ts` (mobile + Enter), `jezyk.spec.ts`. Okno
+  „Nowy szablon” nie ma Entera (brak `<form>`); przełączanie języka w trakcie kreatora z zachowaniem
+  wpisanych wartości zniknęło razem z ekranem `#/wlasne/nowy/awers` (kreator w projekcie nie ma menu
+  Ustawienia, okno jest modalne).
+- podkład (zdjęcie pod szablonem) zapisuje się tylko z projektem – w edytorze „Moich szablonów”
+  znika po przeładowaniu (`swobodny-mysz.spec.ts`, test przez kreator w projekcie);
+- pusta kartka ze slotami (siatka bez kart, menu pustego slotu z rozmiarem szablonu) – projekt
+  z „Zrób karty…” ma kartkę bez przodu; `wlasne.spec.ts` sprawdza papier w kroku Druk;
+- zmiana nazwy projektu – tylko w kroku Druk i w starym Edytorze kart (krok Karty nie ma pola).
+- **TYLKO STARY EKRAN – po przekierowaniu `#/wlasne…` na Start (PR testy 6) niedostępne, testy
+  z `test.skip` do decyzji właściciela (przenieść na Start albo usunąć w A3):**
+  - przykładowe szablony (6 kafelków tworzących projekt z kartą) i import szablonu wprost do
+    projektu – `ekran-wlasnych.spec.ts` (cały plik);
+  - galeria online szablonów i import z adresu URL – `galeria-online.spec.ts`, `odbior-m5.spec.ts`
+    (odbiór M5 zaczyna od galerii; M5-1 i M5-4 sprawdzają też `wklejanie-pdf` i
+    `pdf-warstwa-tekstowa`);
+  - kreator tyłu z „Rozmiar jak w szablonie” / „Odblokuj” i „projekt samego tyłu” –
+    `przod-tyl.spec.ts` (2 testy; krok Karty dalej obsługuje takie projekty z bazy);
+  - układ dawnych ekranów (menu „Własne karty”, wybór Przód/Tył, lewe menu kreatora) –
+    `ui-etap3.spec.ts` (1 test), `ui-etap1.spec.ts` (część testu kolorów, wydzielona).
 - Projekt z „Zrób karty…” trafia do bazy dopiero przy pierwszym zapisie (Ctrl+S albo zmiana);
   do tego czasu stan pokazuje „✓ zapisano”.
 - **Zastąpione elementy starego interfejsu** (sprawdzane teraz odpowiednikiem w kroku Karty):

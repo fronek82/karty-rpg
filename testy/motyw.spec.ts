@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { nowaPustaKartka, otworzDruk, otworzUstawieniaAplikacji } from './pomoc';
+import { nowySzablon } from './szablonUI';
 
 /** Motyw jasny/ciemny i rozwijane menu „Ustawienia” w pasku górnym. */
 
@@ -124,18 +125,14 @@ test('pasek górny w edytorze kartki i szablonu; motyw trzyma się między ekran
     .first()
     .evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(papier).toBe('rgb(255, 255, 255)');
-  await page.goto('./#/wlasne/nowy/awers');
+  // Inny ekran z paskiem aplikacji (dawniej kreator `#/wlasne/nowy/awers`): Start.
+  await page.goto('./');
   expect(await motyw(page)).toBe('dark');
   await pasek(page);
 });
 
 test('pasek w edytorze szablonu', async ({ page }) => {
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByLabel('Nazwa szablonu').fill('Karta');
-  await page.getByText('Mini Euro').click();
-  await page.getByText('Tytuł i opis').click();
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible({ timeout: 15000 });
+  await nowySzablon(page, { nazwa: 'Karta', format: 'Mini Euro', uklad: 'Tytuł i opis' });
   const panel = await otworzUstawieniaAplikacji(page);
   await expect(panel.getByRole('link', { name: /Instrukcja/ })).toBeVisible();
   await expect(panel.getByRole('group', { name: 'Język' })).toBeVisible();

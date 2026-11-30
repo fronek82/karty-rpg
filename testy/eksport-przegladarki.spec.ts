@@ -4,6 +4,7 @@ import { strToU8, unzipSync, zipSync } from 'fflate';
 import { WERSJA_SCHEMATU } from '../src/model/projekt';
 import type { Szablon } from '../src/model/szablon';
 import { dodajKarte, otworzDruk, zapisano } from './pomoc';
+import { doStaregoEdytoraKart, importujSzablon, kartaNaPierwszejStronie } from './szablonUI';
 
 const NAZWA = 'Karta geometryczna';
 const NAZWA_PLIKU = 'karta-geometryczna';
@@ -83,14 +84,14 @@ for (const format of ['png', 'jpg'] as const) {
     page,
   }) => {
     test.setTimeout(60_000);
-    await page.goto('./#/wlasne');
     const json = { wersja: WERSJA_SCHEMATU, szablon: SZABLON, role: {}, zasoby: [] };
-    await page.getByTestId('plik-szablonu-start').setInputFiles({
+    await importujSzablon(page, {
       name: 'geometria.kartyrpg-szablon',
       mimeType: 'application/zip',
       buffer: Buffer.from(zipSync({ 'szablon.json': strToU8(JSON.stringify(json)) })),
     });
-    await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15_000 });
+    // TYLKO STARY EDYTOR KART (A3): obraz w polu karty i karty na kartce.
+    await doStaregoEdytoraKart(page);
     await otworzDruk(page);
     await page.getByRole('button', { name: 'pionowo', exact: true }).click();
     await page.goBack();
@@ -104,7 +105,8 @@ for (const format of ['png', 'jpg'] as const) {
       return canvas.toDataURL().split(',')[1]!;
     });
     const dodajZObrazem = async (strona: number) => {
-      await dodajKarte(page, strona, 1, 1, NAZWA);
+      if (strona === 1) await kartaNaPierwszejStronie(page, NAZWA);
+      else await dodajKarte(page, strona, 1, 1, NAZWA);
       await page.getByTestId('plik-obrazu').setInputFiles({
         name: 'czerwony-kwadrat.png',
         mimeType: 'image/png',
