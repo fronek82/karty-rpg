@@ -1635,7 +1635,7 @@ export const en: Slownik = {
   'galeria.tylkoZRewersem': 'With card back only',
   'galeria.maRewers': 'with back',
   'galeria.licencja': 'Author: {autor} · License: {licencja}',
-  'galeria.uzyj': 'Add to “My templates”',
+  'galeria.uzyj': 'Add to my templates',
   'galeria.podglad': 'Preview',
   'galeria.ukryjPodglad': 'Hide preview',
   'galeria.podgladAwers': 'Front',

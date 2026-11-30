@@ -1637,7 +1637,7 @@ export const pl = {
   'galeria.tylkoZRewersem': 'Tylko z tyłem',
   'galeria.maRewers': 'z tyłem',
   'galeria.licencja': 'Autor: {autor} · Licencja: {licencja}',
-  'galeria.uzyj': 'Dodaj do „Moich szablonów”',
+  'galeria.uzyj': 'Dodaj do moich szablonów',
   'galeria.podglad': 'Podgląd',
   'galeria.ukryjPodglad': 'Ukryj podgląd',
   'galeria.podgladAwers': 'Przód',

@@ -56,7 +56,7 @@ test('galeria online: filtry, podgląd awers+rewers, dodanie do „Moich szablon
   await sekcja.getByLabel('Tylko z tyłem').uncheck();
 
   // Pobranie i dodanie do „Moich szablonów” jednym kliknięciem – otwiera edytor szablonu.
-  await przedmiot.getByRole('button', { name: 'Dodaj do „Moich szablonów”' }).click();
+  await przedmiot.getByRole('button', { name: 'Dodaj do moich szablonów' }).click();
   await expect(page).toHaveURL(/#\/szablon\//, { timeout: 15000 });
   await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible({
     timeout: 15000,
