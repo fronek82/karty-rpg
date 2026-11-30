@@ -187,8 +187,6 @@ export async function usunZCofaniem(cele: readonly CelUsuniecia[]): Promise<{
   return { przywroc, usuniete, pominiete };
 }
 
-
-
 /** Brakujące miniatury kart do dorysowania (awers lub rewers konkretnego projektu). */
 export type BrakujacaMiniatura =
   | { rodzaj: 'rewers'; klucz: string; projektId: string; rewersId: string }
