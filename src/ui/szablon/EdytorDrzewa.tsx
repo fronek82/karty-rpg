@@ -495,6 +495,15 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
   const menuStrukturaRef = useRef<HTMLDivElement>(null);
   const pasekStanuRef = useRef<HTMLDivElement>(null);
   const gestGranicy = useRef<{ startY: number; startH: number } | undefined>(undefined);
+  const zakonczGestGranicy = () => {
+    if (!gestGranicy.current) return;
+    gestGranicy.current = undefined;
+    try {
+      window.localStorage.setItem(KLUCZ_WYSOKOSCI_STRUKTURY, String(wysokoscStruktury));
+    } catch {
+      // Best-effort.
+    }
+  };
 
   // Zamykanie otwartych menu i dymków stanu kliknięciem obok (Esc obsługiwany w useKlawiszeEdytora).
   useEffect(() => {
@@ -1826,18 +1835,10 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
                     );
                     ustawWysokoscStruktury(nowa);
                   }}
-                  onPointerUp={() => {
-                    if (!gestGranicy.current) return;
-                    gestGranicy.current = undefined;
-                    try {
-                      window.localStorage.setItem(
-                        KLUCZ_WYSOKOSCI_STRUKTURY,
-                        String(wysokoscStruktury),
-                      );
-                    } catch {
-                      // Best-effort.
-                    }
-                  }}
+                  onPointerUp={zakonczGestGranicy}
+                  // Przerwany gest (np. alert, utrata przechwycenia) też go kończy (audyt W16).
+                  onPointerCancel={zakonczGestGranicy}
+                  onLostPointerCapture={zakonczGestGranicy}
                 >
                   <span className="edytor-ui2-granica-uchwyt" aria-hidden="true" />
                 </div>

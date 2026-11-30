@@ -84,3 +84,25 @@ test('R4 / Plan S: pasek nad kartą bez zakładek wielu szablonów, z menu Szabl
   await expect(pasekZakladek.locator('.edytor-ui2-zakladka')).toHaveCount(0);
   await expect(pasekZakladek.getByTestId('menu-szablon-przycisk')).toBeVisible();
 });
+
+test('Audyt W16: przerwany gest separatora Struktury nie zmienia już jej wysokości', async ({
+  page,
+}) => {
+  await otworzNowyEdytor(page);
+  const granica = page.getByTestId('granica-struktury');
+  const struktura = page.locator('.edytor-ui2-struktura');
+  await expect(granica).toBeVisible();
+  const box = (await granica.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 30);
+  const poGescie = (await struktura.boundingBox())!.height;
+  // Gest przerwany przez przeglądarkę (np. okno systemowe) – kolejne ruchy już nic nie zmieniają.
+  await granica.dispatchEvent('pointercancel');
+  await page.mouse.move(x, y - 90);
+  await expect.poll(async () => (await struktura.boundingBox())!.height).toBe(poGescie);
+  await page.mouse.up();
+});

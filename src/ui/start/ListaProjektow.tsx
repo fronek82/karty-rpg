@@ -217,8 +217,9 @@ export function ListaProjektow({
       () => aktywny,
       (k) => wyrenderowaneKarty.current.add(k),
     ).then((nowe) => {
-      if (!aktywny || nowe.size === 0) return;
-      ustawMiniatury((pop) => new Map([...pop, ...nowe]));
+      // Gotowe miniatury trafiają na kafelki także po przerwaniu (zmiana filtra): ich klucze są już
+      // oznaczone jako narysowane, więc odrzucony wynik zostawiłby kafelek pusty na stałe (audyt W14).
+      if (nowe.size > 0) ustawMiniatury((pop) => new Map([...pop, ...nowe]));
     });
     return () => {
       aktywny = false;
@@ -251,9 +252,8 @@ export function ListaProjektow({
           // Zostaje placeholder na kafelku.
         }
       }
-      if (aktywny && nowe.size > 0) {
-        ustawMiniatury((pop) => new Map([...pop, ...nowe]));
-      }
+      // Jak wyżej: gotowe miniatury także po przerwaniu (audyt W14).
+      if (nowe.size > 0) ustawMiniatury((pop) => new Map([...pop, ...nowe]));
     })();
     return () => {
       aktywny = false;

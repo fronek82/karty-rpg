@@ -43,12 +43,17 @@ function useBajtyWpisu(id: string): Uint8Array | null | undefined {
 
 /** Adres `blob:` z bajtów; zwalniany przy zmianie i odmontowaniu. */
 function useAdresBlob(bajty: Uint8Array | null | undefined): string | undefined {
-  const adres = useMemo(
-    () => (bajty ? URL.createObjectURL(new Blob([bajty as Uint8Array<ArrayBuffer>])) : undefined),
-    [bajty],
-  );
-  useEffect(() => () => void (adres && URL.revokeObjectURL(adres)), [adres]);
-  return adres;
+  // Adres powstaje i jest zwalniany w tym samym efekcie (audyt C30): przy podwójnym uruchomieniu
+  // efektów (StrictMode) adres z `useMemo` zostałby zwolniony, a obraz dalej by go używał.
+  const [stan, ustawStan] = useState<{ bajty: Uint8Array; adres: string }>();
+  useEffect(() => {
+    if (!bajty) return;
+    const adres = URL.createObjectURL(new Blob([bajty as Uint8Array<ArrayBuffer>]));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- adres blob: to zasób zewnętrzny
+    ustawStan({ bajty, adres });
+    return () => URL.revokeObjectURL(adres);
+  }, [bajty]);
+  return stan && stan.bajty === bajty ? stan.adres : undefined;
 }
 
 const Blad = () => (
