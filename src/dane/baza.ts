@@ -1302,7 +1302,7 @@ export class BazaProjektow {
    */
   async importujSzablonDoBiblioteki(
     bajty: Uint8Array,
-    opcje: { jako?: RodzajSzablonu } = {},
+    opcje: { jako?: RodzajSzablonu; bezLimituPikseli?: boolean } = {},
   ): Promise<{
     id: string;
     rodzaj: RodzajSzablonu;
@@ -1311,7 +1311,7 @@ export class BazaProjektow {
     rewersId?: string;
   }> {
     const { odczytajPlikSzablonu, rewersZSzablonu, szablonZRewersu } = await import('./archiwum');
-    const paczka = odczytajPlikSzablonu(bajty);
+    const paczka = odczytajPlikSzablonu(bajty, { bezLimituPikseli: opcje.bezLimituPikseli });
     const teraz = new Date().toISOString();
     let szablon = paczka.szablon;
     let rewers = paczka.rewers;

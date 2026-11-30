@@ -68,6 +68,7 @@ export async function wczytajPaczkeAwersuBezRewersu(
   };
   const paczka = importujSzablon(
     eksportujSzablon(zrodloBezRewersu, zrodloZasoby, wpis.szablonId).bajty,
+    { bezLimituPikseli: true },
   );
   const wynik = { ...paczka, szablon: { ...paczka.szablon } };
   delete wynik.rewers;

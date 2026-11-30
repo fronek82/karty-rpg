@@ -45,6 +45,8 @@ export async function migrujSzablonyDoBiblioteki(
       const bajty = await migrujBajtyBazy(paczka.dane);
       await baza.importujSzablonDoBiblioteki(bajty, {
         jako: w.rodzaj === 'rewers' ? 'rewers' : 'awers',
+        // Dane już są w przeglądarce – migracja nie odrzuca obrazów nowym limitem wymiarów.
+        bezLimituPikseli: true,
       });
       przeniesioneGlobalne.push(w.id);
     } catch (e) {
