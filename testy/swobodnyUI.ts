@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { Szablon } from '../src/model/szablon';
 import { przeciagnij, srodek } from './pomoc';
-import { kreator, sekcja } from './szablonUI';
+import { kreatorSzablonu, sekcja } from './szablonUI';
 
 /** Wspólne kroki trybu swobodnego (M2b-9): testy myszą i przykład F. */
 
@@ -52,7 +52,7 @@ export const cofnij = (page: Page) =>
   page.getByRole('button', { name: 'Cofnij', exact: true }).click();
 
 export async function swobodny(page: Page, nazwa: string) {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa,
     format: 'Standard / Poker',
     rogi: 3,

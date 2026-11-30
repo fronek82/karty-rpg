@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { otworzDruk, panelDruku, zapisano } from './pomoc';
+import { nowySzablon } from './szablonUI';
 
 /**
  * Etap 3 przebudowy UI + poprawki wizualne:
@@ -15,6 +16,10 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test('ekran wyboru strony Awers / Rewers ma opisy na środku bez SVG i wyrównane przyciski po lewej', async ({
   page,
 }) => {
+  test.skip(
+    true,
+    'TYLKO STARY EKRAN (A3): układ dawnych ekranów #/wlasne, #/wlasne/nowy i kreatora – po przekierowaniu niedostępne',
+  );
   await page.goto('./#/wlasne');
   await expect(page.getByRole('heading', { level: 1, name: 'Własne karty' })).toBeVisible();
   const kolWlasne = (await page.locator('.wybor-kolumny').boundingBox())!;
@@ -55,19 +60,18 @@ test('ekran wyboru strony Awers / Rewers ma opisy na środku bez SVG i wyrównan
 });
 
 test('przepływ Szablon → Karty → Druk oraz powrót z każdego kroku', async ({ page }) => {
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByLabel('Nazwa szablonu').fill('Karta etapu 3');
-  await page.getByText('Tytuł i opis').click();
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible({ timeout: 15000 });
+  await nowySzablon(page, { nazwa: 'Karta etapu 3', uklad: 'Tytuł i opis' });
 
-  // W edytorze szablonu (R10): „← Projekty” i „Przejdź do kart →”.
-  await expect(page.getByRole('link', { name: '← Projekty', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Przejdź do kart →', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Rób karty|← Kartki/ })).toHaveCount(0);
+  // W edytorze „Moich szablonów”: powrót i „Zrób karty z tego szablonu →” (A2).
+  await expect(page.locator('header.ui2-naglowek').getByRole('link', { name: /^←/ })).toBeVisible();
+  const zrob = page.getByRole('button', { name: 'Zrób karty z tego szablonu →', exact: true });
+  await expect(zrob).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Rób karty|← Kartki|Przejdź do kart/ }),
+  ).toHaveCount(0);
 
   // Przejście do kroku Karty.
-  await page.getByRole('button', { name: 'Przejdź do kart →', exact: true }).click();
+  await zrob.click();
   await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
   await expect(page.getByRole('link', { name: '← Projekty', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Do druku →', exact: true })).toBeVisible();

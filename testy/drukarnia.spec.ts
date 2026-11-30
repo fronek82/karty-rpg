@@ -18,7 +18,7 @@ import {
   rozwinSekcje,
   zapisano,
 } from './pomoc';
-import { dodaj, kartaWStarymEdytorze, kreator } from './szablonUI';
+import { dodaj, kartaWStarymEdytorze, kreatorSzablonu } from './szablonUI';
 
 /**
  * M4-5: Tryb drukarni (spad, znaczniki cięcia, układ siatki i pojedynczej karty,
@@ -128,7 +128,7 @@ test('tryb drukarni E2E: spad, znaczniki, ostrzeżenie DPI, układ pojedynczej k
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta drukarska',
     format: 'Poker',
     uklad: 'Swobodny',

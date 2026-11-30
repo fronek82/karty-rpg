@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { kartaWKrokuKart } from './szablonUI';
+import { kartaWKrokuKart, nowySzablon as nowySzablonUI } from './szablonUI';
 
 /** Panel właściwości edytora szablonu: wszystkie ustawienia z ogólnych klocków. */
 
@@ -25,10 +25,7 @@ async function dodaj(page: Page, rodzaj: string) {
     .click();
 }
 async function nowySzablon(page: Page) {
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByText('Pusta karta').click();
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
+  await nowySzablonUI(page, { nazwa: 'Moja karta', uklad: 'Pusta karta' });
 }
 
 test('tabela: kolumny, wiersze, nagłówki, linie; komórki to pola karty', async ({ page }) => {

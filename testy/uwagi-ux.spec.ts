@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dodaj, kartaWKrokuKart, kreator, panel, sekcja, zaznacz } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreatorSzablonu, panel, sekcja, zaznacz } from './szablonUI';
 import { otworzUstawieniaAplikacji, zapisano } from './pomoc';
 
 /**
@@ -18,7 +18,7 @@ test('nazwa karty nie pokazuje opisu, wysokość textarea zostaje między kartam
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
     route.fulfill({ status: 200, contentType: 'text/css; charset=utf-8', body: '' }),
   );
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta zaklęcia',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
@@ -118,7 +118,7 @@ test('nazwa karty nie pokazuje opisu, wysokość textarea zostaje między kartam
 test('panel właściwości pola: Położenie i rozmiar (#1), Wygląd (#2), Styl tekstu (#3), Odstępy (#4) i pola wyboru na dole w PL i EN', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Kolejność sekcji',
     format: 'Standard / Poker',
     uklad: 'Swobodny: pola w dowolnych miejscach',

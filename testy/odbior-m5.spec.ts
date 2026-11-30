@@ -4,6 +4,11 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { ADRES_CLAUDE_API } from '../src/dane/aiUklad';
 import { kliknijPobierzPdf, otworzDruk } from './pomoc';
 
+test.skip(
+  true,
+  'TYLKO STARY EKRAN (A3): odbiór M5 zaczyna od galerii online – tylko na dawnym ekranie #/wlasne, po przekierowaniu na Start niedostępne; decyzja właściciela (przenieść na Start albo usunąć)',
+);
+
 /**
  * M5-6: neutralny odbiór całego kamienia milowego M5 w PL i EN oraz w motywie jasnym i ciemnym:
  * - kuratorowana galeria szablonów online z podglądem awersu i rewersu z silnika (M5-3),

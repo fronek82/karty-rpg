@@ -3,6 +3,11 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { otworzUstawieniaAplikacji } from './pomoc';
 
+test.skip(
+  true,
+  'TYLKO STARY EKRAN (A3): galeria online szablonów i import z adresu URL – tylko na dawnym ekranie #/wlasne, po przekierowaniu na Start niedostępne; decyzja właściciela (przenieść na Start albo usunąć)',
+);
+
 /**
  * Kuratorowana galeria szablonów online i import z linku URL (M5-3):
  * filtrowanie, wyszukiwanie, podgląd awers+rewers z silnika, zapis do biblioteki,

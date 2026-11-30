@@ -1,13 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { dodaj, kartaWKrokuKart, kreator, panel, karta, sekcja, zaznacz } from './szablonUI';
+import {
+  dodaj,
+  kartaWKrokuKart,
+  kreatorSzablonu,
+  panel,
+  karta,
+  sekcja,
+  zaznacz,
+} from './szablonUI';
 import { otworzDruk, zapisano } from './pomoc';
 
 test('wgrany stały obraz jest wybrany w polu, widoczny w PNG i cofany w jednym kroku', async ({
   page,
 }) => {
   test.setTimeout(60_000);
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Stała ilustracja',
     format: 'Standard / Poker',
     uklad: 'Pusta karta',
@@ -83,7 +91,7 @@ test('wgrany stały obraz jest wybrany w polu, widoczny w PNG i cofany w jednym 
 test('zakończenie odczytu po opuszczeniu pola nie dodaje obrazu do biblioteki', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Próba anulowania',
     format: 'Standard / Poker',
     uklad: 'Pusta karta',

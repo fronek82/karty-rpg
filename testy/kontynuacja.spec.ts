@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
 import { expect, test } from '@playwright/test';
-import { kreator, panel, rozmiar, zaznacz, kartaWKrokuKart } from './szablonUI';
+import { kreatorSzablonu, panel, rozmiar, zaznacz, kartaWKrokuKart } from './szablonUI';
 import { kliknijPobierzPdf, otworzDruk, zapisano } from './pomoc';
 
 test('dalsze części opisu pojawiają się na arkuszu i w pobraniu kart', async ({ page }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta wyprawy',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',

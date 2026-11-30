@@ -1,41 +1,33 @@
 import { expect, test, type Page } from '@playwright/test';
+import { zapisano } from './pomoc';
+import { kartaWKrokuKart, nowySzablon } from './szablonUI';
 
 /**
- * Etap N6: „Moje szablony” na ekranie „Stwórz własne karty” (przed przykładami i galerią),
- * wyszukiwarka i sortowanie list, „Duplikuj”, usuwanie bez pytania z paskiem „Cofnij”
- * (pojedynczo i zbiorczo).
+ * Etap N6: „Moje szablony” (od A2 tylko zakładka Startu – dawny ekran „Stwórz własne karty”
+ * przekierowuje na nią), wyszukiwarka i sortowanie list, „Duplikuj”, usuwanie bez pytania
+ * z paskiem „Cofnij” (pojedynczo i zbiorczo).
  */
 
-async function zPrzykladu(page: Page, nazwa: string) {
-  await page.goto('./#/wlasne');
-  await page.getByRole('button', { name: nazwa, exact: true }).click();
-  await expect(page).toHaveURL(/#\/projekt\//, { timeout: 15000 });
+/** Szablon w „Moich szablonach” i projekt z jedną kartą („Zrób karty…”). */
+async function projektZSzablonu(page: Page, nazwa: string) {
+  await nowySzablon(page, { nazwa, uklad: 'Tytuł i opis' });
+  await kartaWKrokuKart(page, nazwa, {});
+  await zapisano(page);
 }
 
 const nazwyKafelkow = (page: Page) =>
   page.locator('.kafelek-projektu .naglowek-kafelka-projektu .nazwa').allTextContents();
 
-test('Moje szablony: sekcja na ekranie własnych kart, szukanie, sortowanie, duplikat, usuwanie zbiorcze z Cofnij', async ({
+test('Moje szablony: dawny ekran własnych kart prowadzi do zakładki, szukanie, sortowanie, duplikat, usuwanie zbiorcze z Cofnij', async ({
   page,
 }) => {
-  await zPrzykladu(page, 'Karta z opisem');
-  await zPrzykladu(page, 'Blok statystyk');
+  await projektZSzablonu(page, 'Karta z opisem');
+  await projektZSzablonu(page, 'Blok statystyk');
 
-  // Ekran „Stwórz własne karty”: Moje szablony → Przykładowe szablony → Galeria online.
+  // A2: dawny ekran „Stwórz własne karty” (`#/wlasne`) – Start z zakładką „Moje szablony”.
+  await page.goto('./');
+  await page.getByRole('tab', { name: 'Moje projekty' }).click();
   await page.goto('./#/wlasne');
-  const moje = page.getByRole('region', { name: /Moje szablony/ });
-  await expect(moje.locator('[data-moj-szablon]')).toHaveCount(2);
-  await expect(moje.locator('img.miniatura-wlasna')).toHaveCount(2, { timeout: 15000 });
-  const sekcje = await page
-    .locator('.grupy-podgladow > section h2')
-    .evaluateAll((h) => h.map((x) => x.id));
-  expect(sekcje).toEqual(['wlasne-moje', 'wlasne-przyklady', 'galeria-online-tytul']);
-  await expect(page.getByText('Globalna biblioteka szablonów')).toHaveCount(0);
-  if (process.env.ZRZUTY) {
-    await expect(page.locator('.szkielet')).toHaveCount(0, { timeout: 15000 });
-    await page.screenshot({ path: 'docs/obrazy/n6-wlasne-karty.png' });
-  }
-  await moje.getByRole('button', { name: 'Pokaż wszystkie' }).click();
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByRole('tab', { name: /^Szablony/ })).toHaveAttribute(
     'aria-selected',
@@ -45,6 +37,9 @@ test('Moje szablony: sekcja na ekranie własnych kart, szukanie, sortowanie, dup
   // Szukanie i sortowanie.
   const kafelki = page.locator('.kafelek-projektu');
   await expect(kafelki).toHaveCount(2);
+  await expect(page.locator('.kafelek-projektu .miniatura img')).toHaveCount(2, {
+    timeout: 15000,
+  });
   const szukaj = page.getByRole('searchbox', { name: 'Szukaj szablonów po nazwie' });
   const [pierwsza] = await nazwyKafelkow(page);
   await szukaj.fill(pierwsza!.slice(0, 4).toUpperCase());

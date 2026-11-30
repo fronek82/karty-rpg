@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { gotowyUklad, karta, srodek } from './pomoc';
 import { PODKLAD, obszar, polozenie, przesun, pxNaMm, swobodny, uchwyt } from './swobodnyUI';
-import { doBibliotekiOzdobnikow, dodaj, kreator, panel, sekcja, zaznacz } from './szablonUI';
+import {
+  doBibliotekiOzdobnikow,
+  dodaj,
+  kreatorSzablonu,
+  panel,
+  sekcja,
+  zaznacz,
+} from './szablonUI';
 
 /**
  * UI-7: zrzuty edytorów w nowej palecie do docs/obrazy (tylko przy ZRZUTY=1). Edytory są
@@ -24,7 +31,7 @@ for (const [nazwa, schemat] of Object.entries(MOTYWY)) {
 
   test(`edytor szablonu, ${nazwa}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: schemat });
-    await kreator(page, {
+    await kreatorSzablonu(page, {
       nazwa: 'Zrzut',
       format: 'Standard / Poker',
       rogi: 3,
@@ -66,7 +73,7 @@ test('tryb swobodny z prowadnicami, ciemny', async ({ page }) => {
 
 test('biblioteka ozdobników, ciemny', async ({ page }: { page: Page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Zrzut',
     format: 'Standard / Poker',
     rogi: 3,

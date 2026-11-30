@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { zapisano } from './pomoc';
-import { drzewo, sekcja } from './szablonUI';
+import { drzewo, nowySzablon, sekcja, zrobKarty } from './szablonUI';
 
 /*
  * N11: kolory projektu przy polach koloru – kolor tyłu wybrany na przodzie jednym kliknięciem,
@@ -13,18 +13,17 @@ const poleTla = (page: Page) =>
 test('kolor tła tyłu wybrany na przodzie z „Kolorów projektu”, zapis i usunięcie koloru', async ({
   page,
 }) => {
-  // Tył z ciemnym tłem.
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByLabel('Nazwa tyłu').fill('Tył kolorowy');
-  await page.locator('label.format', { hasText: 'Standard / Poker' }).click();
-  await page.locator('label.uklad', { hasText: 'Pusta karta' }).click();
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-  const id = /#\/projekt\/([^/]+)\//.exec(page.url())![1]!;
+  // Tył z ciemnym tłem w „Moich szablonach”, z niego projekt („Zrób karty z tym tyłem →”).
+  await nowySzablon(page, { nazwa: 'Tył kolorowy', tyl: true, format: 'Standard / Poker' });
   await sekcja(page, 'Tło karty');
   await page.locator('#karta-tlo-kolor').fill('#112233');
   await zapisano(page);
+  await zrobKarty(page);
+  await zapisano(page);
+  const id = /#\/projekt\/([^/]+)\//.exec(page.url())![1]!;
 
+  // TYLKO STARY EDYTOR (A3): „Kolory projektu” są tylko w edytorze szablonu w projekcie
+  // (kreator `#/projekt/<id>/nowy-szablon`); edytor „Moich szablonów” nie ma projektu.
   // Przód w tym samym projekcie.
   await page.goto(`./#/projekt/${id}/nowy-szablon`);
   await page.getByLabel('Nazwa szablonu').fill('Przód kolorowy');

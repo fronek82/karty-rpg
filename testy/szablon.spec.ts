@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { zapisano } from './pomoc';
-import { kartaWKrokuKart } from './szablonUI';
+import { otworzDruk, rozwinSekcje, zapisano } from './pomoc';
+import { doKreatoraWProjekcie, kartaWKrokuKart, nowySzablon } from './szablonUI';
 
 /** Edytor szablonu od zera: kreator, drzewo, podgląd z zaznaczaniem, „Edytor kart”, powrót. */
 
@@ -19,7 +19,8 @@ async function dodaj(page: Page, rodzaj: string) {
 }
 
 test('kreator domyślnie tworzy kartę swobodną, a pusty układ jest ostatni', async ({ page }) => {
-  await page.goto('./#/wlasne/nowy/awers');
+  // TYLKO STARY EDYTOR (A3): kreator w projekcie; okno „Nowy szablon” – nowy-szablon-uklad.spec.ts.
+  await doKreatoraWProjekcie(page);
   await page.getByLabel('Nazwa szablonu').fill('Karta w układzie swobodnym');
   const opcje = page.locator('input[name="uklad"]');
   expect(await opcje.evaluateAll((pola: HTMLInputElement[]) => pola.map((p) => p.value))).toEqual([
@@ -36,14 +37,23 @@ test('kreator domyślnie tworzy kartę swobodną, a pusty układ jest ostatni', 
 test('kreator → edytor: drzewo, dodawanie, przesuwanie, podgląd; Rób karty i powrót', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne/nowy');
-  await page.getByRole('link', { name: /^Przód/ }).click();
-  await page.getByLabel('Nazwa szablonu').fill('Karta testowa');
-  await page.getByText('Mini Euro').click();
-  await page.getByRole('button', { name: 'poziomo' }).click();
-  await expect(page.getByLabel('Podgląd rozmiaru')).toContainText('68×44 mm');
-  await page.getByText('Tytuł i opis').click();
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
+  // Okno „Nowy szablon” (A2): Przód, Mini Euro poziomo, „Tytuł i opis”.
+  await page.goto('./');
+  await page.getByTestId('start-nowy-szablon').click();
+  const okno = page.getByTestId('okno-nowy-szablon');
+  await expect(okno.getByRole('button', { name: /^Przód/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await okno.getByLabel('Nazwa szablonu').fill('Karta testowa');
+  await okno.locator('.np-format-btn', { hasText: 'Mini Euro' }).click();
+  await okno.getByRole('button', { name: 'Poziomo', exact: true }).click();
+  await expect(okno.locator('.np-format-btn[aria-pressed="true"]')).toContainText(/\d+×44 mm/);
+  await okno
+    .getByRole('group', { name: 'Układ startowy' })
+    .getByRole('button', { name: 'Tytuł i opis', exact: true })
+    .click();
+  await okno.getByRole('button', { name: 'Utwórz szablon' }).click();
 
   // Edytor: drzewo z układem startowym.
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
@@ -116,10 +126,11 @@ test('kreator → edytor: drzewo, dodawanie, przesuwanie, podgląd; Rób karty i
   const kafelek = page.getByTestId('kafelek-karty');
   await expect(kafelek.locator('.karty-ui2-kafelek-nazwa')).toHaveText('Gryf');
 
-  // Powrót do szablonu (Wstecz przeglądarki – krok Karty nie ma linku do kopii szablonu
-  // w projekcie); usunięcie pola nie kasuje danych karty.
-  await page.goBack();
-  await expect(drzewo(page)).toBeVisible();
+  // Z panelu karty do szablonu w „Moich szablonach”; usunięcie pola i Cofnij nie kasują danych
+  // karty, „← Wróć do projektu …” wraca do kroku Karty.
+  await zapisano(page);
+  await panel.getByRole('link', { name: 'Edytuj w Moich szablonach ↗' }).click();
+  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
   await element(page, /^Siła – /)
     .locator('.wezel-etykieta')
     .click();
@@ -127,18 +138,16 @@ test('kreator → edytor: drzewo, dodawanie, przesuwanie, podgląd; Rób karty i
   await expect(element(page, /^Siła – /)).toHaveCount(0);
   await page.keyboard.press('Control+z');
   await expect(element(page, /^Siła – /)).toBeVisible();
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
+  await zapisano(page);
+  await page.getByRole('link', { name: /^← Wróć do projektu/ }).click();
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
   await kafelek.click();
   await expect(panel.getByRole('textbox', { name: 'Siła', exact: true })).toHaveValue('7');
 });
 
 test('nowy szablon w istniejącym projekcie: kreator z kartki, siatka 2×2', async ({ page }) => {
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
-  const idProjektu = /#\/projekt\/([^/]+)/.exec(page.url())![1]!;
-  await page.goto(`./#/projekt/${idProjektu}/nowy-szablon`);
+  // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie.
+  await doKreatoraWProjekcie(page);
   await page.getByLabel('Nazwa szablonu').fill('Druga');
   await page.getByText('Tytuł, siatka 2×2, opis i stopka').click();
   await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
@@ -159,11 +168,9 @@ test('edytor szablonu nie otwiera się dla projektu gry ani nieznanego szablonu'
   const id = page.url().split('/projekt/')[1]!.split('/')[0]!;
   await page.goto(`${adres}#/projekt/${id}/szablon/mausritter-bron`);
   await expect(page.getByRole('alert')).toContainText('Szablony z pakietu gry');
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-  const wlasny = page.url().split('/szablon/')[0]!;
-  await page.goto(`${wlasny}/szablon/nie-ma-takiego`);
+  // TYLKO STARY EDYTOR (A3): edytor szablonu w projekcie własnym.
+  const idWlasny = await doKreatoraWProjekcie(page);
+  await page.goto(`./#/projekt/${idWlasny}/szablon/nie-ma-takiego`);
   await expect(
     page.getByRole('heading', { name: 'Nie ma takiego szablonu w projekcie' }),
   ).toBeVisible();
@@ -172,7 +179,8 @@ test('edytor szablonu nie otwiera się dla projektu gry ani nieznanego szablonu'
 test('duplikuje szablon z paska edytora, a Cofnij pozostawia oryginał w edytorze', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne/nowy/awers');
+  // TYLKO STARY EDYTOR (A3): „Duplikuj szablon” z Cofnij w edytorze szablonu w projekcie.
+  await doKreatoraWProjekcie(page);
   await page.getByLabel('Nazwa szablonu').fill('Oryginał');
   await page.getByText('Tytuł i opis').click();
   await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
@@ -193,7 +201,8 @@ test('duplikuje szablon z paska edytora, a Cofnij pozostawia oryginał w edytorz
 test('Edytor szablonu: „Wstecz” przeglądarki przy niezapisanych zmianach pyta o zapis', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne/nowy/awers');
+  // TYLKO STARY EDYTOR (A3): edytor szablonu w projekcie (przejścia w obrębie projektu).
+  await doKreatoraWProjekcie(page);
   await page.getByLabel('Nazwa szablonu').fill('Karta wstecz');
   await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
@@ -202,10 +211,15 @@ test('Edytor szablonu: „Wstecz” przeglądarki przy niezapisanych zmianach py
     .locator('header.ui2-naglowek')
     .getByRole('button', { name: 'Zapisz', exact: true });
   const okno = page.getByRole('dialog', { name: 'Niezapisane zmiany' });
+  // Poprzedni wpis historii poza projektem (dawniej ekran kreatora): Start.
+  await zapisano(page);
+  await page.goto('./#/');
+  await page.goto(adresEdytora);
+  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
 
-  // Bez zmian „Wstecz” po prostu wraca do kreatora.
+  // Bez zmian „Wstecz” po prostu wraca na Start.
   await page.goBack();
-  await expect(page).toHaveURL(/#\/wlasne\/nowy\/awers$/);
+  await expect(page).toHaveURL(/#\/$/);
   await page.goForward();
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
 
@@ -231,7 +245,7 @@ test('Edytor szablonu: „Wstecz” przeglądarki przy niezapisanych zmianach py
   // „Zapisz i wyjdź” zapisuje i przechodzi tam, dokąd prowadził „Wstecz”.
   await page.goBack();
   await okno.getByRole('button', { name: 'Zapisz i wyjdź' }).click();
-  await expect(page).toHaveURL(/#\/wlasne\/nowy\/awers$/);
+  await expect(page).toHaveURL(/#\/$/);
   await page.goto(adresEdytora);
   await expect(page.getByLabel('Nazwa szablonu')).toHaveValue('Karta wstecz 2', {
     timeout: 15000,
@@ -241,7 +255,10 @@ test('Edytor szablonu: „Wstecz” przeglądarki przy niezapisanych zmianach py
 test('Edytor szablonu: zapis ręczny (Ctrl+S), okno przy wyjściu, eksport i import pliku szablonu', async ({
   page,
 }, info) => {
-  await page.goto('./#/wlasne/nowy/awers');
+  // TYLKO STARY EDYTOR (A3): import pliku w edytorze szablonu w projekcie dodaje szablon (w „Moich
+  // szablonach” import zastępuje bieżący); „← Projekty” i Tył w tym samym projekcie.
+  await nowySzablon(page, { nazwa: 'Tył do importu', tyl: true });
+  const idProjektu = await doKreatoraWProjekcie(page);
   await page.getByLabel('Nazwa szablonu').fill('Karta do pliku');
   await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
@@ -285,8 +302,15 @@ test('Edytor szablonu: zapis ręczny (Ctrl+S), okno przy wyjściu, eksport i imp
 
   // Ten sam plik awersu w Edytorze rewersu wczytuje się jako rewers.
   await zapisz.click();
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
+  // Tył z „Moich szablonów” w tym projekcie (druk → „Tyły talii”), potem zakładka „Tył”.
+  const adresSzablonu = page.url();
+  await page.goto(`./#/projekt/${idProjektu}/karty`);
+  const tyly = await rozwinSekcje(await otworzDruk(page), 'Tyły talii');
+  await tyly.getByLabel('Domyślny tył talii').selectOption({ label: 'Tył do importu' });
+  await zapisano(page);
+  await page.goto(adresSzablonu);
+  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
+  await page.getByRole('tab', { name: 'Tył', exact: true }).click();
   await expect(page.getByLabel('Nazwa tyłu')).toBeVisible({ timeout: 15000 });
   await page.locator('input[type="file"][aria-label="Importuj szablon"]').setInputFiles(plik);
   const linkRewersu = page.getByRole('link', { name: /^Dodano tył „Karta z pliku 2/ });

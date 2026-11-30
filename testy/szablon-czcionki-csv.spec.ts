@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { zapisano } from './pomoc';
-import { dodaj, kartaWKrokuKart, kreator, sekcja, zaznacz } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreatorSzablonu, sekcja, zaznacz, zrobKarty } from './szablonUI';
 
 /**
  * Nowe poprawki UX:
@@ -48,7 +48,7 @@ test('czcionka pobrana z Google Fonts w projekcie A jest od razu dostępna w ist
   );
 
   // 1) Utwórz projekt B (istniejący wcześniej, bez dodatkowych czcionek).
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Projekt B',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
@@ -88,14 +88,13 @@ test('czcionka pobrana z Google Fonts w projekcie A jest od razu dostępna w ist
 test('Krok Karty: eksport przygotowanego szablonu CSV z lewego paska (bez kart i z kartą)', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Zaklęcia Warlocka',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
   });
   await dodaj(page, 'Tekst', 'Koszt');
-  await page.getByRole('button', { name: 'Przejdź do kart →', exact: true }).click();
-  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
+  await zrobKarty(page);
 
   const przyciskCsv = page
     .getByRole('navigation', { name: 'Dodaj karty' })
