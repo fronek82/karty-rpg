@@ -522,3 +522,27 @@ fieldset:is(
   max-width: 15rem;
   white-space: pre-wrap;
 }
+
+/* Blokada edytora na czas „Zrób karty…” (BlokadaEdytora.tsx). Treść zostaje w układzie strony. */
+.blokada-edytora-tresc {
+  display: contents;
+}
+
+.blokada-edytora {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--tlo) 65%, transparent);
+  cursor: wait;
+}
+
+.blokada-edytora-napis {
+  padding: 0.6rem 1.1rem;
+  border: 2px solid var(--tekst);
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  font-weight: 600;
+}
