@@ -18,7 +18,7 @@ import {
   PLIK_REWERSU_DAWNY,
   PLIK_SZABLONU,
 } from './archiwum';
-import { BazaProjektow, kluczMiniaturySzablonu } from './baza';
+import { BazaDexie, BazaProjektow, kluczMiniaturySzablonu } from './baza';
 import { projektZPakietu } from './pakiet';
 import { nowyRewers, unikalnaNazwa } from './rewers';
 
@@ -163,6 +163,28 @@ describe('usunięcie projektu zachowuje szablony i rewersy', () => {
     expect(await baza.szablonyBiblioteki('rewers')).toHaveLength(1);
   });
 
+  it('projekt z własnymi zasobami w starym miejscu: zasoby trafiają do biblioteki przed usunięciem', async () => {
+    baza = new BazaProjektow('n1-usun-stare-zasoby');
+    await baza.zapisz(wlasny('z1'), zasoby);
+    // Stan sprzed N8: obrazy i czcionki projektu w jego tabeli `zasoby`, nie w bibliotece.
+    const { projekt: widok, zasoby: bajty } = await baza.wczytaj('z1');
+    const db = new BazaDexie('n1-usun-stare-zasoby');
+    const wpis = (await db.projekty.get('z1'))!;
+    await db.projekty.put({ ...wpis, projekt: { ...wpis.projekt, zasoby: widok.zasoby } });
+    for (const opis of widok.zasoby)
+      await db.zasoby.put({ projektId: 'z1', id: opis.id, dane: bajty.get(opis.id)! });
+    await db.biblioteka.clear();
+    await db.bajtyBiblioteki.clear();
+    db.close();
+
+    await baza.usunProjekt('z1');
+
+    expect(await baza.istnieje('z1')).toBe(false);
+    const wBibliotece = new Set((await baza.wpisyBiblioteki()).map((w) => w.nazwa));
+    for (const opis of widok.zasoby.filter((z) => z.rodzaj === 'obraz'))
+      expect(wBibliotece.has(opis.nazwa)).toBe(true);
+  });
+
   it('projekt gry (Mausritter) jest usuwany bez dopisywania do Moich szablonów', async () => {
     baza = new BazaProjektow('n1-usun-calosc');
     await baza.zapisz({ ...structuredClone(bazowy), id: 'm1', pakiet: 'mausritter' }, zasoby);
@@ -292,7 +314,7 @@ describe('Migawka do „Cofnij” po usunięciu', () => {
     expect(m.get('rewers:m10:r1')).toBe('<svg>inny</svg>');
   });
 
-  it('cofa usunięcie projektu do „tylko szablony” – projekt wraca na listę', async () => {
+  it('cofa usunięcie projektu – projekt wraca na listę', async () => {
     baza = new BazaProjektow('n6-migawka-2');
     await baza.zapisz(wlasny('m2'), zasoby);
     const migawka = await baza.migawka(['m2']);

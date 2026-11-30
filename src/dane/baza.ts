@@ -1443,8 +1443,20 @@ export class BazaProjektow {
    * uda, projekt nie jest usuwany. Zasoby są w bibliotece użytkownika i zostają.
    */
   async usunProjekt(id: string): Promise<void> {
-    const wpis = await this.db.projekty.get(id);
+    let wpis = await this.db.projekty.get(id);
     if (!wpis) return;
+    // Projekt sprzed biblioteki użytkownika (np. nieudana migracja N8) może mieć własne obrazy,
+    // czcionki albo ozdobniki – zwykły zapis przenosi je do biblioteki, zanim projekt zniknie.
+    // Gdy to się nie uda, wyjątek przerywa usuwanie (projekt zostaje).
+    if (
+      wpis.projekt.zasoby.some((z) => !czyZasobProjektu(z)) ||
+      (wpis.projekt.biblioteka?.ozdobniki?.length ?? 0) > 0
+    ) {
+      const { projekt, zasoby } = await this.wczytaj(id);
+      await this.zapisz(projekt, zasoby);
+      wpis = await this.db.projekty.get(id);
+      if (!wpis) return;
+    }
     await this.zachowajSzablonyProjektu(przygotujProjekt(wpis.projekt));
     await this.usun(id);
   }
