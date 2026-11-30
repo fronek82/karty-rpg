@@ -1990,6 +1990,8 @@ export const pl = {
   'szablony.usunieto': 'Usunięto „{nazwa}” z Moich szablonów.',
   // Plan S (S4): edytor szablonu poza projektem (#/szablon/<id>)
   'szablony.powrotDoSzablonow': '← Szablony',
+  'szablony.zrobKarty': 'Zrób karty z tego szablonu →',
+  'szablony.zrobKartyZTylem': 'Zrób karty z tym tyłem →',
   'szablony.wrocDoProjektu': '← Wróć do projektu {nazwa}',
   'szablony.nieZnaleziono': 'Nie znaleziono szablonu w Moich szablonach.',
   'szablony.zastapiono': 'Zastąpiono szablon z pliku: „{nazwa}”.',

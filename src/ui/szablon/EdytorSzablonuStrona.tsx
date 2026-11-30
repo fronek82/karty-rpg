@@ -19,7 +19,7 @@ import { BladDanych } from '../../dane/schemat';
 import { dodajSzablonZKartka, PAKIET_WLASNY, pakietWlasny } from '../../dane/wlasneKarty';
 import { t, tn } from '../../i18n';
 import type { DaneZasobow, Projekt } from '../../model/projekt';
-import { baza } from '../bazaUI';
+import { baza, nowyProjektZSzablonowBiblioteki } from '../bazaUI';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { OknoModalne } from '../OknoModalne';
 import { nazwaPliku } from '../pliki';
@@ -439,6 +439,7 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
   const stan = useSzablonBiblioteki(id, zapytanie);
   const [kopiaWlasna, ustawKopieWlasna] = useState<{ adres: string; tekst: string }>();
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
+  const [trwaZakladanie, ustawTrwaZakladanie] = useState(false);
 
   if (stan.typ === 'blad') {
     return (
@@ -571,11 +572,41 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
     },
   };
 
+  // Nowy projekt z tym szablonem (przód) albo z tym tyłem jako tyłem talii; otwiera krok Karty.
+  // Niezapisane zmiany najpierw trafiają do „Moich szablonów” – projekt dostaje ich kopię.
+  const zrobKarty = async () => {
+    if (trwaZakladanie) return;
+    ustawTrwaZakladanie(true);
+    try {
+      if (edycja.niezapisane) await edycja.zapiszTeraz();
+      const id = await nowyProjektZSzablonowBiblioteki(
+        strona === 'przod'
+          ? { nazwa: biezacaNazwa, szablonIds: [wpis.id] }
+          : { nazwa: biezacaNazwa, szablonIds: [], tylId: wpis.id },
+      );
+      window.location.hash = `#/projekt/${encodeURIComponent(id)}/karty`;
+    } catch {
+      // Błąd zapisu pokazuje pasek stanu zapisu; przycisk znów działa.
+      ustawTrwaZakladanie(false);
+    }
+  };
+
   const trybBiblioteki: TrybBibliotekiEdytora = {
     etykietaPowrotu: powrotEtykieta,
     hrefPowrotu: powrotHref,
     ...(liczbaKopii > 0 ? { dopisekKopii: tn('szablony.dopisekKopii', liczbaKopii) } : {}),
     onUsun: () => ustawPotwierdzUsuniecie(true),
+    akcjaGlowna: (
+      <button
+        type="button"
+        className="ui2-przycisk-glowny"
+        disabled={trwaZakladanie}
+        data-testid="zrob-karty-z-szablonu"
+        onClick={() => void zrobKarty()}
+      >
+        {t(strona === 'przod' ? 'szablony.zrobKarty' : 'szablony.zrobKartyZTylem')}
+      </button>
+    ),
   };
 
   return (

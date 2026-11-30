@@ -197,6 +197,8 @@ export interface TrybBibliotekiEdytora {
   hrefPowrotu: string;
   dopisekKopii?: string | undefined;
   onUsun?: (() => void) | undefined;
+  /** Główny przycisk górnego paska w edytorze „Moich szablonów” (np. „Zrób karty…”). */
+  akcjaGlowna?: ReactNode;
 }
 
 const wPolu = (e: Element | null) =>
@@ -995,7 +997,7 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
           onPonow={edycja.ponow}
           stanZapisu={stanZapisuUi2}
           onZapisz={() => void edycja.zapiszTeraz().catch(() => undefined)}
-          akcjaGlowna={u.trybBiblioteki ? undefined : u.akcjaGlowna}
+          akcjaGlowna={u.trybBiblioteki ? u.trybBiblioteki.akcjaGlowna : u.akcjaGlowna}
         />
         <input
           ref={plikImportu}

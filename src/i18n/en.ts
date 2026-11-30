@@ -1987,6 +1987,8 @@ export const en: Slownik = {
   'szablony.usunieto': 'Removed “{nazwa}” from My templates.',
   // Plan S (S4): standalone template editor (#/szablon/<id>)
   'szablony.powrotDoSzablonow': '← Templates',
+  'szablony.zrobKarty': 'Make cards from this template →',
+  'szablony.zrobKartyZTylem': 'Make cards with this back →',
   'szablony.wrocDoProjektu': '← Back to project {nazwa}',
   'szablony.nieZnaleziono': 'Template not found in My templates.',
   'szablony.zastapiono': 'Replaced template from file: “{nazwa}”.',
