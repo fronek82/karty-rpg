@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { zapisano } from './pomoc';
-import { dodaj, drzewo, karta, kartaWStarymEdytorze, kreator, sekcja, zaznacz } from './szablonUI';
+import {
+  dodaj,
+  drzewo,
+  karta,
+  kartaWStarymEdytorze,
+  kreatorSzablonu,
+  sekcja,
+  zaznacz,
+} from './szablonUI';
 
 /*
  * N12: przełącznik odmian – wiersz „ikona + tekst” staje się pierwszą odmianą, „Dodaj odmianę”
@@ -10,7 +18,11 @@ import { dodaj, drzewo, karta, kartaWStarymEdytorze, kreator, sekcja, zaznacz } 
 test('przełącznik odmian: cały wiersz jako odmiana, kopia odmiany, wybór w panelu karty', async ({
   page,
 }) => {
-  await kreator(page, { nazwa: 'Śledztwo', format: 'Standard / Poker', uklad: 'Pusta karta' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Śledztwo',
+    format: 'Standard / Poker',
+    uklad: 'Pusta karta',
+  });
   await karta(page);
   await dodaj(page, 'Wiersz', 'Rodzaj');
   await dodaj(page, 'Ikona', 'Ludzik');

@@ -1,6 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { karta, kartaWStarymEdytorze, dodaj, kreator, sekcja, zaznacz } from './szablonUI';
+import {
+  karta,
+  kartaWKrokuKart,
+  kartaWStarymEdytorze,
+  dodaj,
+  kreatorSzablonu,
+  sekcja,
+  zaznacz,
+} from './szablonUI';
 import { kliknijPobierzPdf, otworzDruk, zapisano } from './pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
 
@@ -8,7 +16,7 @@ test('tekstura i postrzępiona krawędź trafiają na kartę, do PDF i pozostaj�
   page,
 }) => {
   test.setTimeout(60_000);
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta z fakturą',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
@@ -67,7 +75,8 @@ test('tekstura i postrzępiona krawędź trafiają na kartę, do PDF i pozostaj�
   await page.reload();
   await expect(svg.locator('clipPath path')).toHaveCount(1);
   await expect(svg.locator('path[stroke]')).toHaveCount(1);
-  await page.getByRole('button', { name: /Przejdź do kart/ }).click();
+  // Szablon z „Moich szablonów” → nowy projekt z jedną kartą → druk.
+  await kartaWKrokuKart(page, 'Karta z fakturą', {});
   await otworzDruk(page);
   const arkusz = page.locator('.strona-kartki .svg-strony');
   await expect(arkusz.locator('clipPath path')).toHaveCount(1);

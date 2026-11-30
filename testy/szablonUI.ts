@@ -313,7 +313,12 @@ export async function kartaWStarymEdytorze(
   const id = /#\/projekt\/([^/?]+)/.exec(page.url())![1]!;
   await zapisano(page);
   await page.goto(`./#/projekt/${id}`);
-  await page.getByRole('button', { name: /^Pusty slot – strona 1, kolumna 1, rząd 1/ }).click();
+  const slot = page.getByRole('button', { name: /^Pusty slot – strona 1, kolumna 1, rząd 1/ });
+  // Projekt z „Zrób karty…” nie ma jeszcze strony kartki.
+  const dodajStrone = page.getByRole('button', { name: '＋ Dodaj stronę' });
+  await expect(slot.or(dodajStrone).first()).toBeVisible({ timeout: 15000 });
+  if (!(await slot.isVisible())) await dodajStrone.click();
+  await slot.click();
   await page.getByRole('menuitem', { name: new RegExp(dokladnie(szablon)) }).click();
   const p = page.getByRole('complementary', { name: 'Zaznaczone karty' });
   for (const [pole, wartosc] of Object.entries(dane))
