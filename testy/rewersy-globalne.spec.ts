@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { otworzDruk, panelDruku, rozwinSekcje, slot } from './pomoc';
+import { otworzDruk, panelDruku, rozwinSekcje, slot, zapisano } from './pomoc';
 
 /**
  * Tyły w „Moich szablonach” + wyrównanie lewego menu na ekranie startowym:
@@ -43,6 +43,7 @@ test('zaprojektowany tył jest w Moich szablonach i można go wybrać w osobnym 
   await expect(slot(page, 1, 1, 1)).toBeVisible({ timeout: 15000 });
   await slot(page, 1, 1, 1).click();
   await page.getByRole('menuitem', { name: /Warlock! Czary/ }).click();
+  await zapisano(page);
 
   // 4) W „Druk” rewers jest dostępny w sekcji „Tyły talii”.
   await otworzDruk(page);

@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { czyProjektRewersowy } from '../../dane/baza';
+import { roleSzablonu } from '../../dane/bibliotekaSzablonow';
 import {
   czcionkiSzablonu,
   dodajRewersZPaczki,
@@ -42,6 +44,8 @@ import { wymiaryKarty, type Rewers, type Szablon } from '../../model/szablon';
 import { dopasujZawartosc, opisRozmiaru, powiazania, type Powiazanie } from '../../dane/zgodnosc';
 import { renderujKarte, renderujRewers } from '../../silnik/karta';
 import { RODZAJE_REWERSU } from './PozycjeMenuDodaj';
+import { baza } from '../bazaUI';
+import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { przygotujPlikObrazu } from '../obrazyUI';
 import { nazwaPliku } from '../pliki';
 import type { ProjektWEdycji } from '../useProjekt';
@@ -307,6 +311,7 @@ export function EdytorKarty({
     () => (rewers ? przodRewersu(projekt, id) : undefined),
     [rewers, projekt, id],
   );
+  useSynchronizacjaProjektuTylu(edycja, id, strona === 'tyl' && !!rewers && !trybBiblioteki);
   const [idKopii, ustawIdKopii] = useState('');
   const kopia = idKopii ? k.znajdz(projekt, idKopii) : undefined;
   const [bladRozmiaru, ustawBladRozmiaru] = useState(false);
@@ -565,3 +570,28 @@ const teSameWymiary = (s: Szablon, w: WymiaryKarty) =>
   s.rozmiar.szerokosc === w.szer &&
   s.rozmiar.wysokosc === w.wys &&
   (s.promienRogow ?? 0) === w.promien;
+
+/**
+ * Projekt samego tyłu (dawny projektant tyłu z kreatora): zapisany tył aktualizuje swój rekord
+ * w „Moich szablonach” (`zrodlo`). Zwykłe kopie tyłów w projektach się nie synchronizują (Plan S).
+ */
+function useSynchronizacjaProjektuTylu(edycja: ProjektWEdycji, rewersId: string, aktywny: boolean) {
+  const { projekt, zapis, wersja } = edycja;
+  useEffect(() => {
+    if (!aktywny || zapis.stan !== 'zapisano' || !czyProjektRewersowy(projekt)) return;
+    const r = projekt.rewersy?.find((x) => x.id === rewersId);
+    const idWpisu = r?.zrodlo?.id;
+    if (!r || !idWpisu) return;
+    void (async () => {
+      const wpis = await baza().szablonBiblioteki(idWpisu);
+      if (wpis?.rodzaj !== 'rewers') return;
+      const zapisany = await baza().zapiszSzablonWBibliotece({
+        ...wpis,
+        nazwa: r.nazwa,
+        rewers: r,
+        role: roleSzablonu(r, projekt.role),
+      });
+      await zapiszMiniatureWpisuSzablonu(zapisany);
+    })().catch(() => undefined);
+  }, [aktywny, zapis.stan, wersja, projekt, rewersId]);
+}
