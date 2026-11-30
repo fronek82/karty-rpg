@@ -1137,7 +1137,7 @@ export const pl = {
   'import.nieczytelny': 'Nie można odczytać pliku (to może być folder).',
   'start.strefaEtykieta': 'Wybierz pliki do zaimportowania (można też upuścić je tutaj)',
   'import.wyniki': 'Wyniki importu',
-  'import.szablon': 'Utworzono projekt z szablonu „{plik}”.',
+  'import.szablon': 'Dodano szablon z pliku „{plik}” do Moich szablonów.',
   'import.blad': '„{plik}”: {szczegoly}',
   'import.nieznanyRodzaj':
     'Nie rozpoznano rodzaju pliku (oczekiwano .kartyrpg lub .kartyrpg-szablon).',
@@ -1774,6 +1774,8 @@ export const pl = {
   'karty.przeciagnijSzablon': 'Przeciągnij tu szablon lub kliknij szablon po lewej',
   'karty.brakKart':
     'Ten projekt nie ma jeszcze kart. Kliknij szablon po lewej, żeby dodać pierwszą.',
+  'karty.tylkoTyl': 'Ten projekt zawiera tylko tył karty „{nazwa}”.',
+  'karty.edytujTyl': 'Edytuj tył',
   'karty.panelTytul': 'Karta',
   'karty.zaznaczonoWiele': 'Zaznaczono: {n}',
   'karty.wybierzKarte': 'Wybierz kartę z listy, żeby edytować jej pola, liczbę kopii i tył.',

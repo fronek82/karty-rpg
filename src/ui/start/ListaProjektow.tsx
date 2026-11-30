@@ -583,7 +583,8 @@ export function ListaProjektow({
                   (czyRewersowy ? miniaturyUrl.get(p.id) : undefined))
                 : undefined;
               const adresProjektu = `#/projekt/${encodeURIComponent(p.id)}`;
-              const href = czyWlasny && !czyRewersowy ? `${adresProjektu}/karty` : adresProjektu;
+              // Projekty własne (także „samego tyłu”) otwierają się w kroku Karty.
+              const href = czyWlasny ? `${adresProjektu}/karty` : adresProjektu;
               return (
                 <li key={p.id} className={klasaKafelka(p.id)}>
                   {zaznaczanie && (

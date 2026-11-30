@@ -8,6 +8,7 @@ import {
   wykryjNowszeWersje,
   type NowaWersjaSzablonu,
 } from '../../dane/aktualizacjaSzablonu';
+import { czyProjektRewersowy } from '../../dane/baza';
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import { kolumnySzablonu, ustawDane, type KolumnaDanych } from '../../dane/edycja';
 import { szablonCsv, type WartosciImportu } from '../../dane/importTabeli';
@@ -60,6 +61,8 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   const { projekt, zmien, zasoby: zEdycji } = edycja;
   const zasoby = zEdycji.zasoby;
   const idProjektu = encodeURIComponent(projekt.id);
+  // Dawny projekt „samego tyłu” (kreator tyłu): link do edycji tyłu w pustym stanie kroku Karty.
+  const tylSamodzielny = czyProjektRewersowy(projekt) ? projekt.rewersy?.[0] : undefined;
 
   useSkrotZapisu(edycja.zapiszTeraz);
   const { sprawdzWyjscie, okno: oknoWyjscia } = useStrazWyjscia(edycja);
@@ -942,6 +945,16 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                   {wszystkieWpisy.length === 0
                     ? t('karty.brakKart')
                     : t('karty.przeciagnijSzablon')}
+                  {tylSamodzielny && (
+                    <p data-testid="tyl-samodzielny">
+                      {t('karty.tylkoTyl', { nazwa: tylSamodzielny.nazwa })}{' '}
+                      <a
+                        href={`#/projekt/${idProjektu}/rewers/${encodeURIComponent(tylSamodzielny.id)}`}
+                      >
+                        {t('karty.edytujTyl')}
+                      </a>
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (

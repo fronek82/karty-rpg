@@ -302,3 +302,18 @@ test('tył: pole o nazwie pola przodu pokazuje i zmienia wartość przykładową
     'Tarcza',
   );
 });
+
+test('projekt samego tyłu z listy otwiera krok Karty z linkiem do edycji tyłu', async ({
+  page,
+}) => {
+  await nowyTyl(page, 'Tył samodzielny', 'Standard / Poker');
+  await page.goto('./#/');
+  const kafelek = page.locator('.kafelek-projektu', { hasText: 'Tył samodzielny' });
+  await kafelek.getByRole('link', { name: 'Tył samodzielny' }).click();
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
+  const tyl = page.getByTestId('tyl-samodzielny');
+  await expect(tyl).toContainText('Ten projekt zawiera tylko tył karty „Tył samodzielny”.');
+  await tyl.getByRole('link', { name: 'Edytuj tył' }).click();
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/rewers\//);
+  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
+});

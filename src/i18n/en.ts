@@ -1142,7 +1142,7 @@ export const en: Slownik = {
   'import.nieczytelny': 'The file cannot be read (it may be a folder).',
   'start.strefaEtykieta': 'Choose files to import (you can also drop them here)',
   'import.wyniki': 'Import results',
-  'import.szablon': 'Created a project from the template “{plik}”.',
+  'import.szablon': 'Added the template from “{plik}” to My templates.',
   'import.blad': '“{plik}”: {szczegoly}',
   'import.nieznanyRodzaj': 'File type not recognized (expected .kartyrpg or .kartyrpg-szablon).',
   'import.pominiety': 'Skipped file “{plik}” – project “{nazwa}” already exists.',
@@ -1771,6 +1771,8 @@ export const en: Slownik = {
   'karty.przeciagnijSzablon': 'Drag a template here or click one on the left',
   'karty.brakKart':
     'No cards in this project yet. Click a template on the left to add the first one.',
+  'karty.tylkoTyl': 'This project only contains the card back “{nazwa}”.',
+  'karty.edytujTyl': 'Edit back',
   'karty.panelTytul': 'Card',
   'karty.zaznaczonoWiele': 'Selected: {n}',
   'karty.wybierzKarte': 'Select a card from the list to edit its fields, copy count, and back.',
