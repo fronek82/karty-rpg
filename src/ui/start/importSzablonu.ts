@@ -38,7 +38,7 @@ export async function importujPlikDoMoichSzablonow(
   bajty: Uint8Array,
 ): Promise<{ id: string } | { blad: string }> {
   try {
-    return { id: (await baza().importujSzablonDoBiblioteki(bajty)).id };
+    return { id: (await baza().importujSzablonDoBiblioteki(bajty, { bezDeduplikacji: true })).id };
   } catch (e) {
     return { blad: t('szablony.bladImportu', { szczegoly: opisBleduImportu(e) }) };
   }

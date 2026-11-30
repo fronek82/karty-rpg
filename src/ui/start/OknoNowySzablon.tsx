@@ -178,7 +178,9 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
         return;
       }
       if (plik) {
-        const imp = await baza().importujSzablonDoBiblioteki(plik.bajty);
+        const imp = await baza().importujSzablonDoBiblioteki(plik.bajty, {
+          bezDeduplikacji: true,
+        });
         const wpis = await baza().szablonBiblioteki(imp.id);
         let nazwaKoncowa = wpis?.nazwa ?? plik.tytul;
         if (imp.nowy && wpis && nazwa.trim() && nazwa.trim() !== wpis.nazwa) {

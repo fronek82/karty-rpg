@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  dodajRewersZPaczki,
-  eksportujRewers,
-  eksportujSzablon,
-  importujRewers,
-  importujSzablon,
-  ROZSZERZENIE_SZABLONU,
-} from '../../dane/archiwum';
+import { eksportujRewers, eksportujSzablon, ROZSZERZENIE_SZABLONU } from '../../dane/archiwum';
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import {
   czyZasobProjektu,
@@ -16,7 +9,7 @@ import {
 import { cofnij, ponow, pustaHistoria, zapamietaj, type Historia } from '../../dane/historia';
 import { projektZPakietu } from '../../dane/pakiet';
 import { BladDanych } from '../../dane/schemat';
-import { dodajSzablonZKartka, PAKIET_WLASNY, pakietWlasny } from '../../dane/wlasneKarty';
+import { PAKIET_WLASNY, pakietWlasny } from '../../dane/wlasneKarty';
 import { t, tn } from '../../i18n';
 import type { DaneZasobow, Projekt } from '../../model/projekt';
 import { baza, nowyProjektZSzablonowBiblioteki } from '../bazaUI';
@@ -525,52 +518,17 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
       const nazwa = p.rewersy?.[0]?.nazwa ?? wpis.nazwa;
       return { bajty, nazwa: nazwaPliku(nazwa, ROZSZERZENIE_SZABLONU), ostrzezenia: [] };
     },
+    // Import zawsze DODAJE wpis do „Moich szablonów” (nigdy nie zastępuje edytowanego szablonu);
+    // komunikat ma link do nowego wpisu. Plik dwustronny na zakładce przodu dodaje też tył.
     importuj: async (bajty) => {
-      if (strona === 'przod') {
-        const paczka = importujSzablon(bajty);
-        if (paczka.rewers) {
-          await baza().importujSzablonDoBiblioteki(bajty, { jako: 'rewers' });
-        }
-        let nazwaImportu = paczka.szablon.nazwa;
-        let ostrzezenia: string[] = [];
-        await edycja.zmienZZasobami((p, d) => {
-          const w = dodajSzablonZKartka(p, d, { ...paczka, rewers: undefined });
-          const dodany = w.projekt.szablony.find((s) => s.id === w.szablonId);
-          if (!dodany) return { projekt: p, dane: d };
-          nazwaImportu = dodany.nazwa;
-          ostrzezenia = w.ostrzezenia;
-          return {
-            projekt: {
-              ...w.projekt,
-              szablony: [{ ...dodany, id: idKarty }],
-            },
-            dane: w.zasoby,
-          };
-        });
-        return {
-          adres: '',
-          tekst: t('szablony.zastapiono', { nazwa: nazwaImportu }),
-          ostrzezenia,
-        };
-      }
-      const paczka = importujRewers(bajty);
-      let nazwaImportu = paczka.rewers.nazwa;
-      await edycja.zmienZZasobami((p, d) => {
-        const w = dodajRewersZPaczki(p, d, paczka);
-        const dodany = w.projekt.rewersy?.find((r) => r.id === w.rewersId);
-        if (!dodany) return { projekt: p, dane: d };
-        nazwaImportu = dodany.nazwa;
-        return {
-          projekt: {
-            ...w.projekt,
-            rewersy: [{ ...dodany, id: idKarty }],
-          },
-          dane: w.dane,
-        };
+      const imp = await baza().importujSzablonDoBiblioteki(bajty, {
+        jako: strona === 'przod' ? 'awers' : 'rewers',
+        bezDeduplikacji: true,
       });
+      const nazwa = (await baza().szablonBiblioteki(imp.id))?.nazwa ?? '';
       return {
-        adres: '',
-        tekst: t('szablony.zastapiono', { nazwa: nazwaImportu }),
+        adres: `#/szablon/${encodeURIComponent(imp.id)}`,
+        tekst: t('szablony.dodanoZPliku', { nazwa }),
         ostrzezenia: [],
       };
     },

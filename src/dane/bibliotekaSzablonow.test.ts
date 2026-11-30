@@ -367,6 +367,13 @@ describe('biblioteka szablonów: import i eksport plików', () => {
     expect(drugi.id).toBe(zaimportowany.id);
     expect(await baza2.szablonyBiblioteki('awers')).toHaveLength(1);
 
+    // Import z interfejsu (`bezDeduplikacji`) zawsze dodaje nowy wpis z sufiksem nazwy.
+    const trzeci = await baza2.importujSzablonDoBiblioteki(bajty, { bezDeduplikacji: true });
+    expect(trzeci.nowy).toBe(true);
+    expect(trzeci.id).not.toBe(zaimportowany.id);
+    expect(await baza2.szablonyBiblioteki('awers')).toHaveLength(2);
+    expect((await baza2.szablonBiblioteki(trzeci.id))?.nazwa).toMatch(/\(2\)$/);
+
     // Eksport samego tyłu z bazy 1 i import do świeżej bazy 3.
     const baza3 = new BazaProjektow('s1-eksport-3');
     const { bajty: bajtyTylu } = await baza1.eksportujSzablonZBiblioteki(dodanyRewers.id);
