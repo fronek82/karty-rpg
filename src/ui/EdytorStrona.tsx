@@ -1,3 +1,4 @@
+import { dekodujCzescTrasy } from './useTrasa';
 import { przypiszRewers } from '../dane/rewers';
 import { czyProjektWlasny, dodajSzablonZKartka } from '../dane/wlasneKarty';
 import { t } from '../i18n';
@@ -44,11 +45,11 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
   const zawartosc = (() => {
     const rewersDop = /^rewers\/(.+)$/.exec(podtrasa)?.[1];
     if (rewersDop) {
-      const rewersId = decodeURIComponent(rewersDop);
+      const rewersId = dekodujCzescTrasy(rewersDop);
       return <EdytorKarty key={`tyl:${rewersId}`} edycja={stan} strona="tyl" id={rewersId} />;
     }
     const identyfikator = /^szablon\/(.+)$/.exec(podtrasa)?.[1];
-    const szablon = identyfikator && decodeURIComponent(identyfikator);
+    const szablon = identyfikator && dekodujCzescTrasy(identyfikator);
     const szablonWlasny =
       szablon && stan.projekt.arkusze.some((a) => a.wlasnySzablonId === szablon);
     if (zGry && (podtrasa === 'nowy-szablon' || (szablon && !szablonWlasny)))
@@ -107,7 +108,7 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
     const drukujKartka = /^drukuj\/(.+)$/.exec(podtrasa)?.[1];
     if (drukujKartka)
       return (
-        <EdytorKartki edycja={stan} tryb="drukuj" pokazKartke={decodeURIComponent(drukujKartka)} />
+        <EdytorKartki edycja={stan} tryb="drukuj" pokazKartke={dekodujCzescTrasy(drukujKartka)} />
       );
     const kartka = /^kartka\/(.+)$/.exec(podtrasa)?.[1];
     return (
@@ -115,7 +116,7 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
         edycja={stan}
         tryb="edycja"
         {...(podtrasa === 'start' ? { pokazWyborStartu: true } : {})}
-        {...(kartka ? { pokazKartke: decodeURIComponent(kartka) } : {})}
+        {...(kartka ? { pokazKartke: dekodujCzescTrasy(kartka) } : {})}
       />
     );
   })();

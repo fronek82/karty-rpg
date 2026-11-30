@@ -45,3 +45,15 @@ function subskrybuj(powiadom: () => void): () => void {
 export function useTrasa(): string {
   return useSyncExternalStore(subskrybuj, pobierzTrase, () => '/');
 }
+
+/**
+ * Dekoduje fragment adresu (`%XX`). Błędny zapis (np. ręcznie wpisane `%E0`) zostaje bez zmian –
+ * strona pokaże wtedy „nie znaleziono” zamiast wywracać całą aplikację.
+ */
+export function dekodujCzescTrasy(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
