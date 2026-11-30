@@ -51,6 +51,9 @@ async function doTyluWProjekcie(page: Page) {
   await page.getByRole('tab', { name: 'Tył', exact: true }).click();
   await expect(page).toHaveURL(/#\/projekt\/[^/]+\/rewers\//);
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
+  // Edytor tyłu gotowy (podgląd i panel karty), zanim test zmieni rozmiar.
+  await expect(page.locator('.karta-podgladu svg').first()).toBeVisible();
+  await expect(page.locator('#karta-szer')).not.toHaveValue('');
   return page.url();
 }
 
