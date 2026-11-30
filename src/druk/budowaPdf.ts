@@ -1,4 +1,4 @@
-import { czyDwustronnyWlaczony } from '../dane/rewers';
+import { czyDwustronnyWlaczony } from '../model/rewers';
 import type { ElementOzdobny } from '../ozdobniki/typy';
 import type { Arkusz } from '../model/arkusz';
 import type { Mm } from '../model/jednostki';

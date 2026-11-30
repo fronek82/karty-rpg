@@ -1,4 +1,4 @@
-import { rewersKarty } from '../dane/rewers';
+import { rewersKarty } from '../model/rewers';
 import {
   polozenieKarty,
   wymiaryStrony,
