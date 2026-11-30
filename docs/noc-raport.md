@@ -5,11 +5,18 @@ w `docs/audyt-opus.md` (część B etapu 3.5). Raport aktualizowany po każdym k
 
 ## Scalone
 
-- #184 (A1 podkład), #185 (A2 import) – CI zielone, squash.
+- #184 (A1 podkład), #185 (A2 import), #186 (A3 zapis od razu, po poprawce testów), #189 (druk
+  kopie), #187 (B12 przykłady) – CI zielone, squash, bez konfliktów po kolejnych scaleniach.
+- #191 – punkt 8 audytu (W14, W16, C30).
 
 ## Otwarte (do akceptacji) i dlaczego
 
-- #191 – punkt 8 audytu (W14, W16, C30; C28 było zrobione). Czeka na CI.
+- #188 (B4 obrazy) – CI padało na wzorcu `przyklad-swobodna` (312 px). Różnica tylko w górnym
+  rzędzie pikseli zrzutu (krawędź sąsiedniego elementu po zmianie układu panelu), karta identyczna.
+  Zaktualizowałem wzorzec i opisałem to w komentarzu PR. Czeka na CI.
+- #192 – punkt 10 (W11 + C6, test kierunku warstw). Czeka na CI.
+- #193 – punkt 11 (C1–C5, C9, C12). Czeka na CI.
+- #194 – reszta punktu 7 (test nieużywanych kluczy i18n, 3 martwe klucze usunięte). Czeka na CI.
 
 ## Decyzje podjęte bez konsultacji
 
