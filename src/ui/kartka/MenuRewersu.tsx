@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { t } from '../../i18n';
 import type { PrzypisanieRewersu, Rewers } from '../../model/szablon';
-import type { ZapisanyRewersGlobalny } from '../rewersyGlobalne';
 
 /**
  * Menu kontekstowe wyboru rewersu dla pojedynczej karty klikniętej bezpośrednio na stronie rewersów.
@@ -10,19 +9,15 @@ import type { ZapisanyRewersGlobalny } from '../rewersyGlobalne';
  */
 export function MenuRewersu({
   rewersyLokalne,
-  rewersyGlobalne,
   maNadpisanie,
   styl,
   wybierzLokalny,
-  wybierzGlobalny,
   zamknij,
 }: {
   rewersyLokalne: readonly Rewers[];
-  rewersyGlobalne: readonly ZapisanyRewersGlobalny[];
   maNadpisanie: boolean;
   styl: React.CSSProperties;
   wybierzLokalny: (id: PrzypisanieRewersu | undefined) => void;
-  wybierzGlobalny: (wpis: ZapisanyRewersGlobalny) => void;
   zamknij: () => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
@@ -96,22 +91,6 @@ export function MenuRewersu({
           <span>{r.nazwa}</span>
         </button>
       ))}
-      {rewersyGlobalne.length > 0 && (
-        <>
-          <div className="menu-sekcja">{t('rewersy.globalneGrupa')}</div>
-          {rewersyGlobalne.map((w) => (
-            <button
-              key={w.klucz}
-              type="button"
-              role="menuitem"
-              className="menu-pozycja"
-              onClick={() => wybierzGlobalny(w)}
-            >
-              <span>{w.nazwa}</span>
-            </button>
-          ))}
-        </>
-      )}
     </div>
   );
 }

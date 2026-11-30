@@ -8,6 +8,7 @@ const CZCIONKA_TTF = new Uint8Array(readFileSync('public/czcionki/EBGaramond-Reg
 const zapiszMock = vi.fn();
 const wczytajMock = vi.fn();
 const zapiszMiniatureMock = vi.fn();
+const dodajRewersDoBibliotekiMock = vi.fn().mockResolvedValue({ id: 'b1', hash: 'h', nowy: true });
 vi.mock('../dane/baza', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../dane/baza')>();
   return {
@@ -16,7 +17,7 @@ vi.mock('../dane/baza', async (importOriginal) => {
       zapisz = (...a: unknown[]) => zapiszMock(...a);
       wczytaj = (...a: unknown[]) => wczytajMock(...a);
       zapiszMiniature = (...a: unknown[]) => zapiszMiniatureMock(...a);
-      zapiszWBibliotece = vi.fn().mockResolvedValue(undefined);
+      dodajRewersDoBiblioteki = (...a: unknown[]) => dodajRewersDoBibliotekiMock(...a);
     },
   };
 });
@@ -70,6 +71,13 @@ describe('nowyProjektZTylemKreatora', () => {
     expect(projekt.talie[0]?.rewersId).toBe(wynik.rewersId);
     expect(projekt.nazwa).toBe(rewers.nazwa);
     expect(zasoby.size).toBeGreaterThan(0);
+    // Nowy tył trafia do „Moich szablonów” (dawniej: lista „Zapisane tyły”).
+    const { zrodlo, ...bezZrodla } = rewers;
+    expect(dodajRewersDoBibliotekiMock).toHaveBeenCalledWith(bezZrodla, projekt.role, {
+      bezDeduplikacji: true,
+    });
+    // Kopia w projekcie zna swój rekord w „Moich szablonach”.
+    expect(zrodlo).toEqual({ id: 'b1', hash: 'h' });
 
     // Zapisuje miniaturę karty zarówno pod kluczem rewersu, jak i pod ID projektu rewersowego.
     const kluczeMiniatur = zapiszMiniatureMock.mock.calls.map((c) => c[0]);

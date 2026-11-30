@@ -1455,7 +1455,6 @@ export const en: Slownik = {
   'ikona.wybierzOzdobnik': 'Choose SVG graphic',
   'ikona.kolorWlasnyInfo':
     'This drawing uses original colors (switch it to single-color in the library to tint).',
-  'rewersy.globalneGrupa': 'Saved card backs',
   'rewers.tytulEdytora': 'Card back editor',
   'rewers.przykladZPrzodu': 'Sample value (from front “{szablon}”)',
   'rewers.przykladZPrzoduOpis':

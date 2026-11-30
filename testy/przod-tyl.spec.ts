@@ -166,7 +166,9 @@ test('przypisanie tyłu o innym rozmiarze: ostrzeżenie z różnicą, „Anuluj�
   const tyly = await rozwinSekcje(druk, 'Tyły talii');
   const wybor = tyly.getByLabel('Domyślny tył talii');
   const wybierz = async () => {
-    const opcja = wybor.locator('optgroup[label="Zapisane tyły"] option', { hasText: 'Tył mały' });
+    const opcja = wybor.locator('optgroup[label="Z Moich szablonów"] option', {
+      hasText: 'Tył mały',
+    });
     await wybor.selectOption({ value: (await opcja.getAttribute('value'))! });
   };
   await wybierz();

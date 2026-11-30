@@ -29,13 +29,11 @@ import {
 import type { Pakiet, TypKarty } from '../../pakiety/typy';
 import { PodgladRewersu } from '../rewers/PodgladRewersu';
 import { przodyDoPrzypisania, useZgodnoscTylu } from '../zgodnoscTylu';
-import { dolaczRewersGlobalnyDoProjektu, useRewersyGlobalne } from '../rewersyGlobalne';
 import { PoleWielowierszowe } from '../PoleWielowierszowe';
 import type { ProjektWEdycji } from '../useProjekt';
 import { czyWklejanieWToku, obsluzWklejenieZPdf } from '../wklejaniePdfUI';
 import { EksportCsvSzablonu } from './EksportCsvSzablonu';
 import { SekcjaObrazu } from './SekcjaObrazu';
-import { OpcjeRewersowGlobalnych, wybranaOpcja } from '../zrodloOpcji';
 import { PanelSekcji } from '../ui2/PanelSekcji';
 
 /** Pola szablonu według klucza (wszystkie warianty układu). */
@@ -103,7 +101,6 @@ export function PanelKart({
   zamknij: () => void;
 }) {
   const { projekt, zmien } = edycja;
-  const { rewersyGlobalne } = useRewersyGlobalne(projekt);
   const { okno: oknoZgodnosci, potwierdz: potwierdzZgodnosc } = useZgodnoscTylu();
   const [wpisaneKopie, ustawWpisaneKopie] = useState<string>();
   const [bladRozmiaru, ustawBladRozmiaru] = useState<string>();
@@ -622,21 +619,9 @@ export function PanelKart({
                 aria-label={t('rewers.przypisanieKarta')}
                 value={wartoscSelect}
                 onChange={(e) => {
-                  const { id: v, zrodlo } = wybranaOpcja(e);
+                  const v = e.target.value;
                   if (v === '__rozne__') return;
                   const przody = przodyDoPrzypisania(projekt, arkusz.taliaId, ids);
-                  if (zrodlo === 'globalny') {
-                    const wpis = rewersyGlobalne.find((w) => w.klucz === v);
-                    if (wpis) {
-                      void dolaczRewersGlobalnyDoProjektu(
-                        wpis,
-                        edycja,
-                        (p, rid) => przypiszRewersKartom(p, arkusz.taliaId, ids, rid),
-                        (r) => potwierdzZgodnosc(przody, r),
-                      ).catch(() => undefined);
-                    }
-                    return;
-                  }
                   const nowy = v === '' ? undefined : v === '__brak__' ? null : v;
                   const r = projekt.rewersy?.find((x) => x.id === nowy);
                   void (r ? potwierdzZgodnosc(przody, r) : Promise.resolve(true)).then(
@@ -657,7 +642,6 @@ export function PanelKart({
                     {r.nazwa}
                   </option>
                 ))}
-                <OpcjeRewersowGlobalnych lista={rewersyGlobalne} />
               </select>
               {(jedna || tenSamRozstrzygniety) && (
                 <PodgladRewersu

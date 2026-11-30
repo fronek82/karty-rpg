@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { dodajSzablon } from '../../dane/archiwum';
 import { czyProjektRewersowy } from '../../dane/baza';
 import { dodajPierwszaKarteTalii } from '../../dane/kartka';
+import { dodajKopieRewersuDoProjektu } from '../../dane/aktualizacjaSzablonu';
 import { przypiszRewers } from '../../dane/rewers';
 import { slotSzablonu } from '../../dane/wlasneKarty';
 import { t } from '../../i18n';
@@ -13,15 +14,10 @@ import {
   wczytajPaczkeAwersuBezRewersu,
 } from '../awersyZProjektow';
 import { PodgladRewersu } from '../rewers/PodgladRewersu';
+import { PRZEDROSTEK_TYLU_Z_MOICH, useTylyZMoichSzablonow } from '../tylyZMoichSzablonow';
 import { przodyDoPrzypisania, useZgodnoscTylu } from '../zgodnoscTylu';
-import { dolaczRewersGlobalnyDoProjektu, useRewersyGlobalne } from '../rewersyGlobalne';
 import type { ProjektWEdycji } from '../useProjekt';
-import {
-  atrybutyZrodla,
-  OpcjeRewersowGlobalnych,
-  wybranaOpcja,
-  type ZrodloOpcji,
-} from '../zrodloOpcji';
+import { atrybutyZrodla, wybranaOpcja, type ZrodloOpcji } from '../zrodloOpcji';
 
 /**
  * Sekcja w prawym panelu Edytora kart (gdy żadna karta nie jest zaznaczona):
@@ -40,9 +36,9 @@ export function PanelRewersuIAwersu({
 }) {
   const { projekt, zmien } = edycja;
   const projektRewersowy = czyProjektRewersowy(projekt);
-  const { rewersyGlobalne } = useRewersyGlobalne(projekt);
   const { okno: oknoZgodnosci, potwierdz: potwierdzZgodnosc } = useZgodnoscTylu();
   const awersyInne = useAwersyZProjektow(projekt.id, projekt.szablony);
+  const tylyZMoich = useTylyZMoichSzablonow(projekt);
   const [status, ustawStatus] = useState('');
   const [blad, ustawBlad] = useState('');
   const [trwa, ustawTrwa] = useState(false);
@@ -212,18 +208,26 @@ export function PanelRewersuIAwersu({
             aria-label={t('kartka.rewersWszystkich')}
             value={typeof talia.rewersId === 'string' ? talia.rewersId : ''}
             onChange={(e) => {
-              const { id: v, zrodlo } = wybranaOpcja(e);
+              const v = e.target.value;
               const przody = przodyDoPrzypisania(projekt, talia.id);
-              if (zrodlo === 'globalny') {
-                const wpis = rewersyGlobalne.find((w) => w.klucz === v);
-                if (wpis) {
-                  void dolaczRewersGlobalnyDoProjektu(
-                    wpis,
-                    edycja,
-                    (p, rid) => przypiszRewers(p, { rodzaj: 'talia', id: talia.id }, rid),
-                    (r) => potwierdzZgodnosc(przody, r),
-                  ).catch(() => undefined);
-                }
+              if (v.startsWith(PRZEDROSTEK_TYLU_Z_MOICH)) {
+                // Tył z „Moich szablonów”: kopia w projekcie przypisana do talii.
+                const wpis = tylyZMoich.find(
+                  (w) => w.id === v.slice(PRZEDROSTEK_TYLU_Z_MOICH.length),
+                );
+                if (!wpis?.rewers) return;
+                void potwierdzZgodnosc(przody, wpis.rewers).then(
+                  (tak) =>
+                    tak &&
+                    zmien((p) => {
+                      const dodany = dodajKopieRewersuDoProjektu(p, wpis);
+                      return przypiszRewers(
+                        dodany.projekt,
+                        { rodzaj: 'talia', id: talia.id },
+                        dodany.rewersId,
+                      );
+                    }),
+                );
                 return;
               }
               const r = projekt.rewersy?.find((x) => x.id === v);
@@ -242,7 +246,15 @@ export function PanelRewersuIAwersu({
                 {r.nazwa}
               </option>
             ))}
-            <OpcjeRewersowGlobalnych lista={rewersyGlobalne} />
+            {tylyZMoich.length > 0 && (
+              <optgroup label={t('karty.grupaZMoichSzablonow')}>
+                {tylyZMoich.map((w) => (
+                  <option key={w.id} value={`${PRZEDROSTEK_TYLU_Z_MOICH}${w.id}`}>
+                    {w.nazwa}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
           {rewersTalii && (
             <PodgladRewersu

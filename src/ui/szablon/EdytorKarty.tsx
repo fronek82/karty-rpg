@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { czyProjektRewersowy } from '../../dane/baza';
+import { roleSzablonu } from '../../dane/bibliotekaSzablonow';
 import {
   czcionkiSzablonu,
   dodajRewersZPaczki,
@@ -42,6 +44,8 @@ import { wymiaryKarty, type Rewers, type Szablon } from '../../model/szablon';
 import { dopasujZawartosc, opisRozmiaru, powiazania, type Powiazanie } from '../../dane/zgodnosc';
 import { renderujKarte, renderujRewers } from '../../silnik/karta';
 import { RODZAJE_REWERSU } from './PozycjeMenuDodaj';
+import { baza } from '../bazaUI';
+import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { przygotujPlikObrazu } from '../obrazyUI';
 import { nazwaPliku } from '../pliki';
 import type { ProjektWEdycji } from '../useProjekt';
@@ -307,6 +311,7 @@ export function EdytorKarty({
     () => (rewers ? przodRewersu(projekt, id) : undefined),
     [rewers, projekt, id],
   );
+  useSynchronizacjaProjektuTylu(edycja, id, strona === 'tyl' && !!rewers && !trybBiblioteki);
   const [idKopii, ustawIdKopii] = useState('');
   const kopia = idKopii ? k.znajdz(projekt, idKopii) : undefined;
   const [bladRozmiaru, ustawBladRozmiaru] = useState(false);
@@ -314,7 +319,6 @@ export function EdytorKarty({
   const idProjektu = encodeURIComponent(projekt.id);
   const adres = (x: string) => `#/projekt/${idProjektu}/${k.segment}/${encodeURIComponent(x)}`;
   const teksty = k.teksty();
-  useZapisTyluWBibliotece(edycja, id, strona === 'tyl' && !!rewers && !trybBiblioteki);
 
   const zmienSz = (f: (s: Szablon) => Szablon, klucz?: string) =>
     zmien((p) => k.zmienSzablon(p, id, f), klucz ? { klucz: `${k.segment}:${klucz}` } : {});
@@ -567,32 +571,42 @@ const teSameWymiary = (s: Szablon, w: WymiaryKarty) =>
   s.rozmiar.wysokosc === w.wys &&
   (s.promienRogow ?? 0) === w.promien;
 
+/** Aktualizuje rekord tyłu w „Moich szablonach” (`zrodlo`) treścią tyłu z projektu samego tyłu. */
+async function synchronizujTyl(projekt: Projekt, rewersId: string): Promise<void> {
+  if (!czyProjektRewersowy(projekt)) return;
+  const r = projekt.rewersy?.find((x) => x.id === rewersId);
+  const idWpisu = r?.zrodlo?.id;
+  if (!r || !idWpisu) return;
+  const wpis = await baza().szablonBiblioteki(idWpisu);
+  if (wpis?.rodzaj !== 'rewers') return;
+  const zapisany = await baza().zapiszSzablonWBibliotece({
+    ...wpis,
+    nazwa: r.nazwa,
+    rewers: r,
+    role: roleSzablonu(r, projekt.role),
+  });
+  await zapiszMiniatureWpisuSzablonu(zapisany);
+}
+
 /**
- * Tył zaprojektowany w edytorze trafia do biblioteki tyłów przeglądarki (po zapisaniu oraz przy
- * opuszczeniu edytora bez niezapisanych zmian), żeby można go było wybrać przy dowolnej karcie.
+ * Projekt samego tyłu (dawny projektant tyłu z kreatora): zapisany tył aktualizuje swój rekord
+ * w „Moich szablonach” – po zapisie i przy wyjściu z edytora (wtedy stan ostatnio zapisany).
+ * Zwykłe kopie tyłów w projektach się nie synchronizują (Plan S).
  */
-function useZapisTyluWBibliotece(edycja: ProjektWEdycji, rewersId: string, aktywny: boolean) {
+function useSynchronizacjaProjektuTylu(edycja: ProjektWEdycji, rewersId: string, aktywny: boolean) {
   const { projekt, dane, niezapisane, zapis, wersja } = edycja;
-  const aktualny = useRef<{ projekt: Projekt; dane: DaneZasobow } | undefined>(undefined);
-  // Zapis ręczny: przy wyjściu do biblioteki trafia tylko stan zapisany w projekcie.
+  const zapisany = useRef<Projekt | undefined>(undefined);
   useEffect(() => {
-    aktualny.current = aktywny && !niezapisane ? { projekt, dane } : undefined;
-  }, [projekt, dane, niezapisane, aktywny]);
+    zapisany.current = aktywny && !niezapisane ? projekt : undefined;
+  }, [projekt, niezapisane, aktywny]);
   useEffect(() => {
     if (!aktywny || zapis.stan !== 'zapisano') return;
-    void import('../rewersyGlobalne')
-      .then(({ zapiszRewersGlobalnie }) => zapiszRewersGlobalnie(projekt, dane, rewersId))
-      .catch(() => undefined);
-  }, [zapis.stan, wersja, dane, projekt, aktywny, rewersId]);
+    void synchronizujTyl(projekt, rewersId).catch(() => undefined);
+  }, [aktywny, zapis.stan, wersja, dane, projekt, rewersId]);
   useEffect(
     () => () => {
-      const stan = aktualny.current;
-      if (!stan) return;
-      void import('../rewersyGlobalne')
-        .then(({ zapiszRewersGlobalnie }) =>
-          zapiszRewersGlobalnie(stan.projekt, stan.dane, rewersId),
-        )
-        .catch(() => undefined);
+      const p = zapisany.current;
+      if (p) void synchronizujTyl(p, rewersId).catch(() => undefined);
     },
     [rewersId],
   );

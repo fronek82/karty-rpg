@@ -139,9 +139,12 @@ export async function paczkaTyluZProjektu(zrodlo: {
 }): Promise<import('../dane/archiwum').PaczkaRewersu> {
   const { eksportujRewers, importujRewers } = await import('../dane/archiwum');
   const { projekt, zasoby } = await baza().wczytaj(zrodlo.projektId);
-  return importujRewers(eksportujRewers(projekt, zasoby, zrodlo.rewersId), {
+  const paczka = importujRewers(eksportujRewers(projekt, zasoby, zrodlo.rewersId), {
     bezLimituPikseli: true,
   });
+  // Kopia zna rekord w „Moich szablonach” oryginału (plik eksportu go nie niesie).
+  const zMoich = projekt.rewersy?.find((r) => r.id === zrodlo.rewersId)?.zrodlo;
+  return zMoich ? { ...paczka, rewers: { ...paczka.rewers, zrodlo: zMoich } } : paczka;
 }
 
 /** Dołącza kopię tyłu z paczki do projektu (z rolami czcionek) i przypisuje ją funkcją `przypisz`. */
@@ -204,18 +207,31 @@ export async function nowyProjektZTylemKreatora(
     nowyTyl('rewers', { ...u, nazwa }, t('kreator.grafikaTylu')),
   );
   const taliaId = zTylem.talie[0]?.id;
-  const projekt = taliaId
+  const zPrzypisaniem = taliaId
     ? przypiszRewers(zTylem, { rodzaj: 'talia', id: taliaId }, rewersId)
     : zTylem;
+  // Nowy tył od razu trafia do „Moich szablonów” (osobny rekord – bez łączenia z innym pustym
+  // tyłem); kopia w projekcie zna swoje źródło, a zapisy w edytorze tyłu aktualizują ten rekord.
+  const tyl = zPrzypisaniem.rewersy?.find((r) => r.id === rewersId);
+  const zrodlo = tyl
+    ? await Promise.resolve()
+        .then(() =>
+          baza().dodajRewersDoBiblioteki(tyl, zPrzypisaniem.role, { bezDeduplikacji: true }),
+        )
+        .then((w) => ({ id: w.id, hash: w.hash }))
+        .catch(() => undefined)
+    : undefined;
+  const projekt = zrodlo
+    ? {
+        ...zPrzypisaniem,
+        rewersy: (zPrzypisaniem.rewersy ?? []).map((r) =>
+          r.id === rewersId ? { ...r, zrodlo } : r,
+        ),
+      }
+    : zPrzypisaniem;
   const id = await zapiszNowyProjekt(projekt, zasoby);
-  const [{ zapiszRewersGlobalnie }, { zapiszMiniatureRewersu }] = await Promise.all([
-    import('./rewersyGlobalne'),
-    import('./miniaturaRewersu'),
-  ]);
-  await Promise.all([
-    zapiszRewersGlobalnie(projekt, zasoby, rewersId).catch(() => undefined),
-    zapiszMiniatureRewersu(projekt, zasoby, rewersId).catch(() => undefined),
-  ]);
+  const { zapiszMiniatureRewersu } = await import('./miniaturaRewersu');
+  await zapiszMiniatureRewersu(projekt, zasoby, rewersId).catch(() => undefined);
   return { id, rewersId };
 }
 
