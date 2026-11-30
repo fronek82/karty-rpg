@@ -115,6 +115,8 @@ export function StronaBiblioteki({
   const [potwierdzenie, ustawPotwierdzenie] = useState<{
     wpis: WpisBiblioteki;
     projekty: string[];
+    /** Nazwy szablonów z „Moich szablonów”, które używają wpisu. */
+    szablony: string[];
     /** Szablony (karty) z wpisem jako wzorem tła. */
     tla: number;
   }>();
@@ -157,11 +159,17 @@ export function StronaBiblioteki({
   const usun = (w: WpisBiblioteki, mimoTo = false) =>
     wykonaj(async () => {
       if (!mimoTo) {
-        const uzycia = await baza().projektyUzywajace(w.id);
-        const projekty = uzycia.map((p) => p.nazwa);
-        if (projekty.length > 0) {
+        const uzycia = await baza().uzyciaWpisuBiblioteki(w.id);
+        if (uzycia.length > 0) {
+          const nazwy = (r: 'projekt' | 'szablon') =>
+            uzycia.filter((u) => u.rodzaj === r).map((u) => u.nazwa);
           const tla = uzycia.reduce((n, p) => n + (p.tla ?? 0), 0);
-          ustawPotwierdzenie({ wpis: w, projekty, tla });
+          ustawPotwierdzenie({
+            wpis: w,
+            projekty: nazwy('projekt'),
+            szablony: nazwy('szablon'),
+            tla,
+          });
           return '';
         }
       }
@@ -314,11 +322,24 @@ export function StronaBiblioteki({
       {potwierdzenie && (
         <div role="alert" className="uwaga" data-testid="ostrzezenie-usuwania">
           <p>
-            {t('biblioteki.usunUzywany', {
-              nazwa: potwierdzenie.wpis.nazwa,
-              liczba: potwierdzenie.projekty.length,
-              projekty: potwierdzenie.projekty.join(', '),
-            })}
+            {potwierdzenie.projekty.length > 0 &&
+              t('biblioteki.usunUzywany', {
+                nazwa: potwierdzenie.wpis.nazwa,
+                liczba: potwierdzenie.projekty.length,
+                projekty: potwierdzenie.projekty.join(', '),
+              })}
+            {potwierdzenie.szablony.length > 0 && (
+              <>
+                {potwierdzenie.projekty.length > 0 && ' '}
+                <span data-testid="ostrzezenie-szablonow">
+                  {t('biblioteki.usunUzywanySzablony', {
+                    nazwa: potwierdzenie.wpis.nazwa,
+                    liczba: potwierdzenie.szablony.length,
+                    szablony: potwierdzenie.szablony.join(', '),
+                  })}
+                </span>
+              </>
+            )}
             {potwierdzenie.tla > 0 && (
               <>
                 {' '}

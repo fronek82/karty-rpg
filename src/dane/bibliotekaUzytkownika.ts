@@ -154,7 +154,9 @@ export const obrazyRamek = (elementy: readonly ElementOzdobny[]): Set<string> =>
  * Obrazy, których używa sam dokument projektu: stałe obrazy i tekstury szablonów i rewersów,
  * podkłady, wartości pól obrazu w kartach (bez obrazów ramek 9-slice).
  */
-export function obrazyUzyteWDokumencie(p: Projekt): Set<string> {
+export function obrazyUzyteWDokumencie(
+  p: Pick<Projekt, 'szablony' | 'rewersy' | 'talie'>,
+): Set<string> {
   const wynik = new Set<string>();
   for (const s of [...p.szablony, ...(p.rewersy ?? [])])
     for (const id of zasobySzablonu(s)) wynik.add(id);
@@ -177,5 +179,5 @@ export function obrazyUzyteWDokumencie(p: Projekt): Set<string> {
 }
 
 /** Id elementów ozdobnych używanych w szablonach i rewersach projektu. */
-export const elementyUzyteWDokumencie = (p: Projekt): Set<string> =>
+export const elementyUzyteWDokumencie = (p: Pick<Projekt, 'szablony' | 'rewersy'>): Set<string> =>
   new Set([...p.szablony, ...(p.rewersy ?? [])].flatMap(odwolaniaDoElementow));

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { UzycieWpisuBiblioteki } from '../../dane/baza';
 import { zmienionyElement, type ZmianaElementu } from '../../dane/biblioteka';
 import { elementZWpisu, type WpisBiblioteki } from '../../dane/bibliotekaUzytkownika';
 import { t } from '../../i18n';
@@ -21,6 +22,13 @@ export const RODZAJE_ELEMENTU: RodzajElementu[] = [
   'ksztalt',
   'ramka9',
 ];
+
+/** Nazwy projektów albo szablonów z listy użyć, rozdzielone przecinkami. */
+const nazwyUzyc = (uzycia: readonly UzycieWpisuBiblioteki[], rodzaj: 'projekt' | 'szablon') =>
+  uzycia
+    .filter((u) => u.rodzaj === rodzaj)
+    .map((u) => u.nazwa)
+    .join(', ');
 
 export function Przyciski<T extends string>({
   etykieta,
@@ -113,11 +121,11 @@ export function EdytorOzdobnika({
   const nazwa =
     edytowana ?? (zatwierdzona && wpis.nazwa === zatwierdzona.z ? zatwierdzona.na : wpis.nazwa);
   const [blad, ustawBlad] = useState<string>();
-  const [uzywajace, ustawUzywajace] = useState<{ id: string; nazwa: string }[]>();
+  const [uzywajace, ustawUzywajace] = useState<UzycieWpisuBiblioteki[]>();
   useEffect(() => {
     let aktywny = true;
     void baza()
-      .projektyUzywajace(wpis.id)
+      .uzyciaWpisuBiblioteki(wpis.id)
       .then((l) => aktywny && ustawUzywajace(l));
     return () => {
       aktywny = false;
@@ -220,9 +228,20 @@ export function EdytorOzdobnika({
       )}
       {uzywajace && (
         <p className="podpis" data-testid="uzycie-elementu">
-          {uzywajace.length > 0
-            ? t('biblioteki.uzywanyW', { projekty: uzywajace.map((p) => p.nazwa).join(', ') })
-            : t('biblioteki.nieuzywany')}
+          {uzywajace.length === 0
+            ? t('biblioteki.nieuzywany')
+            : [
+                ...(uzywajace.some((u) => u.rodzaj === 'projekt')
+                  ? [t('biblioteki.uzywanyW', { projekty: nazwyUzyc(uzywajace, 'projekt') })]
+                  : []),
+                ...(uzywajace.some((u) => u.rodzaj === 'szablon')
+                  ? [
+                      t('biblioteki.uzywanyWSzablonach', {
+                        szablony: nazwyUzyc(uzywajace, 'szablon'),
+                      }),
+                    ]
+                  : []),
+              ].join(' ')}
         </p>
       )}
     </section>
