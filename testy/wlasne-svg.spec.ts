@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   doBibliotekiOzdobnikow,
   dodaj,
-  kreator,
+  kreatorSzablonu,
   karta,
   panel,
   sekcja,
@@ -17,7 +17,7 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 test('import SVG: raport „co pominięto”, użycie jako kształt wartości i narożnik, usuwanie', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Własne SVG',
     format: 'Standard / Poker',
     rogi: 3,
@@ -120,7 +120,7 @@ test('import SVG: raport „co pominięto”, użycie jako kształt wartości i 
 });
 
 test('uszkodzone i nieobsługiwane pliki są odrzucane z komunikatem', async ({ page }) => {
-  await kreator(page, { nazwa: 'Błędy', format: 'Standard / Poker', uklad: 'Pusta karta' });
+  await kreatorSzablonu(page, { nazwa: 'Błędy', format: 'Standard / Poker', uklad: 'Pusta karta' });
   await doBibliotekiOzdobnikow(page);
   const wejscie = page.getByTestId('plik-svg');
   await wejscie.setInputFiles({

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { karta, kreator, panel, sekcja } from './szablonUI';
+import { karta, kreatorSzablonu, panel, sekcja } from './szablonUI';
 
 /** M2b-7, N8: ramka 9-slice – import PNG do biblioteki użytkownika, edytor wcięć, użycie jako ramka karty. */
 
@@ -8,7 +8,7 @@ test.use({ viewport: { width: 1440, height: 1250 } });
 test('ramka 9-slice z PNG: edytor wcięć, podglądy, dpi i użycie w panelu Ramka', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Ramka PNG',
     format: 'Standard / Poker',
     rogi: 0,

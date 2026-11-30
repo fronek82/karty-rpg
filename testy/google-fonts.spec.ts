@@ -11,7 +11,7 @@ import { RejestrCzcionek, wczytajCzcionke } from '../src/silnik/czcionki';
 import { scenaDoSvg } from '../src/silnik/svg';
 import { porownaj, przygotujStrone } from './pdfSvg';
 import { otworzDruk, otworzUstawieniaAplikacji, panelDruku, rozwinSekcje, zapisano } from './pomoc';
-import { dodaj, kartaWKrokuKart, kreator } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreatorSzablonu } from './szablonUI';
 
 /**
  * M4-6: Kuratorowany katalog Google Fonts – zapis lokalny wariantów,
@@ -148,7 +148,7 @@ test('katalog Google Fonts E2E: błąd sieci, zapis lokalny, polskie znaki, prac
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta czcionek',
     format: 'Poker',
     uklad: 'Swobodny',

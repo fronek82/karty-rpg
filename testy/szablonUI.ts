@@ -37,6 +37,79 @@ export async function kreator(
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
 }
 
+/** Dawne nazwy układów kreatora → przyciski „Układ startowy” w oknie „Nowy szablon”. */
+const UKLADY_OKNA: Record<string, string> = {
+  'Pusta karta': 'Pusta, w kolumnie',
+  Swobodny: 'Pusta, swobodna',
+  'Swobodny: pola w dowolnych miejscach': 'Pusta, swobodna',
+  'Tytuł i opis': 'Tytuł i opis',
+  'Tytuł, siatka 2×2, opis i stopka': 'Tytuł, siatka 2×2, stopka',
+};
+
+/**
+ * Nowy szablon w „Moich szablonach”: Start → „Nowy szablon” (nazwa, rozmiar, strona, układ
+ * startowy) → edytor `#/szablon/<id>`. Zwraca adres edytora.
+ */
+export async function nowySzablon(
+  page: Page,
+  o: { nazwa: string; tyl?: boolean; format?: string; pozioma?: boolean; uklad?: string },
+) {
+  await page.goto('./');
+  await page.getByTestId('start-nowy-szablon').click();
+  const okno = page.getByTestId('okno-nowy-szablon');
+  await okno.getByLabel('Nazwa szablonu').fill(o.nazwa);
+  if (o.pozioma) await okno.getByRole('button', { name: 'Poziomo', exact: true }).click();
+  if (o.format) await okno.locator('.np-format-btn', { hasText: o.format }).first().click();
+  if (o.tyl) await okno.getByRole('button', { name: /^Tył/ }).click();
+  if (o.uklad)
+    await okno
+      .getByRole('group', { name: 'Układ startowy' })
+      .getByRole('button', { name: UKLADY_OKNA[o.uklad] ?? o.uklad, exact: true })
+      .click();
+  await okno.getByRole('button', { name: 'Utwórz szablon' }).click();
+  await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
+  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
+  return page.url();
+}
+
+/**
+ * Jak dawny `kreator`, ale ścieżką „Moich szablonów” (A2): okno „Nowy szablon”, a rogi i kolor
+ * karty w panelu „Karta” edytora `#/szablon/<id>`. Kroki Karty – `kartaWKrokuKart`.
+ */
+export async function kreatorSzablonu(
+  page: Page,
+  o: {
+    nazwa: string;
+    format?: string;
+    pozioma?: boolean;
+    rogi?: number;
+    kolor?: string;
+    uklad: string;
+  },
+) {
+  const adres = await nowySzablon(page, o);
+  if (o.rogi !== undefined || o.kolor) {
+    await karta(page);
+    if (o.rogi !== undefined) {
+      await page.locator('#karta-promien').fill(String(o.rogi));
+      await page.locator('#karta-promien').press('Tab');
+    }
+    if (o.kolor) {
+      const tlo = await sekcja(page, 'Tło karty');
+      await tlo.locator('#karta-tlo-kolor').fill(o.kolor);
+    }
+    // Dawny kreator kończył się zapisanym szablonem – tu tak samo.
+    await zapisano(page);
+  }
+  return adres;
+}
+
+/** „Zrób karty z tego szablonu →” (albo „…z tym tyłem →”): nowy projekt, krok Karty. */
+export async function zrobKarty(page: Page) {
+  await page.getByTestId('zrob-karty-z-szablonu').click();
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
+}
+
 /** Zaznacza element w drzewie po nazwie (początek etykiety „Nazwa – Typ”). */
 export async function zaznacz(page: Page, nazwa: string, nr = 0) {
   const el = drzewo(page)
@@ -206,7 +279,8 @@ export async function karta(page: Page) {
  * z lewego paska „W projekcie”, pola wypełnione w prawym panelu „Karta”. Zwraca ten panel.
  */
 export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<string, string>) {
-  if (!/\/karty$/.test(page.url()))
+  if (/#\/szablon\//.test(page.url())) await zrobKarty(page);
+  else if (!/\/karty$/.test(page.url()))
     await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
   await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
   // Pasek i kafelki rysują się razem – liczba kart dopiero po pojawieniu się paska.
@@ -235,6 +309,7 @@ export async function kartaWStarymEdytorze(
   szablon: string,
   dane: Record<string, string>,
 ) {
+  if (/#\/szablon\//.test(page.url())) await zrobKarty(page);
   const id = /#\/projekt\/([^/?]+)/.exec(page.url())![1]!;
   await zapisano(page);
   await page.goto(`./#/projekt/${id}`);

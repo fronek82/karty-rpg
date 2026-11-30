@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { kartaWKrokuKart, kreator, panel, zaznacz } from './szablonUI';
+import { kartaWKrokuKart, kreatorSzablonu, panel, zaznacz } from './szablonUI';
 import { kliknijPobierzPdf, otworzDruk } from './pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
 
@@ -9,7 +9,7 @@ test('listy i ikony zachowują wygląd w edytorze, na arkuszu i w pobranych plik
 }) => {
   const opis =
     '1. Najpierw sprawdź znak :star: i zdecyduj, jak poprowadzisz dalszą drogę.\n8. Wytnij :scissors: gotową kartę.';
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta wyprawy',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
