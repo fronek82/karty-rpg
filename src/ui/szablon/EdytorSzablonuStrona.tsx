@@ -28,6 +28,7 @@ import { zapiszZakladkeStart } from '../start/ListaProjektow';
 import { polaczElementy, useElementyOzdobne } from '../useBiblioteka';
 import type { ProjektWEdycji, StanZapisu } from '../useProjekt';
 import { zasobyProjektu } from '../zasobyProjektu';
+import { BlokadaEdytora } from './BlokadaEdytora';
 import type { PlikSzablonuEdytora, TrybBibliotekiEdytora } from './EdytorDrzewa';
 import { EdytorKarty } from './EdytorKarty';
 
@@ -441,6 +442,7 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
   const [kopiaWlasna, ustawKopieWlasna] = useState<{ adres: string; tekst: string }>();
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
   const [trwaZakladanie, ustawTrwaZakladanie] = useState(false);
+  const zakladanieRef = useRef(false);
   const { pasek: pasekKomunikatu, pokaz: pokazKomunikat } = usePasekKomunikatu();
 
   if (stan.typ === 'blad') {
@@ -577,16 +579,12 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
   // Nowy projekt z tym szablonem (przód) albo z tym tyłem jako tyłem talii; otwiera krok Karty.
   // Niezapisane zmiany najpierw trafiają do „Moich szablonów” – projekt dostaje ich kopię.
   const zrobKarty = async () => {
-    if (trwaZakladanie) return;
+    // Ref, nie stan: dwa kliknięcia w tym samym ticku nie założą dwóch projektów.
+    if (zakladanieRef.current) return;
+    zakladanieRef.current = true;
     ustawTrwaZakladanie(true);
     try {
       if (edycja.niezapisane) await edycja.zapiszTeraz();
-    } catch {
-      // Błąd zapisu pokazuje wskaźnik zapisu w górnym pasku; przycisk znów działa.
-      ustawTrwaZakladanie(false);
-      return;
-    }
-    try {
       const id = await nowyProjektZSzablonowBiblioteki(
         strona === 'przod'
           ? { nazwa: biezacaNazwa, szablonIds: [wpis.id] }
@@ -594,6 +592,7 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
       );
       window.location.hash = `#/projekt/${encodeURIComponent(id)}/karty`;
     } catch (e) {
+      zakladanieRef.current = false;
       ustawTrwaZakladanie(false);
       pokazKomunikat({
         tekst: t('szablony.bladZrobKarty', { powod: e instanceof Error ? e.message : String(e) }),
@@ -622,16 +621,20 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
 
   return (
     <>
-      <EdytorKarty
-        key={`${strona}:${idKarty}`}
-        edycja={edycja}
-        strona={strona}
-        id={idKarty}
-        trybBiblioteki={trybBiblioteki}
-        duplikujWlasne={duplikujWlasne}
-        {...(kopiaWlasna ? { kopiaWlasna } : {})}
-        plikSzablonuWlasny={plikSzablonuWlasny}
-      />
+      {/* Od „Zrób karty…” do przejścia do kroku Karty edytor jest zablokowany: projekt dostaje
+          kopię szablonu z chwili zapisu, więc późniejsze zmiany by przepadły. */}
+      <BlokadaEdytora aktywna={trwaZakladanie}>
+        <EdytorKarty
+          key={`${strona}:${idKarty}`}
+          edycja={edycja}
+          strona={strona}
+          id={idKarty}
+          trybBiblioteki={trybBiblioteki}
+          duplikujWlasne={duplikujWlasne}
+          {...(kopiaWlasna ? { kopiaWlasna } : {})}
+          plikSzablonuWlasny={plikSzablonuWlasny}
+        />
+      </BlokadaEdytora>
       {pasekKomunikatu}
       {potwierdzUsuniecie && (
         <OknoModalne
