@@ -121,11 +121,22 @@ export function scenyZadaniaPdf(z: ZadaniePdf) {
   });
 }
 
+/** Wynik budowy PDF: bajty i id obrazów, których nie dało się osadzić (np. uszkodzonych). */
+export interface WynikPdf {
+  bajty: Uint8Array;
+  pominieteObrazy: string[];
+}
+
 /** Buduje arkusze i PDF (w workerze albo – awaryjnie – w wątku głównym). */
 export async function zbudujPdf(z: ZadaniePdf): Promise<Uint8Array> {
+  return (await zbudujPdfZRaportem(z)).bajty;
+}
+
+/** Jak `zbudujPdf`, ale zwraca też listę pominiętych obrazów (do ostrzeżenia w interfejsie). */
+export async function zbudujPdfZRaportem(z: ZadaniePdf): Promise<WynikPdf> {
   const obrazy = new Map(z.obrazy.map((o) => [o.id, o]));
   const sceny = scenyZadaniaPdf(z);
-  const { bajty } = await scenyDoPdf(sceny, {
+  const { bajty, pominieteObrazy } = await scenyDoPdf(sceny, {
     tytul: z.tytul,
     ...(z.warstwaTekstowa ? { warstwaTekstowa: true } : {}),
     obraz: (id) => {
@@ -133,5 +144,5 @@ export async function zbudujPdf(z: ZadaniePdf): Promise<Uint8Array> {
       return o ? { dane: o.dane, format: o.format } : undefined;
     },
   });
-  return bajty;
+  return { bajty, pominieteObrazy };
 }

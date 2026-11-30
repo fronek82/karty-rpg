@@ -1337,6 +1337,8 @@ export const pl = {
   'pobierz.rasteryzacja': 'Tworzę obrazy… {gotowe}/{razem}',
   'pobierz.obrazyGotowe': 'Obrazy gotowe – sprawdź pobrane pliki.',
   'pobierz.bladObrazow': 'Nie udało się utworzyć obrazów: {szczegoly}',
+  'pobierz.brakKartDoDruku': 'Wszystkie karty są odznaczone – nie ma czego drukować.',
+  'pobierz.pominieteObrazy': 'Pominięto uszkodzone obrazy ({liczba}): {lista}.',
   'pobierz.ostrzezenieStrefy':
     'Uwaga – kart w strefie przycięcia przy krawędzi (punkt foto może je przyciąć): {liczba}.',
   'pobierz.nicDoEksportu': 'Brak stron albo kart do eksportu.',
