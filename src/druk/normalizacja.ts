@@ -21,6 +21,16 @@ const unikalne = (id: string, zajete: Set<string>) => {
   return w;
 };
 
+/**
+ * Kartka bez siatki slotów: mieszane rozmiary albo tryb drukarni z układem „Jedna karta na
+ * stronę”. Karty nie mają przypięć, a ilości są pełnoprawne – normalizacja nic tu nie zmienia
+ * (w układzie pojedynczym rozmieszczenie jest puste, więc wyzerowałaby ilości wszystkich kart).
+ */
+function kartkaBezSiatki(a: Arkusz): boolean {
+  const d = a.ustawienia.drukarnia;
+  return a.ustawienia.rozmiary === 'mieszane' || (!!d?.wlaczony && d.uklad === 'pojedyncza');
+}
+
 /** Czy projekt jest już w modelu kartki (nie trzeba normalizować). */
 export function czyKartkaZnormalizowana(p: Projekt): boolean {
   const uzycia = new Map<string, number>();
@@ -29,9 +39,9 @@ export function czyKartkaZnormalizowana(p: Projekt): boolean {
     p.arkusze.every((a) => {
       const t = p.talie.find((x) => x.id === a.taliaId);
       if (!t || uzycia.get(t.id) !== 1) return false;
-      // Mieszane rozmiary: karty bez slotów i przypięć (kolejność w talii / `Arkusz.kolejnosc`),
-      // grupy talii i ilości są pełnoprawne – nic do normalizacji.
-      if (a.ustawienia.rozmiary === 'mieszane') return true;
+      // Mieszane rozmiary albo jedna karta na stronę: karty bez slotów i przypięć (kolejność
+      // w talii / `Arkusz.kolejnosc`), grupy talii i ilości są pełnoprawne – nic do normalizacji.
+      if (kartkaBezSiatki(a)) return true;
       if (t.grupy?.length) return false;
       const przypiete = new Map<string, number>();
       for (const x of a.przypiete ?? [])
@@ -105,8 +115,8 @@ export function normalizujKartki(
       a = { ...a, taliaId: id };
     }
     uzyteTalie.add(talia.id);
-    // Mieszane rozmiary nie używają slotów ani przypięć – kartka zostaje bez zmian.
-    if (a.ustawienia.rozmiary === 'mieszane') return a;
+    // Mieszane rozmiary i jedna karta na stronę nie używają slotów ani przypięć – bez zmian.
+    if (kartkaBezSiatki(a)) return a;
     const w = zbudujArkusz(a, talia, {
       czcionki: ctx.czcionki,
       szablony,
