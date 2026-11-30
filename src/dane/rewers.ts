@@ -1,3 +1,4 @@
+import { luminancja, skladoweRgb } from '../model/kolory';
 import type { DaneZasobow, Projekt } from '../model/projekt';
 import { czyDwustronnyWlaczony, rewersKarty } from '../model/rewers';
 import {
@@ -168,10 +169,8 @@ export function nowyTyl(
 
 /** Względna jasność koloru `#rrggbb` (0 – czarny, 1 – biały). */
 function jasnosc(kolor: string): number {
-  const m = /^#([0-9a-f]{6})$/i.exec(kolor);
-  if (!m) return 1;
-  const n = parseInt(m[1]!, 16);
-  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  const rgb = skladoweRgb(kolor);
+  return rgb ? luminancja(rgb) / 255 : 1;
 }
 
 export function zmienRewers(p: Projekt, id: string, f: (r: Rewers) => Rewers): Projekt {

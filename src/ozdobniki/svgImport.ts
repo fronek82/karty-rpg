@@ -370,6 +370,8 @@ export function kolorSvg(v: string): string | undefined | null {
       return Math.max(0, Math.min(255, Math.round(x)));
     };
     const h = [kanal(rgb[1]!, rgb[2]!), kanal(rgb[3]!, rgb[4]!), kanal(rgb[5]!, rgb[6]!)];
+    // Np. `rgb(.,1,2)` – kanał bez liczby to nieznany kolor, nie `#NaN…` (audyt C1).
+    if (!h.every(Number.isFinite)) return null;
     return '#' + h.map((c) => c.toString(16).padStart(2, '0')).join('');
   }
   return Object.hasOwn(NAZWANE, s) ? NAZWANE[s]! : null;
@@ -576,7 +578,12 @@ export function importujSvg(
         if (stop) {
           const sc = wlasciwosciStylu(stop.atr.style)['stop-color'] ?? stop.atr['stop-color'];
           const k = sc ? kolorSvg(sc) : '#000000';
-          return k === null ? '#000000' : k;
+          // Nieznany kolor przystanku gradientu – czarny jak dotąd, ale z raportem (audyt C2).
+          if (k === null) {
+            zglos('nieznany-kolor', sc!);
+            return '#000000';
+          }
+          return k;
         }
         const ref = (wezel.atr.href ?? wezel.atr['xlink:href'] ?? '').trim();
         wezel = ref.startsWith('#') ? poId.get(ref.slice(1)) : undefined;
