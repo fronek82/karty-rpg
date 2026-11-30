@@ -71,6 +71,8 @@ interface ZaladowanySzablon {
   powrotEtykieta: string;
 }
 
+type WczytanySzablon = Omit<ZaladowanySzablon, 'powrotHref' | 'powrotEtykieta'>;
+
 type StanSzablonuBiblioteki =
   | { typ: 'ladowanie' }
   | { typ: 'blad'; komunikat: string }
@@ -84,23 +86,38 @@ interface StanEdycjiSzablonu {
   niezapisane: boolean;
 }
 
-function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBiblioteki {
+export function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBiblioteki {
   const [stan, ustawStan] = useState<
     | { typ: 'ladowanie' }
     | { typ: 'blad'; komunikat: string }
-    | { typ: 'gotowy'; dane: ZaladowanySzablon }
+    | { typ: 'gotowy'; dane: WczytanySzablon }
   >({ typ: 'ladowanie' });
 
-  const [ed, ustawEd] = useState<StanEdycjiSzablonu>();
+  const [ed, ustawEdStan] = useState<StanEdycjiSzablonu>();
   const [zapis, ustawZapis] = useState<StanZapisu>({ stan: 'zapisano' });
+  // Wersja, przy której zapis się nie udał – po kolejnej edycji pasek pokazuje „niezapisane”.
+  const [bladPrzyWersji, ustawBladPrzyWersji] = useState<number>();
 
   const refEd = useRef<StanEdycjiSzablonu | undefined>(undefined);
   const refWpis = useRef<WpisSzablonu | undefined>(undefined);
   const { wlasne: wlasneElementy } = useElementyOzdobne();
 
-  useEffect(() => {
-    refEd.current = ed;
-  }, [ed]);
+  // Stan edycji zmieniany zawsze przez `ustawEd`: ref jest aktualny od razu (bez czekania na
+  // render), więc zapis (Ctrl+S) i zmiany z zasobami widzą ostatnią edycję.
+  const ustawEd = useCallback(
+    (
+      z:
+        | StanEdycjiSzablonu
+        | undefined
+        | ((pop: StanEdycjiSzablonu | undefined) => StanEdycjiSzablonu | undefined),
+    ) => {
+      const nowy = typeof z === 'function' ? z(refEd.current) : z;
+      if (nowy === refEd.current) return;
+      refEd.current = nowy;
+      ustawEdStan(nowy);
+    },
+    [],
+  );
 
   // Ostrzeżenie przeglądarki przy zamknięciu karty z niezapisanymi zmianami (jak w useProjekt).
   useEffect(() => {
@@ -124,35 +141,6 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
         }
 
         const kopie = await baza().projektyZKopiaSzablonu(wpis.id);
-        if (!aktywny) return;
-
-        // Kontekst powrotu: z projektu (?powrot=/projekt/<pid>/karty) albo do „Moich szablonów”.
-        const parametry = new URLSearchParams(zapytanie ?? '');
-        const powrotParam = parametry.get('powrot') ?? '';
-        let powrotHref = '#/';
-        let powrotEtykieta = t('szablony.powrotDoSzablonow');
-        const dopasowanieProjektu = /^\/projekt\/([^/]+)/.exec(powrotParam);
-        if (dopasowanieProjektu) {
-          let projektId: string | undefined;
-          try {
-            projektId = decodeURIComponent(dopasowanieProjektu[1]!);
-          } catch {
-            projektId = undefined;
-          }
-          if (projektId) {
-            const lista = await baza().lista();
-            const znaleziony = lista.find((p) => p.id === projektId);
-            const istnieje = znaleziony || (await baza().istnieje(projektId));
-            if (!aktywny) return;
-            if (istnieje) powrotHref = `#${powrotParam}`;
-            else zapiszZakladkeStart('projekty');
-            powrotEtykieta = znaleziony
-              ? t('szablony.wrocDoProjektu', { nazwa: znaleziony.nazwa })
-              : t('ui2.projektyPowrot');
-          }
-        } else {
-          zapiszZakladkeStart('szablony');
-        }
         if (!aktywny) return;
 
         // Syntetyczny projekt nośny dla EdytorKarty (czcionki domyślne + zasoby globalne).
@@ -184,12 +172,7 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
         ustawZapis({ stan: 'zapisano' });
         ustawStan({
           typ: 'gotowy',
-          dane: {
-            wpis,
-            liczbaKopii: kopie.length,
-            powrotHref,
-            powrotEtykieta,
-          },
+          dane: { wpis, liczbaKopii: kopie.length },
         });
       } catch (e) {
         if (!aktywny) return;
@@ -203,7 +186,51 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
     return () => {
       aktywny = false;
     };
-  }, [id, zapytanie]);
+    // Zmiana samego `?powrot=` nie wczytuje szablonu od nowa (nie gubi niezapisanych zmian).
+  }, [id, ustawEd]);
+
+  // Kontekst powrotu: z projektu (?powrot=/projekt/<pid>/karty) albo do „Moich szablonów”.
+  const [powrot, ustawPowrot] = useState<{ powrotHref: string; powrotEtykieta: string }>();
+  useEffect(() => {
+    let aktywny = true;
+    void (async () => {
+      const parametry = new URLSearchParams(zapytanie ?? '');
+      const powrotParam = parametry.get('powrot') ?? '';
+      let powrotHref = '#/';
+      let powrotEtykieta = t('szablony.powrotDoSzablonow');
+      const dopasowanieProjektu = /^\/projekt\/([^/]+)/.exec(powrotParam);
+      if (dopasowanieProjektu) {
+        let projektId: string | undefined;
+        try {
+          projektId = decodeURIComponent(dopasowanieProjektu[1]!);
+        } catch {
+          projektId = undefined;
+        }
+        if (projektId) {
+          const lista = await baza().lista();
+          const znaleziony = lista.find((p) => p.id === projektId);
+          const istnieje = znaleziony || (await baza().istnieje(projektId));
+          if (!aktywny) return;
+          if (istnieje) powrotHref = `#${powrotParam}`;
+          else zapiszZakladkeStart('projekty');
+          powrotEtykieta = znaleziony
+            ? t('szablony.wrocDoProjektu', { nazwa: znaleziony.nazwa })
+            : t('ui2.projektyPowrot');
+        }
+      } else {
+        zapiszZakladkeStart('szablony');
+      }
+      if (!aktywny) return;
+
+      ustawPowrot({ powrotHref, powrotEtykieta });
+    })().catch(() => {
+      if (aktywny)
+        ustawPowrot({ powrotHref: '#/', powrotEtykieta: t('szablony.powrotDoSzablonow') });
+    });
+    return () => {
+      aktywny = false;
+    };
+  }, [zapytanie]);
 
   const projektZElementami = useMemo(() => {
     if (!ed) return undefined;
@@ -236,36 +263,57 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
         niezapisane: true,
       };
     });
-  }, []);
+  }, [ustawEd]);
 
   const zmienZZasobami = useCallback(
     async (f: (p: Projekt, d: DaneZasobow) => { projekt: Projekt; dane: DaneZasobow }) => {
       const biezacy = refEd.current;
       if (!biezacy) return;
       const wynik = f(biezacy.projekt, biezacy.dane);
-      const dodane = await dodajNoweDoBiblioteki(biezacy.projekt, wynik.projekt, wynik.dane);
-      const przepisany = przepiszZasobyProjektu(wynik.projekt, dodane.obrazy, dodane.elementy);
-      const noweDane = new Map(wynik.dane);
-      for (const [staryId, nowyId] of dodane.obrazy) {
-        const b = noweDane.get(staryId);
-        if (b) {
-          noweDane.delete(staryId);
-          noweDane.set(nowyId, b);
-        }
+      // Zmiana jest widoczna od razu (nowe zasoby z tymczasowymi id), więc edycje zrobione
+      // w trakcie dodawania zasobów do biblioteki nie giną.
+      const po: StanEdycjiSzablonu = {
+        projekt: wynik.projekt,
+        dane: wynik.dane,
+        historia: zapamietaj(biezacy.historia, biezacy.projekt),
+        wersja: biezacy.wersja + 1,
+        niezapisane: true,
+      };
+      ustawEd(po);
+      let dodane: Awaited<ReturnType<typeof dodajNoweDoBiblioteki>>;
+      try {
+        dodane = await dodajNoweDoBiblioteki(biezacy.projekt, wynik.projekt, wynik.dane);
+      } catch (e) {
+        // Jak dotąd: nieudane dodanie zasobów nie zmienia szablonu (o ile nic nie edytowano potem).
+        if (refEd.current === po) ustawEd(biezacy);
+        throw e;
       }
-      ustawEd((pop) =>
-        pop
-          ? {
-              projekt: przepisany,
-              dane: noweDane,
-              historia: zapamietaj(pop.historia, pop.projekt),
-              wersja: pop.wersja + 1,
-              niezapisane: true,
-            }
-          : pop,
-      );
+      if (dodane.obrazy.size === 0 && dodane.elementy.size === 0) return;
+      // Tymczasowe id zastępujemy id z biblioteki w bieżącym stanie i w historii.
+      const przepisz = (p: Projekt) => przepiszZasobyProjektu(p, dodane.obrazy, dodane.elementy);
+      ustawEd((pop) => {
+        if (!pop) return pop;
+        const noweDane = new Map(pop.dane);
+        for (const [staryId, nowyId] of dodane.obrazy) {
+          const b = noweDane.get(staryId);
+          if (b) {
+            noweDane.delete(staryId);
+            noweDane.set(nowyId, b);
+          }
+        }
+        return {
+          ...pop,
+          projekt: przepisz(pop.projekt),
+          dane: noweDane,
+          historia: {
+            ...pop.historia,
+            przeszle: pop.historia.przeszle.map(przepisz),
+            przyszle: pop.historia.przyszle.map(przepisz),
+          },
+        };
+      });
     },
-    [],
+    [ustawEd],
   );
 
   const cofnijEdycje = useCallback(() => {
@@ -281,7 +329,7 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
         niezapisane: true,
       };
     });
-  }, []);
+  }, [ustawEd]);
 
   const ponowEdycje = useCallback(() => {
     ustawEd((pop) => {
@@ -296,7 +344,7 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
         niezapisane: true,
       };
     });
-  }, []);
+  }, [ustawEd]);
 
   const zapiszTeraz = useCallback(async () => {
     const wpis = refWpis.current;
@@ -338,20 +386,21 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
         ustawZapis({ stan: 'niezapisane' });
       }
     } catch (e) {
+      ustawBladPrzyWersji(refEd.current?.wersja);
       ustawZapis({
         stan: 'blad',
         komunikat: e instanceof Error ? e.message : String(e),
       });
       throw e;
     }
-  }, []);
+  }, [ustawEd]);
 
   if (stan.typ === 'blad') return stan;
-  if (stan.typ === 'ladowanie' || !ed || !projektZElementami || !zasoby) {
+  if (stan.typ === 'ladowanie' || !ed || !projektZElementami || !zasoby || !powrot) {
     return { typ: 'ladowanie' };
   }
   const stanZapisuEfektywny: StanZapisu =
-    zapis.stan === 'zapisywanie' || zapis.stan === 'blad'
+    zapis.stan === 'zapisywanie' || (zapis.stan === 'blad' && bladPrzyWersji === ed.wersja)
       ? zapis
       : ed.niezapisane
         ? { stan: 'niezapisane' }
@@ -375,7 +424,7 @@ function useSzablonBiblioteki(id: string, zapytanie?: string): StanSzablonuBibli
   };
   return {
     typ: 'gotowy',
-    dane: stan.dane,
+    dane: { ...stan.dane, ...powrot },
     edycja,
   };
 }
