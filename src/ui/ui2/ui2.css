@@ -42,18 +42,6 @@
   border-bottom: 1.5px solid var(--tekst);
 }
 
-.ui2-obszar-roboczy {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--tlo-robocze);
-  background-image: radial-gradient(var(--kropki-robocze) 1px, transparent 1px);
-  background-size: 16px 16px;
-}
-
 .ui2-pasek-stanu {
   height: var(--ui2-stan-h);
   flex-shrink: 0;
@@ -317,27 +305,6 @@ a.ui2-krok:hover {
 .ui2-przycisk-glowny:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.ui2-przycisk-kontur {
-  height: 40px;
-  padding: 0 14px;
-  background: transparent;
-  color: var(--tekst);
-  border: 1.5px solid var(--tekst);
-  border-radius: 0;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-}
-
-.ui2-przycisk-kontur:hover:not(:disabled) {
-  background: var(--tlo-pasek);
-  color: var(--tekst);
 }
 
 /* Menu ustawień w nagłówku projektu */

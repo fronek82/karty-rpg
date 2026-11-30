@@ -51,29 +51,6 @@
   z-index: 30;
 }
 
-.edytor-ui2-nowy-szablon {
-  height: 30px;
-  margin: 0 0 4px 4px;
-  padding: 0 10px;
-  background: transparent;
-  color: var(--tekst);
-  border: 1.5px dashed var(--tekst);
-  border-radius: 0;
-  font-weight: 700;
-  font-size: 12px;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.edytor-ui2-nowy-szablon:hover {
-  background: var(--tlo);
-  color: var(--tekst);
-}
-
 .edytor-ui2-menu-opakowanie {
   position: relative;
   display: inline-flex;

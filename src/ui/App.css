@@ -248,131 +248,6 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-/* --- Start --- */
-
-.start-naglowek {
-  text-align: center;
-  padding: 1.5rem 0 0.4rem;
-}
-
-.start-baner {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.15rem;
-  text-align: left;
-}
-
-.start-baner-ikona {
-  width: 5.25rem;
-  height: auto;
-  flex-shrink: 0;
-}
-
-.start-baner-karta-obrys {
-  fill: var(--pole);
-  stroke: currentColor;
-  stroke-width: 2.6;
-}
-
-.start-baner-karta-ramka {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.1;
-  stroke-opacity: 0.55;
-}
-
-.start-baner-karta-znak {
-  fill: currentColor;
-}
-
-.start-baner-karta-lewa {
-  color: var(--bordo);
-}
-
-.start-baner-karta-srodek {
-  color: var(--akcent);
-}
-
-.start-baner-karta-prawa {
-  color: var(--kolor-2);
-}
-
-[data-theme='dark'] .start-baner-karta-lewa {
-  color: var(--kolor-1);
-}
-
-[data-theme='dark'] .start-baner-karta-srodek {
-  color: var(--zaznaczenie);
-}
-
-.start-baner-tytul {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.start-baner-glowny {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 700;
-  font-size: clamp(1.6rem, 2.8vw + 0.5rem, 2.35rem);
-  line-height: 1.1;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--tytul);
-}
-
-.start-baner-podtytul {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  font-weight: 500;
-  font-size: clamp(0.95rem, 1.1vw + 0.45rem, 1.15rem);
-  line-height: 1.3;
-  letter-spacing: 0.02em;
-  color: var(--tekst);
-  margin-top: 0.2rem;
-}
-
-@media (max-width: 560px) {
-  .start-baner {
-    flex-direction: column;
-    gap: 0.55rem;
-    text-align: center;
-  }
-
-  .start-baner-tytul {
-    align-items: center;
-  }
-}
-
-.start-naglowek p {
-  margin: 0.65rem 0 0;
-  color: var(--tekst-przygaszony);
-}
-
-.start-kolumny {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
-  padding-top: 1.6rem;
-  align-items: start;
-}
-
-@media (min-width: 900px) {
-  .start-kolumny {
-    grid-template-columns: 260px minmax(0, 1fr) 240px;
-  }
-
-  .start-kolumny > .start-menu,
-  .start-kolumny > .panel-importu {
-    padding-top: 1.5rem;
-  }
-}
-
 .etykieta-sekcji {
   margin: 0 0 0.65rem;
   font-size: 0.78rem;
@@ -397,74 +272,6 @@ textarea:focus-visible {
   margin-top: 0.75rem;
 }
 
-/* Wsparcie autora (Buy Me a Coffee) pod menu „Nowy szablon”: większy odstęp niż między kafelkami. */
-.start-menu .start-wsparcie {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 1.3rem;
-}
-
-.start-wsparcie-podpis {
-  margin: 0;
-  font-size: 0.75rem;
-  text-align: center;
-  color: var(--tekst-przygaszony);
-}
-
-a.start-wsparcie-przycisk {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  box-sizing: border-box;
-  width: 90%;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--wsparcie-obrys);
-  border-radius: 8px;
-  background: var(--wsparcie-tlo);
-  color: var(--tekst-wsparcia);
-  font-family:
-    Poppins,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  font-size: 1rem;
-  text-decoration: none;
-  transition: transform 0.12s;
-}
-
-a.start-wsparcie-przycisk:hover {
-  transform: translateY(-1px);
-}
-
-a.start-wsparcie-przycisk:focus-visible {
-  outline: 2px solid var(--tekst);
-  outline-offset: 2px;
-}
-
-.start-wsparcie-ikona {
-  width: 1.4rem;
-  height: 1.4rem;
-  flex: none;
-  fill: none;
-  stroke: var(--wsparcie-filizanka);
-}
-
-.start-wsparcie-ikona .start-wsparcie-kubek {
-  fill: var(--wsparcie-filizanka);
-  stroke: var(--wsparcie-obrys);
-}
-
-@media print {
-  .start-wsparcie {
-    display: none;
-  }
-}
-
 a.pasek-menu {
   display: block;
   padding: 0.85rem 1rem;
@@ -486,32 +293,8 @@ a.pasek-menu span {
   font-size: 0.82rem;
 }
 
-.pasek-menu.pasek-gra-1 {
-  --krok-tlo: var(--krok-gra-1);
-  background: var(--krok-tlo);
-  color: var(--krok-tekst);
-}
-
-.pasek-menu.pasek-gra-2 {
-  --krok-tlo: var(--krok-gra-2);
-  background: var(--krok-tlo);
-  color: var(--krok-tekst);
-}
-
-.pasek-menu.pasek-wlasne-1 {
-  --krok-tlo: var(--krok-wlasne-1);
-  background: var(--krok-tlo);
-  color: var(--krok-tekst);
-}
-
 .pasek-menu.pasek-wlasne-2 {
   --krok-tlo: var(--krok-wlasne-2);
-  background: var(--krok-tlo);
-  color: var(--krok-tekst);
-}
-
-.pasek-menu.pasek-wlasne-3 {
-  --krok-tlo: var(--krok-wlasne-3);
   background: var(--krok-tlo);
   color: var(--krok-tekst);
 }
@@ -567,14 +350,6 @@ a.pasek-menu span {
 :is(a, button).pasek-menu:focus-visible {
   outline: 3px solid var(--zaznaczenie);
   outline-offset: 3px;
-}
-
-/* Kolumny startu bez ramek ogólnego stylu sekcji. */
-.start-kolumny > section {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
 }
 
 /* Panel importu. */
@@ -667,10 +442,6 @@ button.glowny:active:not(:disabled) {
   margin: 0;
 }
 
-.lista-projektow .naglowek-sekcji {
-  margin-bottom: 0.7rem;
-}
-
 .wybor-kolumny {
   display: grid;
   grid-template-columns: 1fr;
@@ -714,11 +485,6 @@ button.pasek-menu span {
   display: block;
   margin-top: 0.15rem;
   font-size: 0.82rem;
-}
-
-/* Opis skrótu pojawia się z podglądem – stała wysokość, żeby menu nie skakało. */
-button.pasek-menu .opis-skrotu {
-  min-height: 1.3em;
 }
 
 /* Aktywna grupa: ramka w kolorze tła strony i obrys tekstu (jak na makiecie). */
@@ -779,20 +545,6 @@ button.pasek-menu[aria-current='true']:focus-visible {
   font-size: 0.88rem;
   font-weight: 400;
   color: var(--tekst-przygaszony);
-}
-
-/* Podświetlenie grupy wskazanej skrótem w menu. */
-.grupa-podgladow.wyrozniona h2 {
-  text-decoration: underline;
-  text-decoration-color: var(--wyroznienie);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
-}
-
-.siatka-ukladow {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 1.1rem;
 }
 
 /* Własne karty: siatka kafelków z podglądem jednej karty (stała wysokość miniatury). */
@@ -900,12 +652,6 @@ button.kafelek-podgladu.szeroki {
   flex-direction: row;
 }
 
-/* Kafelki poza ekranem nie budują układu ani malowania (w każdym zawarty jest duży SVG). */
-.siatka-ukladow > button.kafelek-podgladu {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 17rem;
-}
-
 .miniatura-podgladu {
   display: flex;
   align-items: center;
@@ -942,12 +688,6 @@ button.kafelek-podgladu.szeroki {
 
 .kafelek-podgladu.szeroki .opis-podgladu b {
   font-size: 1.15rem;
-}
-
-.opis-podgladu .opis-tekst {
-  min-height: 2.8em;
-  font-size: 0.92rem;
-  color: var(--tekst-przygaszony);
 }
 
 .opis-podgladu .podpowiedz {
@@ -1080,74 +820,6 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   }
 }
 
-.naglowek-sekcji {
-  margin-bottom: 0.7rem;
-}
-
-.kafelki-gier {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 1.5rem 0 2rem;
-}
-
-.kafelek-gry {
-  flex: 1 1 20rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1.4rem 1.6rem;
-  border: 1px solid var(--obramowanie);
-  border-radius: 0.9rem;
-  background: var(--tlo-panelu);
-  color: var(--tekst);
-  text-decoration: none;
-  text-align: left;
-}
-
-.kafelek-gry.glowny {
-  background: var(--akcent);
-  border-color: var(--akcent);
-  color: var(--akcent-tekst);
-}
-
-.kafelek-gry .tytul-kafelka {
-  font-size: 1.35rem;
-  font-weight: 600;
-}
-
-.kafelek-gry .opis-kafelka {
-  /* Kolor zamiast opacity: >= 4,5:1 na panelu; na wypełnionym (.glowny) pełny biały tekst. */
-  color: var(--tekst-przygaszony);
-  font-size: 0.95rem;
-}
-
-.kafelek-gry.glowny .opis-kafelka {
-  color: var(--akcent-tekst);
-}
-
-.przyciski-ukladow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
-}
-
-.naglowek-sekcji {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-}
-
-.naglowek-sekcji h2 {
-  margin: 0;
-}
-
-.naglowek-sekcji .status {
-  margin: 0;
-}
-
 .kafelki-projektow {
   list-style: none;
   padding: 0;
@@ -1188,143 +860,9 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   display: block;
 }
 
-.kafelek-projektu .miniatura.miniatura-rewersu {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.45rem;
-  background: var(--tlo);
-}
-
-.kafelek-projektu .miniatura.miniatura-rewersu img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  box-shadow: var(--cien);
-}
-
-.kafelek-projektu .miniatura.miniatura-para {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.45rem;
-  background: var(--tlo);
-}
-
-.kafelek-projektu .miniatura.miniatura-para img {
-  max-width: calc(50% - 0.25rem);
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  box-shadow: var(--cien);
-}
-
-.zakladki-listy {
-  display: inline-flex;
-  gap: 0.25rem;
-  margin-bottom: 0.65rem;
-  padding: 0.2rem;
-  background: var(--tlo-panelu);
-  border: 1px solid var(--obramowanie);
-  border-radius: 0.55rem;
-}
-
-.zakladki-listy .zakladka {
-  border: 0;
-  background: transparent;
-  color: var(--tekst-przygaszony);
-  font-weight: 600;
-  padding: 0.35rem 0.85rem;
-  border-radius: 0.4rem;
-}
-
-.zakladki-listy .zakladka.aktywna {
-  background: var(--akcent);
-  color: var(--akcent-tekst);
-}
-
-.filtr-szablonow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-bottom: 0.75rem;
-}
-
-.filtr-szablonow button {
-  font-size: 0.85rem;
-  padding: 0.25rem 0.65rem;
-}
-
-.filtr-szablonow button.aktywny {
-  background: var(--zaznaczenie-tlo);
-  border-color: var(--zaznaczenie);
-  color: var(--tekst);
-  font-weight: 600;
-}
-
-.narzedzia-listy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.narzedzia-listy input[type='search'] {
-  flex: 1 1 12rem;
-  min-width: 0;
-  max-width: 20rem;
-}
-
-.narzedzia-listy label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.pasek-zaznaczenia {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin-bottom: 0.75rem;
-  padding: 0.45rem 0.7rem;
-  background: var(--zaznaczenie-tlo);
-  border: 1px solid var(--zaznaczenie);
-  border-radius: 0.5rem;
-}
-
-.pasek-zaznaczenia label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
-}
-
 .kafelek-projektu.zaznaczony {
   border-color: var(--zaznaczenie);
   outline: 2px solid var(--zaznaczenie);
-}
-
-.kafelek-projektu .wybor-kafelka {
-  position: absolute;
-  top: 0.4rem;
-  left: 0.4rem;
-  display: flex;
-  padding: 0.3rem;
-  background: var(--tlo-panelu);
-  border: 1px solid var(--obramowanie);
-  border-radius: 0.35rem;
-}
-
-.kafelek-projektu .wybor-kafelka input {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0;
 }
 
 .pasek-komunikatu {
@@ -1374,26 +912,11 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   color: var(--tekst-przygaszony);
 }
 
-.opis-projektu {
-  padding: 0.75rem 0.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
 .naglowek-kafelka-projektu {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-.opis-projektu .nazwa {
-  font-weight: 600;
-  color: var(--tekst);
-  text-decoration: none;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .znacznik-strony-karty {
@@ -1416,13 +939,6 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
 .znacznik-strony-karty-rewers {
   background: var(--strona-rewers);
   color: var(--strona-tekst);
-}
-
-.opis-projektu .akcje {
-  display: flex;
-  gap: 0.4rem;
-  margin-top: 0.3rem;
-  flex-wrap: wrap;
 }
 
 /* --- Edytor kartki --- */
@@ -2138,36 +1654,7 @@ label.pole-panelu.wybor input[type='checkbox'] {
   padding: 0.6rem 0.8rem;
   margin-top: 0.8rem;
 }
-.lista-szablonow {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 0.6rem;
-  display: grid;
-  gap: 0.4rem;
-}
-.lista-szablonow li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  justify-content: space-between;
-  align-items: center;
-}
-.akcje-szablonu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-.biblioteka-globalna {
-  margin-block: 0.7rem;
-}
-.biblioteka-globalna > summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.biblioteka-globalna > .lista-szablonow {
-  margin-block-start: 0.6rem;
-  overflow-wrap: anywhere;
-}
+
 .dwa-pola {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2315,16 +1802,7 @@ label.pole-panelu.wybor input[type='checkbox'] {
   width: 1.3em;
   color: var(--tekst-przygaszony);
 }
-.akcje-drzewa {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin: 0.8rem 0 0.4rem;
-}
-.akcje-drzewa button {
-  font-size: 0.82rem;
-  padding: 0.25rem 0.5rem;
-}
+
 .menu-dodaj {
   position: relative;
   width: 100%;
@@ -3137,21 +2615,7 @@ button.maly {
   font-size: 0.8rem;
   white-space: nowrap;
 }
-.narzedzia-podgladu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  width: 100%;
-  justify-content: center;
-}
-.narzedzia-podgladu fieldset {
-  flex: 1 1 14rem;
-  max-width: 24rem;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
+
 .wyrownanie .wiersz-przyciskow {
   display: flex;
   flex-wrap: wrap;
@@ -3192,20 +2656,6 @@ button.maly {
   display: block;
   width: 100%;
   height: auto;
-}
-
-.potwierdzenie-usuniecia {
-  flex-basis: 100%;
-  margin-top: 0.25rem;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--niebezpieczny-obrys);
-  border-radius: 0.4rem;
-  background: var(--tlo);
-}
-
-.potwierdzenie-usuniecia .podpis {
-  margin: 0 0 0.4rem;
-  color: var(--tekst);
 }
 
 .para-stron {
@@ -3668,58 +3118,6 @@ button.maly {
 
 .okno-zasobow-tresc > p {
   margin: 0;
-}
-
-.okno-zasobow-akcje {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.okno-zasobow-sekcja {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.okno-zasobow-sekcja h3 {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--tekst-przygaszony);
-}
-
-.lista-zasobow-okna {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.lista-zasobow-okna li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.6rem;
-  background: var(--pole);
-  border: 1px solid var(--obramowanie);
-  border-radius: 0.4rem;
-}
-
-.lista-zasobow-okna .nazwa-zasobu {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.9rem;
-}
-
-.sekcja-rewersow-globalnych {
-  margin-top: 0.75rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--obramowanie);
 }
 
 .sekcja-eksportu-csv {
