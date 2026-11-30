@@ -1125,7 +1125,9 @@ export class BazaProjektow {
             zmieniono,
             hash,
             role: roleSzablonu(wpis.szablon!, wpis.role),
-            szablon: oczyscSzablonDoBiblioteki(wpis.szablon!, wpis.id, nazwa),
+            szablon: oczyscSzablonDoBiblioteki(wpis.szablon!, wpis.id, nazwa, {
+              zachowajPodklad: true,
+            }),
             ...(wpis.domyslnyRewersId ? { domyslnyRewersId: wpis.domyslnyRewersId } : {}),
           }
         : {

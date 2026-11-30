@@ -445,6 +445,15 @@ describe('biblioteka szablonów: import i eksport plików', () => {
     });
     expect(zmieniony.hash).not.toBe(dodany.hash);
 
+    // Podkład zostaje we wpisie (edytor „Moich szablonów”), ale nie zmienia skrótu treści.
+    const podklad = { zasob: 'obraz-podkladu', przezroczystosc: 30, widoczny: true };
+    const zPodkladem = await baza.zapiszSzablonWBibliotece({
+      ...zmieniony,
+      szablon: { ...zmieniony.szablon!, podklad },
+    });
+    expect(zPodkladem.hash).toBe(zmieniony.hash);
+    expect((await baza.szablonBiblioteki(dodany.id))?.szablon?.podklad).toEqual(podklad);
+
     // Usunięcie i przywrócenie (Cofnij).
     const usuniety = await baza.usunSzablonZBiblioteki(duplikat.id);
     expect(usuniety?.id).toBe(duplikat.id);
