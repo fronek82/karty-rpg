@@ -10,19 +10,29 @@ test('start: wybór gry po polsku, pusta lista projektów', async ({ page }) => 
   await expect(page.getByText('Nie masz jeszcze żadnych projektów.')).toBeVisible();
 });
 
-test('własne karty: menu z importem, kafelki przykładów, bez listy gier; stara trasa działa', async ({
+test('dawne trasy własnych kart i kreatora prowadzą do zakładki „Moje szablony” na Starcie', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne');
-  const naglowek = page.getByRole('heading', { level: 1, name: 'Stwórz własne karty' });
-  await expect(naglowek).toBeVisible();
-  await expect(page.getByRole('link', { name: /Nowy szablon od zera/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Importuj szablon/ })).toBeVisible();
-  await expect(page.locator('[data-podglad]')).toHaveCount(6);
+  // A2: ekran „Stwórz własne karty” i kreator zastąpione oknem „Nowy szablon” na Starcie.
+  for (const trasa of [
+    '#/wlasne',
+    '#/gry/inne',
+    '#/wlasne/nowy',
+    '#/wlasne/nowy/awers',
+    '#/wlasne/nowy/rewers',
+  ]) {
+    await page.goto('./');
+    await page.getByRole('tab', { name: 'Moje projekty' }).click();
+    await page.goto(`./${trasa}`);
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByRole('tab', { name: /^Szablony/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByTestId('start-nowy-szablon')).toBeVisible();
+  }
   for (const gra of ['Dungeons & Dragons', 'Warhammer', 'Jedyny Pierścień'])
     await expect(page.getByText(gra)).toHaveCount(0);
-  await page.goto('./#/gry/inne');
-  await expect(naglowek).toBeVisible();
 });
 
 test('Mausritter: okno „Od czego zaczynamy?” z pustym arkuszem i gotowymi arkuszami', async ({

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { otworzDruk, zapisano } from './pomoc';
+import { kartaWKrokuKart, nowySzablon } from './szablonUI';
 
 test.describe('UI2 R2 – strona główna drukarnia riso', () => {
   test.use({ viewport: { width: 1440, height: 960 } });
@@ -23,26 +25,23 @@ test.describe('UI2 R2 – strona główna drukarnia riso', () => {
     page,
   }) => {
     // Tworzymy dwa projekty: jeden z krótką, drugi z bardzo długą nazwą (3+ linie).
-    await page.goto('./#/wlasne');
-    await page.getByRole('button', { name: 'Karta z opisem', exact: true }).click();
-    await expect(page).toHaveURL(/#\/projekt\//, { timeout: 15000 });
-    const poleNazwy = page.getByLabel('Nazwa projektu');
-    await poleNazwy.fill('Krótki');
-    await page.getByRole('button', { name: /^Zapisz/ }).click();
-    await expect(page.getByText(/Zapisano/)).toBeVisible({ timeout: 10000 });
-
-    await page.goto('./#/wlasne');
-    await page.getByRole('button', { name: 'Blok statystyk', exact: true }).click();
-    await expect(page).toHaveURL(/#\/projekt\//, { timeout: 15000 });
-    await page
-      .getByLabel('Nazwa projektu')
-      .fill(
-        'Bestiariusz: Bardzo Długa Nazwa Projektu Która Zająłaby Trzy Lub Cztery Linie Bez Ucięcia',
-      );
-    await page.getByRole('button', { name: /^Zapisz/ }).click();
-    await expect(page.getByText(/Zapisano/)).toBeVisible({ timeout: 10000 });
+    // Projekty z jedną kartą: szablon z „Moich szablonów” → „Zrób karty…” → krok Karty.
+    const projekt = async (szablon: string, nazwa: string) => {
+      await nowySzablon(page, { nazwa: szablon, uklad: 'Tytuł i opis' });
+      await kartaWKrokuKart(page, szablon, {});
+      // Nazwę projektu zmienia się w kroku Druk (krok Karty nie ma tego pola).
+      await otworzDruk(page);
+      await page.getByLabel('Nazwa projektu').fill(nazwa);
+      await zapisano(page);
+    };
+    await projekt('Karta z opisem', 'Krótki');
+    await projekt(
+      'Blok statystyk',
+      'Bestiariusz: Bardzo Długa Nazwa Projektu Która Zająłaby Trzy Lub Cztery Linie Bez Ucięcia',
+    );
 
     await page.goto('./#/');
+    await page.getByRole('tab', { name: 'Moje projekty' }).click();
     const kafelki = page.locator('.riso-kafelek');
     await expect(kafelki).toHaveCount(2);
 

@@ -14,7 +14,16 @@ import {
   uchwyt,
   wTolerancji,
 } from './swobodnyUI';
-import { dodaj, drzewo, karta, kartaWKrokuKart, panel, sekcja, zaznacz } from './szablonUI';
+import {
+  dodaj,
+  doKreatoraWProjekcie,
+  drzewo,
+  karta,
+  kartaWKrokuKart,
+  panel,
+  sekcja,
+  zaznacz,
+} from './szablonUI';
 
 /**
  * M2b-9: tryb swobodny – praca myszą (przeciąganie, uchwyty, przyciąganie, prowadnice), klawiaturą
@@ -166,7 +175,15 @@ test('wyrównaj i rozłóż równo z panelu (jeden krok Cofnij), wiele zaznaczon
 test('podkład: pokaż / ukryj, przezroczystość, nie łapie kliknięć i nie trafia na kartkę', async ({
   page,
 }) => {
-  await swobodny(page, 'Podkład');
+  // TYLKO STARY EDYTOR (A3): podkład zapisuje się z projektem (zasób projektu) – w edytorze
+  // „Moich szablonów” znika po przeładowaniu. Szablon swobodny z kreatora w projekcie.
+  await doKreatoraWProjekcie(page);
+  await page.getByLabel('Nazwa szablonu').fill('Podkład');
+  await page.getByLabel('Zaokrąglenie rogów (mm)').fill('3');
+  await page.getByLabel('Kolor karty').fill('#f4ecd8');
+  await page.locator('label.uklad', { hasText: 'Swobodny' }).click();
+  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
+  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
   await dodaj(page, 'Tekst', 'Napis');
   await page.getByTestId('plik-podkladu').setInputFiles(PODKLAD);
   const img = page.getByTestId('podklad-podgladu');
