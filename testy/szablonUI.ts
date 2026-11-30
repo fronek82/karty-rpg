@@ -300,15 +300,10 @@ export async function kartaWKrokuKart(page: Page, szablon: string, dane: Record<
 }
 
 /**
- * TYLKO STARY EDYTOR KART (do decyzji w A3): z edytora szablonu w projekcie wprost na adres
- * `#/projekt/<id>` (bez przycisku), karta z menu w pustym slocie, pola w panelu „Zaznaczone
- * karty”. Dla testów funkcji, których krok Karty jeszcze nie ma (pola obrazu, wybór odmiany…).
+ * TYLKO STARY EDYTOR KART (do decyzji w A3): z edytora `#/szablon/<id>` („Zrób karty…”) albo
+ * z kroku Karty na adres `#/projekt/<id>` (dawny Edytor kart) z jedną pustą stroną kartki.
  */
-export async function kartaWStarymEdytorze(
-  page: Page,
-  szablon: string,
-  dane: Record<string, string>,
-) {
+export async function doStaregoEdytoraKart(page: Page) {
   if (/#\/szablon\//.test(page.url())) await zrobKarty(page);
   const id = /#\/projekt\/([^/?]+)/.exec(page.url())![1]!;
   await zapisano(page);
@@ -318,7 +313,22 @@ export async function kartaWStarymEdytorze(
   const dodajStrone = page.getByRole('button', { name: '＋ Dodaj stronę' });
   await expect(slot.or(dodajStrone).first()).toBeVisible({ timeout: 15000 });
   if (!(await slot.isVisible())) await dodajStrone.click();
-  await slot.click();
+  await expect(slot).toBeVisible();
+  return id;
+}
+
+/**
+ * TYLKO STARY EDYTOR KART (do decyzji w A3): z edytora szablonu w projekcie wprost na adres
+ * `#/projekt/<id>` (bez przycisku), karta z menu w pustym slocie, pola w panelu „Zaznaczone
+ * karty”. Dla testów funkcji, których krok Karty jeszcze nie ma (pola obrazu, wybór odmiany…).
+ */
+export async function kartaWStarymEdytorze(
+  page: Page,
+  szablon: string,
+  dane: Record<string, string>,
+) {
+  await doStaregoEdytoraKart(page);
+  await page.getByRole('button', { name: /^Pusty slot – strona 1, kolumna 1, rząd 1/ }).click();
   await page.getByRole('menuitem', { name: new RegExp(dokladnie(szablon)) }).click();
   const p = page.getByRole('complementary', { name: 'Zaznaczone karty' });
   for (const [pole, wartosc] of Object.entries(dane))
