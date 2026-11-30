@@ -53,12 +53,13 @@ export async function zapisano(page: Page) {
   const przycisk = page
     .locator('.pasek-gorny, header.ui2-naglowek')
     .getByRole('button', { name: 'Zapisz', exact: true });
-  if (await przycisk.isVisible().catch(() => false)) {
-    if (await przycisk.isEnabled().catch(() => false)) await przycisk.click();
-  }
-  await expect(page.locator('.status-zapisu, .ui2-stan-zapisu')).toHaveText(
-    /^(Zapisano|✓ zapisano)$/,
-  );
+  const status = page.locator('.status-zapisu, .ui2-stan-zapisu');
+  // Przycisk „Zapisz” pojawia się dopiero po przerysowaniu po zmianie – sprawdzamy go w pętli,
+  // inaczej pomocnik czekał na „zapisano”, którego bez kliknięcia nie będzie (niestabilny test).
+  await expect(async () => {
+    if ((await przycisk.isVisible()) && (await przycisk.isEnabled())) await przycisk.click();
+    await expect(status).toHaveText(/^(Zapisano|✓ zapisano)$/, { timeout: 1000 });
+  }).toPass({ timeout: 10000 });
 }
 
 /** Środek elementu w pikselach ekranu. */
