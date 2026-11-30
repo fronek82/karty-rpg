@@ -7,7 +7,7 @@ import { renderujRewers } from '../src/silnik/karta';
 import { scenaDoSvg } from '../src/silnik/svg';
 import { rejestrTestowy } from '../src/silnik/__testy__/pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
-import { dodaj, panel, sekcja } from './szablonUI';
+import { dodaj, nowySzablon, panel, sekcja } from './szablonUI';
 import { otworzUstawieniaAplikacji, zapisano } from './pomoc';
 
 /**
@@ -128,11 +128,7 @@ test('edytor rewersu: tekst po łuku, krycie warstw oraz krycie i zabarwienie te
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edytor tyłu' })).toBeVisible({
-    timeout: 15000,
-  });
+  await nowySzablon(page, { nazwa: 'Tył', tyl: true });
 
   // Tekstura tła + krycie tekstury + zabarwienie kolorem.
   await sekcja(page, 'Tło karty');

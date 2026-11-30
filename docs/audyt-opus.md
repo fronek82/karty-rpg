@@ -440,6 +440,23 @@ Cztery etapy; po każdym przerwa na akceptację właściciela.
   - przeciąganie karty na kartce przy podglądzie tyłów – `dwustronny.spec.ts` (regresja NaN);
   - przypisania tyłu w panelach „Zaznaczone karty” / „Pomoc” – `rewersy.spec.ts` (do przepisania
     na wybór tyłu w kroku Karty w kolejnym PR).
+- **TYLKO STARY EDYTOR – edytor i kreator szablonu w projekcie, dawny kreator** (testy idą
+  okno „Nowy szablon” → `#/szablon/<id>` → „Zrób karty…”, a dalej `#/projekt/<id>/nowy-szablon`
+  i zakładka „Tył”; komentarz „TYLKO STARY EDYTOR”):
+  - „Kolory projektu” przy polach koloru – `kolory-projektu.spec.ts`;
+  - „Rozmiar jak w szablonie” i „Przypisz ten tył do szablonu” w kreatorze przodu w projekcie –
+    `przod-tyl.spec.ts` (4 testy);
+  - okno „Zmiana rozmiaru powiązanego szablonu” (kopia w nowym rozmiarze, skalowanie) w edytorze tyłu
+    w projekcie – `przod-tyl.spec.ts`;
+  - wspólna wartość przykładowa pola przodu i tyłu – `przod-tyl.spec.ts`;
+  - „projekt samego tyłu” (krok Karty z „Edytuj tył”) i „Rozmiar jak w szablonie” / „Odblokuj”
+    w kreatorze tyłu – tylko dawny kreator `#/wlasne/nowy/rewers` (`przod-tyl.spec.ts`, 2 testy);
+  - białe panele pod polami przy kolorowym tle karty – dawny kreator dostawał kolor od razu; okno
+    „Nowy szablon” koloru nie ma, pomocnik `kreatorSzablonu` ustawia panele w panelu „Wygląd”;
+  - format Bridge (57×89 mm) – w oknie tylko „Własny”; Mini Euro: okno 44×67 mm, dawny kreator
+    44×68 mm (niespójność do decyzji).
+- Projekt z „Zrób karty…” trafia do bazy dopiero przy pierwszym zapisie (Ctrl+S albo zmiana);
+  do tego czasu stan pokazuje „✓ zapisano”.
 - **Zastąpione elementy starego interfejsu** (sprawdzane teraz odpowiednikiem w kroku Karty):
   link „Edytuj szablon …” z panelu karty (→ Wstecz przeglądarki, `szablon.spec.ts`), „← Powrót”
   z Edytora kart (→ Wstecz, `ui-etap3.spec.ts`), „Eksportuj szablon CSV” w panelach „Pomoc”

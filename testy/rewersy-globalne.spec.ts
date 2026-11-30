@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { otworzDruk, panelDruku, rozwinSekcje, zapisano } from './pomoc';
-import { kartaWKrokuKart } from './szablonUI';
+import { kartaWKrokuKart, nowySzablon } from './szablonUI';
 
 /**
  * Tyły w „Moich szablonach” + wyrównanie lewego menu na ekranie startowym:
@@ -26,20 +26,11 @@ test('ekran startowy: lewa kolumna z przyciskiem + NOWE KARTY wyrównana do sekc
 test('zaprojektowany tył jest w Moich szablonach i można go wybrać w osobnym projekcie', async ({
   page,
 }) => {
-  // 1) Zaprojektuj rewers przez „Nowy szablon od zera → Rewers”.
-  await page.goto('./#/wlasne/nowy');
-  await page.getByRole('link', { name: /^Tył/ }).click();
-  await page.getByLabel('Nazwa tyłu').fill('Rewers Warlock');
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(page).toHaveURL(/#\/projekt\/.+\/rewers\//, { timeout: 15000 });
-  await expect(page.getByLabel('Nazwa tyłu')).toBeVisible({ timeout: 15000 });
+  // 1) Zaprojektuj tył w „Moich szablonach” (okno „Nowy szablon” → Tył).
+  await nowySzablon(page, { nazwa: 'Rewers Warlock', tyl: true });
 
-  // 2) Stwórz osobny projekt awersu („Warlock! Czary”) i dodaj kartę.
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByLabel('Nazwa szablonu').fill('Warlock! Czary');
-  await page.getByText('Tytuł i opis').click();
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible({ timeout: 15000 });
+  // 2) Szablon przodu („Warlock! Czary”), z niego projekt z jedną kartą.
+  await nowySzablon(page, { nazwa: 'Warlock! Czary', uklad: 'Tytuł i opis' });
   await kartaWKrokuKart(page, 'Warlock! Czary', {});
   await zapisano(page);
 

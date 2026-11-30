@@ -1,6 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { kontrastObrysu, kontrastTekstu } from './kontrastUI';
-import { dodaj, kartaWKrokuKart, kreator, nazwij, panel, sekcja, zaznacz } from './szablonUI';
+import {
+  dodaj,
+  kartaWKrokuKart,
+  kreatorSzablonu,
+  nazwij,
+  nowySzablon,
+  panel,
+  sekcja,
+  zaznacz,
+} from './szablonUI';
 import { otworzDruk, otworzUstawieniaAplikacji, rozwinSekcje, zapisano } from './pomoc';
 
 /**
@@ -35,12 +44,7 @@ async function przelaczJezyk(page: Page, jezyk: 'PL' | 'EN') {
 test('edytor rewersu: 4 tryby tła, czcionki, ramka, grafika SVG, przyciąganie, kolejność i cofanie', async ({
   page,
 }) => {
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-
-  await expect(page.getByRole('heading', { level: 1, name: 'Edytor tyłu' })).toBeVisible({
-    timeout: 15000,
-  });
+  await nowySzablon(page, { nazwa: 'Tył', tyl: true });
   await page.getByLabel('Nazwa tyłu').fill('Rewers zaklęcia');
   await expect(page.locator('.karta-podgladu')).toBeVisible();
 
@@ -94,7 +98,8 @@ test('edytor rewersu: 4 tryby tła, czcionki, ramka, grafika SVG, przyciąganie,
   await expect(panel(page).getByText(/Klucz danych/)).toHaveCount(0);
   await panel(page).getByLabel('Stały tekst').fill('ARKANA');
   await sekcja(page, 'Styl tekstu');
-  await panel(page).getByLabel('Czcionka').selectOption('tytul');
+  // Szablon z okna „Nowy szablon” ma tylko rolę „tresc” – wybór konkretnej rodziny.
+  await panel(page).getByLabel('Czcionka').selectOption('EB Garamond');
   await panel(page).getByLabel('Rozmiar (pt)').fill('16');
   const uzyciaSvg = page.locator('.karta-podgladu .svg-opakowanie svg use');
   await expect(uzyciaSvg.first()).toBeVisible();
@@ -145,7 +150,7 @@ test('edytor rewersu: 4 tryby tła, czcionki, ramka, grafika SVG, przyciąganie,
 test('przypisania rewersu na 3 poziomach (talia -> szablon -> karta), duplikowanie, usuwanie i i18n EN', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Szablon talii',
     format: 'Poker',
     uklad: 'Swobodny',
@@ -159,21 +164,13 @@ test('przypisania rewersu na 3 poziomach (talia -> szablon -> karta), duplikowan
   const urlProjektu = page.url().replace(/\/karty$/, '');
 
   // Utwórz dwa rewersy o różnych kolorach tła w Moich szablonach.
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edytor tyłu' })).toBeVisible({
-    timeout: 15000,
-  });
+  await nowySzablon(page, { nazwa: 'Tył', tyl: true });
   await page.getByLabel('Nazwa tyłu').fill('Rewers A');
   await sekcja(page, 'Tło karty');
   await page.locator('#karta-tlo-kolor').fill('#112233');
   await zapisano(page);
 
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edytor tyłu' })).toBeVisible({
-    timeout: 15000,
-  });
+  await nowySzablon(page, { nazwa: 'Tył', tyl: true });
   await page.getByLabel('Nazwa tyłu').fill('Rewers B');
   await sekcja(page, 'Tło karty');
   await page.locator('#karta-tlo-kolor').fill('#445566');
@@ -243,12 +240,7 @@ for (const motyw of ['light', 'dark'] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: motyw });
-    await page.goto('./#/wlasne/nowy/rewers');
-    await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-
-    await expect(page.getByRole('heading', { level: 1, name: 'Edytor tyłu' })).toBeVisible({
-      timeout: 15000,
-    });
+    await nowySzablon(page, { nazwa: 'Tył', tyl: true });
     await dodaj(page, 'Tekst', 'Nagłówek');
     await nazwij(page, 'Nagłówek');
 
