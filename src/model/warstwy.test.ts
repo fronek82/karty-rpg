@@ -31,9 +31,9 @@ describe('kierunek warstw', () => {
       const naruszenia: string[] = [];
       for (const plik of plikiZrodlowe(join(SRC, warstwa))) {
         const tresc = readFileSync(plik, 'utf8');
-        for (const m of tresc.matchAll(/(?:from|import)\s*\(?\s*'(\.[^']+)'/g)) {
+        for (const m of tresc.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
           const cel = relative(SRC, resolve(plik, '..', m[1]!)).split(/[\\/]/)[0]!;
-          const opis = `${relative(SRC, plik)} → ${m[1]}`;
+          const opis = `${relative(SRC, plik).replaceAll('\\', '/')} → ${m[1]}`;
           if (zakazane.includes(cel) && !WYJATKI.has(opis)) naruszenia.push(opis);
         }
       }
