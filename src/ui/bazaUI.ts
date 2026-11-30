@@ -1,6 +1,8 @@
 import { BazaProjektow } from '../dane/baza';
 import { dodajRewersZPaczki } from '../dane/archiwum';
 import { BladDanych } from '../dane/schemat';
+import type { UkladTylu } from '../dane/rewers';
+import type { UkladStartowy } from '../dane/szablon';
 import { t } from '../i18n';
 import type { DaneZasobow, Projekt } from '../model/projekt';
 import type { Pakiet } from '../pakiety/typy';
@@ -310,7 +312,16 @@ export async function nowyProjektZRewersuZProjektu(
 
 /** Tworzy jeden samodzielny szablon w „Moich szablonach”. */
 export async function utworzSzablonWBibliotece(
-  opcje: { nazwa: string; szer: number; wys: number; rodzaj: 'awers' | 'rewers' },
+  opcje: {
+    nazwa: string;
+    szer: number;
+    wys: number;
+    rodzaj: 'awers' | 'rewers';
+    /** Układ startowy przodu (domyślnie pusta karta swobodna). */
+    uklad?: UkladStartowy;
+    /** Układ startowy tyłu (domyślnie pusta karta). */
+    ukladTylu?: UkladTylu;
+  },
   bazaUrl: string = import.meta.env.BASE_URL,
 ): Promise<{ id: string; rodzaj: 'awers' | 'rewers'; nazwa: string }> {
   const [
@@ -333,12 +344,16 @@ export async function utworzSzablonWBibliotece(
   const dodany =
     rodzaj === 'awers'
       ? await baza().dodajSzablonDoBiblioteki(
-          szablonZKreatora({ ...ustawienia, uklad: 'swobodny' }),
+          szablonZKreatora({ ...ustawienia, uklad: opcje.uklad ?? 'swobodny' }),
           role,
           { bezDeduplikacji: true },
         )
       : await baza().dodajRewersDoBiblioteki(
-          nowyTyl('rewers', { ...ustawienia, uklad: 'pusty' }, t('kreator.grafikaTylu')),
+          nowyTyl(
+            'rewers',
+            { ...ustawienia, uklad: opcje.ukladTylu ?? 'pusty' },
+            t('kreator.grafikaTylu'),
+          ),
           role,
           { bezDeduplikacji: true },
         );

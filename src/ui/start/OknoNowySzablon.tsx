@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { ACCEPT_PLIKU_SZABLONU, odczytajPlikSzablonu } from '../../dane/archiwum';
+import { UKLADY_TYLU, type UkladTylu } from '../../dane/rewers';
+import { UKLADY_STARTOWE, type UkladStartowy } from '../../dane/szablon';
 import { t } from '../../i18n';
 import { baza, utworzSzablonWBibliotece } from '../bazaUI';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
@@ -38,6 +40,12 @@ function etykietaFormatu(id: IdFormatuKarty): string {
   }
 }
 
+/** Układy przodu w oknie: najpierw domyślna pusta karta swobodna. */
+const UKLADY_STARTOWE_OKNA: readonly UkladStartowy[] = [
+  'swobodny',
+  ...UKLADY_STARTOWE.filter((u) => u !== 'swobodny'),
+];
+
 export interface OknoNowySzablonProps {
   zamknij: () => void;
   /** Wywoływane po utworzeniu szablonu w „Moich szablonach”. */
@@ -57,6 +65,8 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
   const [wlasnaSzer, ustawWlasnaSzer] = useState(63);
   const [wlasnaWys, ustawWlasnaWys] = useState(88);
   const [strona, ustawStrone] = useState<'przod' | 'tyl'>('przod');
+  const [uklad, ustawUklad] = useState<UkladStartowy>('swobodny');
+  const [ukladTylu, ustawUkladTylu] = useState<UkladTylu>('pusty');
   const [plik, ustawPlik] = useState<WczytanyPlikSzablonu>();
   const [blad, ustawBlad] = useState<string>();
   const [trwa, ustawTrwa] = useState(false);
@@ -160,6 +170,8 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
           szer: wymiary.szer,
           wys: wymiary.wys,
           rodzaj: strona === 'przod' ? 'awers' : 'rewers',
+          uklad,
+          ukladTylu,
         });
         zamknij();
         onUtworzono?.(wynik);
@@ -362,6 +374,37 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
                     <span className="np-strona-tytul">{t('nowyProjekt.tyl')}</span>
                     <span className="np-strona-opis">{t('nowyProjekt.tylOpis')}</span>
                   </button>
+                </div>
+              </div>
+
+              <div className="np-sekcja">
+                <span className="np-etykieta" id="ns-uklad">
+                  {t('nowySzablon.uklad')}
+                </span>
+                <div className="np-uklady" role="group" aria-labelledby="ns-uklad">
+                  {strona === 'przod'
+                    ? UKLADY_STARTOWE_OKNA.map((u) => (
+                        <button
+                          key={u}
+                          type="button"
+                          className="np-uklad-btn"
+                          aria-pressed={uklad === u}
+                          onClick={() => ustawUklad(u)}
+                        >
+                          {t(`nowySzablon.uklad.${u}`)}
+                        </button>
+                      ))
+                    : UKLADY_TYLU.map((u) => (
+                        <button
+                          key={u}
+                          type="button"
+                          className="np-uklad-btn"
+                          aria-pressed={ukladTylu === u}
+                          onClick={() => ustawUkladTylu(u)}
+                        >
+                          {t(`nowySzablon.ukladTylu.${u}`)}
+                        </button>
+                      ))}
                 </div>
               </div>
             </>
