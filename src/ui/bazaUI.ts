@@ -204,21 +204,31 @@ export async function nowyProjektZTylemKreatora(
     nowyTyl('rewers', { ...u, nazwa }, t('kreator.grafikaTylu')),
   );
   const taliaId = zTylem.talie[0]?.id;
-  const projekt = taliaId
+  const zPrzypisaniem = taliaId
     ? przypiszRewers(zTylem, { rodzaj: 'talia', id: taliaId }, rewersId)
     : zTylem;
+  // Nowy tył od razu trafia do „Moich szablonów” (osobny rekord – bez łączenia z innym pustym
+  // tyłem); kopia w projekcie zna swoje źródło, a zapisy w edytorze tyłu aktualizują ten rekord.
+  const tyl = zPrzypisaniem.rewersy?.find((r) => r.id === rewersId);
+  const zrodlo = tyl
+    ? await Promise.resolve()
+        .then(() =>
+          baza().dodajRewersDoBiblioteki(tyl, zPrzypisaniem.role, { bezDeduplikacji: true }),
+        )
+        .then((w) => ({ id: w.id, hash: w.hash }))
+        .catch(() => undefined)
+    : undefined;
+  const projekt = zrodlo
+    ? {
+        ...zPrzypisaniem,
+        rewersy: (zPrzypisaniem.rewersy ?? []).map((r) =>
+          r.id === rewersId ? { ...r, zrodlo } : r,
+        ),
+      }
+    : zPrzypisaniem;
   const id = await zapiszNowyProjekt(projekt, zasoby);
   const { zapiszMiniatureRewersu } = await import('./miniaturaRewersu');
-  const tyl = projekt.rewersy?.find((r) => r.id === rewersId);
-  await Promise.all([
-    // Nowy tył trafia do „Moich szablonów” (dawniej: do listy „Zapisane tyły”).
-    tyl
-      ? Promise.resolve()
-          .then(() => baza().dodajRewersDoBiblioteki(tyl, projekt.role))
-          .catch(() => undefined)
-      : undefined,
-    zapiszMiniatureRewersu(projekt, zasoby, rewersId).catch(() => undefined),
-  ]);
+  await zapiszMiniatureRewersu(projekt, zasoby, rewersId).catch(() => undefined);
   return { id, rewersId };
 }
 

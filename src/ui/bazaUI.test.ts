@@ -72,7 +72,12 @@ describe('nowyProjektZTylemKreatora', () => {
     expect(projekt.nazwa).toBe(rewers.nazwa);
     expect(zasoby.size).toBeGreaterThan(0);
     // Nowy tył trafia do „Moich szablonów” (dawniej: lista „Zapisane tyły”).
-    expect(dodajRewersDoBibliotekiMock).toHaveBeenCalledWith(rewers, projekt.role);
+    const { zrodlo, ...bezZrodla } = rewers;
+    expect(dodajRewersDoBibliotekiMock).toHaveBeenCalledWith(bezZrodla, projekt.role, {
+      bezDeduplikacji: true,
+    });
+    // Kopia w projekcie zna swój rekord w „Moich szablonach”.
+    expect(zrodlo).toEqual({ id: 'b1', hash: 'h' });
 
     // Zapisuje miniaturę karty zarówno pod kluczem rewersu, jak i pod ID projektu rewersowego.
     const kluczeMiniatur = zapiszMiniatureMock.mock.calls.map((c) => c[0]);
