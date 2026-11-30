@@ -16,13 +16,7 @@ import {
   type WariantCzcionki,
 } from '../model/szablon';
 import type { ElementOzdobny } from '../ozdobniki/typy';
-import {
-  elementyProjektu,
-  liczbaTelZElementem,
-  unikalneIdElementu,
-  zasobyElementow,
-  zasobyObrazowSzablonu,
-} from './biblioteka';
+import { elementyProjektu, liczbaTelZElementem, unikalneIdElementu } from './biblioteka';
 import {
   MAKS_SZABLONOW_BIBLIOTEKI,
   oczyscRewersDoBiblioteki,
@@ -75,46 +69,6 @@ interface WpisProjektu {
    * i rewersy (widoczne dalej w „Moich szablonach”). Bez kart i niewidoczny na liście projektów.
    */
   tylkoSzablony?: boolean;
-}
-
-/** Czy projekt ma szablony widoczne w „Moich szablonach” (niepuste awersy własne lub rewersy). */
-function maSzablonyDoZachowania(p: Projekt): boolean {
-  const wlasny = !p.pakiet || p.pakiet === 'wlasne';
-  return (
-    (p.rewersy?.length ?? 0) > 0 || (wlasny && p.szablony.some((s) => s.korzen.dzieci.length > 0))
-  );
-}
-
-/**
- * Bez obrazów, których nie używa żaden szablon, rewers, podkład ani ozdobnik projektu (np. ilustracje
- * usuniętych kart). Czcionki zostają.
- */
-function bezNieuzywanychObrazow(p: Projekt): Projekt {
-  const elementy = elementyProjektu(p);
-  const uzyte = new Set([
-    ...zasobyElementow(elementy),
-    ...[...p.szablony, ...(p.rewersy ?? [])].flatMap((s) => zasobyObrazowSzablonu(s, elementy)),
-    ...p.szablony.flatMap((s) => (s.podklad ? [s.podklad.zasob] : [])),
-  ]);
-  return { ...p, zasoby: p.zasoby.filter((z) => z.rodzaj !== 'obraz' || uzyte.has(z.id)) };
-}
-
-/** Projekt bez kart (talie puste, kartki bez przypięć i kolejności) – zostają szablony i rewersy. */
-function bezKart(p: Projekt): Projekt {
-  return {
-    ...p,
-    zmieniono: new Date().toISOString(),
-    talie: p.talie.map(({ grupy: _grupy, ...tl }) => {
-      void _grupy;
-      return { ...tl, karty: [] };
-    }),
-    arkusze: p.arkusze.map(
-      ({ kolejnosc: _k, przypiete: _p, naglowki: _n, liczbaStron: _l, ...a }) => {
-        void [_k, _p, _n, _l];
-        return a;
-      },
-    ),
-  };
 }
 
 export interface PodsumowanieProjektu {
@@ -361,6 +315,10 @@ export class BazaProjektow {
           await migrujZapisaneTyly(pomocnicza.db, pomocnicza, { ukryte: ukryteTylyDawne() });
           if ((await pomocnicza.db.meta.get('migracjaZapisanychTylow'))?.wartosc === 'gotowa')
             usunUkryteTylyDawne();
+        }
+        if ((await pomocnicza.db.meta.get('migracjaSchowkow'))?.wartosc !== 'gotowa') {
+          const { usunSchowkiProjektow } = await import('./migracjaSchowkow');
+          await usunSchowkiProjektow(pomocnicza.db, pomocnicza);
         }
       } catch (e) {
         console.error('Migracja bazy danych nie powiodła się', e);
@@ -1047,9 +1005,6 @@ export class BazaProjektow {
   }
 
   /** Czy wpis to usunięty projekt, który przechowuje już tylko szablony i rewersy. */
-  async czyTylkoSzablony(id: string): Promise<boolean> {
-    return (await this.db.projekty.get(id))?.tylkoSzablony === true;
-  }
 
   // -------------------------------------------------------------------------------------------
   // Biblioteka szablonów (Plan S, S1)
@@ -1482,32 +1437,39 @@ export class BazaProjektow {
   }
 
   /**
-   * Usuwa projekt z „Moich projektów” bez usuwania jego szablonów awersów i rewersów (także tych,
-   * które w nim powstały) – zostają w „Moich szablonach”. Znikają karty, ich rozmieszczenie
-   * i miniatura projektu; projekt bez szablonów do zachowania jest usuwany w całości.
+   * Usuwa projekt z „Moich projektów” w całości, bez ukrytego schowka. Jego szablony i tyły
+   * zostają w „Moich szablonach”: te, których tam jeszcze nie ma (np. bez `zrodlo` albo zmienione
+   * w projekcie), są dopisywane przed usunięciem (deduplikacja po `hash`). Gdy dopisanie się nie
+   * uda, projekt nie jest usuwany. Zasoby są w bibliotece użytkownika i zostają.
    */
   async usunProjekt(id: string): Promise<void> {
-    const { projekt } = await this.wczytaj(id);
-    if (!maSzablonyDoZachowania(projekt)) {
-      await this.usun(id);
-      return;
+    let wpis = await this.db.projekty.get(id);
+    if (!wpis) return;
+    // Projekt sprzed biblioteki użytkownika (np. nieudana migracja N8) może mieć własne obrazy,
+    // czcionki albo ozdobniki – zwykły zapis przenosi je do biblioteki, zanim projekt zniknie.
+    // Gdy to się nie uda, wyjątek przerywa usuwanie (projekt zostaje).
+    if (
+      wpis.projekt.zasoby.some((z) => !czyZasobProjektu(z)) ||
+      (wpis.projekt.biblioteka?.ozdobniki?.length ?? 0) > 0
+    ) {
+      const { projekt, zasoby } = await this.wczytaj(id);
+      await this.zapisz(projekt, zasoby);
+      wpis = await this.db.projekty.get(id);
+      if (!wpis) return;
     }
-    const bez = bezKart(projekt);
-    try {
-      await this.zapisz(bezNieuzywanychObrazow(bez), undefined, { tylkoSzablony: true });
-    } catch {
-      // Obraz jest jeszcze gdzieś używany (walidacja odrzuciła zapis) – zostawiamy wszystkie.
-      await this.zapisz(bez, undefined, { tylkoSzablony: true });
-    }
-    await this.db.miniatury.delete(id);
+    await this.zachowajSzablonyProjektu(przygotujProjekt(wpis.projekt));
+    await this.usun(id);
   }
 
-  /** Usuwa wpis „tylko szablony”, z którego usunięto już ostatni szablon i rewers. */
-  async usunPustySchowek(id: string): Promise<void> {
-    const wpis = await this.db.projekty.get(id);
-    if (!wpis?.tylkoSzablony) return;
-    const { projekt } = await this.wczytaj(id);
-    if (!maSzablonyDoZachowania(projekt)) await this.usun(id);
+  /**
+   * Dopisuje do „Moich szablonów” niepuste szablony przodów i wszystkie tyły projektu własnego
+   * (identyczne – ten sam `hash` – łączą się z istniejącym rekordem). Projektu nie zmienia.
+   */
+  async zachowajSzablonyProjektu(projekt: Projekt): Promise<void> {
+    await this.rejestrujSzablonyProjektuWBibliotece({
+      ...projekt,
+      szablony: projekt.szablony.filter((s) => s.korzen.dzieci.length > 0),
+    });
   }
 
   /** Usuwa projekt w całości (z szablonami, zasobami i miniaturami). */

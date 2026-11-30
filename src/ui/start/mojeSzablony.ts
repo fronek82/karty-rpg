@@ -142,7 +142,6 @@ export async function usunCel(cel: CelUsuniecia): Promise<boolean> {
     await baza()
       .usunMiniature(poz.klucz)
       .catch(() => undefined);
-    await baza().usunPustySchowek(poz.rewers.projektId);
     return true;
   }
   const { projekt, zasoby } = await baza().wczytaj(poz.awers.projektId);
@@ -160,7 +159,6 @@ export async function usunCel(cel: CelUsuniecia): Promise<boolean> {
   await baza()
     .usunMiniature(poz.klucz)
     .catch(() => undefined);
-  await baza().usunPustySchowek(poz.awers.projektId);
   return true;
 }
 
