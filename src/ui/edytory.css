@@ -176,8 +176,7 @@ fieldset:is(
     .karta-w-slocie,
     .linie-ciecia,
     .kalibracja
-  ):nth-of-type(4n + 1),
-.narzedzia-podgladu > fieldset:nth-of-type(4n + 1) {
+  ):nth-of-type(4n + 1) {
   --znacznik: color-mix(in srgb, var(--kolor-3) 85%, var(--tlo-panelu));
 }
 
@@ -193,8 +192,7 @@ fieldset:is(
     .karta-w-slocie,
     .linie-ciecia,
     .kalibracja
-  ):nth-of-type(4n + 2),
-.narzedzia-podgladu > fieldset:nth-of-type(4n + 2) {
+  ):nth-of-type(4n + 2) {
   --znacznik: color-mix(in srgb, var(--kolor-4) 85%, var(--tlo-panelu));
 }
 
@@ -210,8 +208,7 @@ fieldset:is(
     .karta-w-slocie,
     .linie-ciecia,
     .kalibracja
-  ):nth-of-type(4n + 3),
-.narzedzia-podgladu > fieldset:nth-of-type(4n + 3) {
+  ):nth-of-type(4n + 3) {
   --znacznik: color-mix(in srgb, var(--kolor-1) 85%, var(--tlo-panelu));
 }
 
@@ -227,8 +224,7 @@ fieldset:is(
     .karta-w-slocie,
     .linie-ciecia,
     .kalibracja
-  ):nth-of-type(4n),
-.narzedzia-podgladu > fieldset:nth-of-type(4n) {
+  ):nth-of-type(4n) {
   --znacznik: color-mix(in srgb, var(--kolor-2) 85%, var(--tlo-panelu));
 }
 
