@@ -1,12 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { utils, write } from 'xlsx';
-import { kartaWKrokuKart, kartaWStarymEdytorze, kreator, dodaj as dodajPole } from './szablonUI';
+import {
+  doStaregoEdytoraKart,
+  kartaWKrokuKart,
+  kartaWStarymEdytorze,
+  kreatorSzablonu,
+  zrobKarty,
+  dodaj as dodajPole,
+} from './szablonUI';
 import { nowaPustaKartka, zapisano } from './pomoc';
 
 test('CSV: ręczne mapowanie, blokada błędnej partii i cofnięcie w jednym kroku', async ({
   page,
 }) => {
-  await kreator(page, { nazwa: 'Wyprawa', format: 'Standard / Poker', uklad: 'Tytuł i opis' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Wyprawa',
+    format: 'Standard / Poker',
+    uklad: 'Tytuł i opis',
+  });
   await dodajPole(page, 'Obraz', 'Ilustracja');
   // TYLKO STARY EDYTOR KART (A3): wgrywanie obrazu w polu karty – krok Karty go nie ma.
   await kartaWStarymEdytorze(page, 'Wyprawa', {});
@@ -54,7 +65,11 @@ test('CSV: ręczne mapowanie, blokada błędnej partii i cofnięcie w jednym kro
 });
 
 test('XLSX: wybór drugiego arkusza, ilość i dane trafiają na kartkę', async ({ page }) => {
-  await kreator(page, { nazwa: 'Przeprawa', format: 'Standard / Poker', uklad: 'Tytuł i opis' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Przeprawa',
+    format: 'Standard / Poker',
+    uklad: 'Tytuł i opis',
+  });
   await kartaWKrokuKart(page, 'Przeprawa', {});
   const workbook = utils.book_new();
   utils.book_append_sheet(workbook, utils.aoa_to_sheet([['Pusta']]), 'Notatki');
@@ -95,10 +110,13 @@ test('projekt Mausrittera nie oferuje importu CSV/XLSX', async ({ page }) => {
 test('Pierwsza karta z „Przód dla wszystkich kart” da się zaznaczyć i usunąć także po imporcie CSV', async ({
   page,
 }) => {
-  await kreator(page, { nazwa: 'Wyprawa', format: 'Standard / Poker', uklad: 'Tytuł i opis' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Wyprawa',
+    format: 'Standard / Poker',
+    uklad: 'Tytuł i opis',
+  });
   // TYLKO STARY EDYTOR KART (A3): „Przód dla wszystkich kart” i usuwanie z kartki.
-  await zapisano(page);
-  await page.goto(page.url().replace(/\/szablon\/.*$/, ''));
+  await doStaregoEdytoraKart(page);
   await page.getByLabel('Przód dla wszystkich kart').selectOption({ label: 'Wyprawa' });
   const karty = page.locator('.strona-kartki [data-karta]');
   await expect(karty).toHaveCount(1);
@@ -118,8 +136,12 @@ test('Pierwsza karta z „Przód dla wszystkich kart” da się zaznaczyć i usu
 });
 
 test('Import CSV z opcją „Złącz łamane wiersze” łączy złamane wiersze', async ({ page }) => {
-  await kreator(page, { nazwa: 'Czary', format: 'Standard / Poker', uklad: 'Tytuł i opis' });
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
+  await kreatorSzablonu(page, {
+    nazwa: 'Czary',
+    format: 'Standard / Poker',
+    uklad: 'Tytuł i opis',
+  });
+  await zrobKarty(page);
   await page.getByRole('button', { name: 'Import z CSV / Excela' }).click();
   const okno = page.getByRole('dialog');
   await okno.getByLabel('Plik CSV lub XLSX').setInputFiles({

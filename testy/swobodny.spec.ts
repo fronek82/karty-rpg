@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { zapisano } from './pomoc';
-import { dodaj, drzewo, karta, kreator, nazwij, panel, sekcja, zaznacz } from './szablonUI';
+import { dodaj, drzewo, karta, kreatorSzablonu, nazwij, panel, sekcja, zaznacz } from './szablonUI';
 
 /**
  * M2b-8: kontener swobodny – utworzenie z kreatora, sekcja „Położenie” w panelu (X, Y, kotwica,
@@ -44,7 +44,7 @@ async function ustawXY(p: Locator, x: number, y: number) {
 test('kreator „swobodny”: elementy dostają położenie z panelu (X, Y, kotwica, obrót, kolejność)', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Swobodna',
     format: 'Standard / Poker',
     rogi: 3,
@@ -137,7 +137,7 @@ test('kreator „swobodny”: elementy dostają położenie z panelu (X, Y, kotw
 test('konwersja kolumna → swobodny → kolumna: nic się nie przesuwa, kolejność wg położenia', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Konwersja',
     format: 'Standard / Poker',
     uklad: 'Tytuł i opis',
@@ -199,7 +199,7 @@ test('konwersja kolumna → swobodny → kolumna: nic się nie przesuwa, kolejno
 test('swobodny korzeń przeżywa przeładowanie; kotwicę zmienia się strzałkami (radiogroup)', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Zapis swobodnego',
     format: 'Standard / Poker',
     uklad: 'Swobodny: pola w dowolnych miejscach',
@@ -239,7 +239,7 @@ test('swobodny korzeń przeżywa przeładowanie; kotwicę zmienia się strzałka
 test('kąt dziesiętny obraca scenę, obszar wyboru i uchwyty oraz przetrwa ponowne otwarcie', async ({
   page,
 }) => {
-  await kreator(page, {
+  await kreatorSzablonu(page, {
     nazwa: 'Karta z obrotem',
     format: 'Standard / Poker',
     rogi: 3,

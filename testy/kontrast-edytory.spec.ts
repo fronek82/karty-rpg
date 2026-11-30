@@ -5,7 +5,7 @@ import {
   doBibliotekiOzdobnikow,
   dodaj,
   drzewo,
-  kreator,
+  kreatorSzablonu,
   panel,
   sekcja,
   zaznacz,
@@ -154,7 +154,7 @@ for (const motyw of MOTYWY) {
 
   test(`edytor szablonu (${motyw}): drzewo, panel, menu Dodaj, tryb swobodny`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: motyw });
-    await kreator(page, {
+    await kreatorSzablonu(page, {
       nazwa: 'Kontrast',
       format: 'Standard / Poker',
       rogi: 3,
@@ -213,7 +213,7 @@ for (const motyw of MOTYWY) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: motyw });
-    await kreator(page, {
+    await kreatorSzablonu(page, {
       nazwa: 'Sekcje',
       format: 'Standard / Poker',
       uklad: 'Tytuł i opis',
@@ -237,7 +237,7 @@ for (const motyw of MOTYWY) {
 
   test(`biblioteka ozdobników (${motyw}): panel, lista, pola, komunikaty`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: motyw });
-    await kreator(page, {
+    await kreatorSzablonu(page, {
       nazwa: 'Biblioteka',
       format: 'Standard / Poker',
       uklad: 'Pusta karta',

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dodaj, kreator, panel, sekcja } from './szablonUI';
+import { dodaj, kreatorSzablonu, panel, sekcja } from './szablonUI';
 import { zapisano } from './pomoc';
 
 /**
@@ -36,7 +36,11 @@ test('SVG zaimportowany w Bibliotekach → Ozdobniki jest od razu w wyborze ikon
       .getByRole('button', { name: 'Moja gwiazdka', exact: true }),
   ).toBeVisible();
 
-  await kreator(page, { nazwa: 'Nowy projekt', format: 'Standard / Poker', uklad: 'Pusta karta' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Nowy projekt',
+    format: 'Standard / Poker',
+    uklad: 'Pusta karta',
+  });
   await dodaj(page, 'Ikona', 'Znak');
   await sekcja(page, 'Ikona');
   await panel(page).getByLabel('Rodzaj grafiki').selectOption('ozdobnik');
@@ -58,7 +62,11 @@ test('obraz wgrany w edytorze jednego projektu jest w wyborze w drugim; ten sam 
   page,
 }) => {
   test.setTimeout(60_000);
-  await kreator(page, { nazwa: 'Projekt A', format: 'Standard / Poker', uklad: 'Pusta karta' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Projekt A',
+    format: 'Standard / Poker',
+    uklad: 'Pusta karta',
+  });
   await dodaj(page, 'Obraz');
   await panel(page).getByLabel('Treść', { exact: true }).selectOption('staly');
   const plik = { name: 'herb.png', mimeType: 'image/png', buffer: await png(page, '#2a6fd6') };
@@ -68,7 +76,11 @@ test('obraz wgrany w edytorze jednego projektu jest w wyborze w drugim; ten sam 
   // Zapis przed wyjściem z projektu – inaczej wyjście zatrzymuje okno „Niezapisane zmiany”.
   await zapisano(page);
 
-  await kreator(page, { nazwa: 'Projekt B', format: 'Standard / Poker', uklad: 'Pusta karta' });
+  await kreatorSzablonu(page, {
+    nazwa: 'Projekt B',
+    format: 'Standard / Poker',
+    uklad: 'Pusta karta',
+  });
   await dodaj(page, 'Obraz');
   await panel(page).getByLabel('Treść', { exact: true }).selectOption('staly');
   await sekcja(page, 'Obraz');
