@@ -8,7 +8,11 @@ import { eksportujRewers } from './archiwum';
 import { BazaDexie, BazaProjektow } from './baza';
 import { ZNACZNIK_MIGRACJI } from './migracjaBiblioteki';
 import { ZNACZNIK_MIGRACJI_SZABLONOW } from './migracjaSzablonow';
-import { migrujZapisaneTyly, ZNACZNIK_MIGRACJI_TYLOW } from './migracjaTylow';
+import {
+  MAKS_PROB_MIGRACJI_TYLOW,
+  migrujZapisaneTyly,
+  ZNACZNIK_MIGRACJI_TYLOW,
+} from './migracjaTylow';
 
 function tyl(id: string, nazwa: string, tlo: string): Rewers {
   return {
@@ -132,6 +136,12 @@ describe('migracja „Zapisane tyły” → „Moje szablony”', () => {
 
     expect(await nazwyTylow(baza)).toContain('Tył zapisany');
     expect(await db.paczkiBiblioteki.get('zepsuta')).toBeDefined();
-    expect(await db.meta.get(ZNACZNIK_MIGRACJI_TYLOW)).toBeUndefined();
+    expect((await db.meta.get(ZNACZNIK_MIGRACJI_TYLOW))?.wartosc).toBe('proby:1');
+
+    // Trwały błąd: po kilku próbach migracja się kończy, a uszkodzona paczka zostaje nietknięta.
+    for (let i = 1; i < MAKS_PROB_MIGRACJI_TYLOW; i++) await migrujZapisaneTyly(db, baza);
+    expect((await db.meta.get(ZNACZNIK_MIGRACJI_TYLOW))?.wartosc).toBe('gotowa');
+    expect(await db.paczkiBiblioteki.get('zepsuta')).toBeDefined();
+    expect((await nazwyTylow(baza)).filter((n) => n === 'Tył zapisany')).toHaveLength(1);
   });
 });

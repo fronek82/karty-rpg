@@ -2,8 +2,14 @@ import type { BazaDexie, BazaProjektow } from './baza';
 import { migrujBajtyBazy, przygotujProjekt } from './schemat';
 import { czyProjektWlasny } from './wlasneKarty';
 
-/** Klucz znacznika migracji zapisanych tyłów w tabeli `meta`: brak → do zrobienia, `gotowa`. */
+/**
+ * Klucz znacznika migracji zapisanych tyłów w tabeli `meta`: brak → do zrobienia, `proby:<n>` –
+ * liczba nieudanych prób, `gotowa`.
+ */
 export const ZNACZNIK_MIGRACJI_TYLOW = 'migracjaZapisanychTylow';
+
+/** Po tylu próbach z błędem migracja kończy się (nieprzeniesione paczki zostają nietknięte). */
+export const MAKS_PROB_MIGRACJI_TYLOW = 3;
 
 /** Przedrostek klucza kopii tyłu z projektu w dawnej bibliotece globalnej: `rewers:<projekt>:<tył>`. */
 const PRZEDROSTEK_KOPII = 'rewers:';
@@ -22,15 +28,18 @@ const PRZEDROSTEK_KOPII = 'rewers:';
  * - paczki, których lista nie pokazywała (kopie tyłów z usuniętych projektów albo usuniętych
  *   tyłów) oraz tyły ukryte przez użytkownika nie trafiają do „Moich szablonów” – paczki zostają
  *   nietknięte w dawnej tabeli;
- * - gdy coś się nie uda, znacznik nie jest ustawiany – migracja spróbuje ponownie przy następnym
- *   otwarciu (przeniesione wcześniej elementy dzięki deduplikacji nie powtórzą się).
+ * - gdy coś się nie uda, migracja spróbuje ponownie przy następnym otwarciu (przeniesione wcześniej
+ *   elementy dzięki deduplikacji nie powtórzą się); po `MAKS_PROB_MIGRACJI_TYLOW` nieudanych
+ *   próbach kończy się, a to, czego nie dało się przenieść, zostaje w dawnej tabeli.
  */
 export async function migrujZapisaneTyly(
   db: BazaDexie,
   baza: BazaProjektow,
   opcje: { ukryte?: ReadonlySet<string> } = {},
 ): Promise<void> {
-  if ((await db.meta.get(ZNACZNIK_MIGRACJI_TYLOW))?.wartosc === 'gotowa') return;
+  const stan = (await db.meta.get(ZNACZNIK_MIGRACJI_TYLOW))?.wartosc;
+  if (stan === 'gotowa') return;
+  const proby = Number(/^proby:(\d+)$/.exec(stan ?? '')?.[1] ?? 0);
   let bledy = 0;
   const projekty = await db.projekty.toArray();
   const istniejaceKopie = new Set(
@@ -80,6 +89,10 @@ export async function migrujZapisaneTyly(
   await db.transaction('rw', [db.bibliotekaGlobalna, db.paczkiBiblioteki, db.meta], async () => {
     await db.bibliotekaGlobalna.bulkDelete(przeniesione);
     await db.paczkiBiblioteki.bulkDelete(przeniesione);
-    if (bledy === 0) await db.meta.put({ klucz: ZNACZNIK_MIGRACJI_TYLOW, wartosc: 'gotowa' });
+    const koniec = bledy === 0 || proby + 1 >= MAKS_PROB_MIGRACJI_TYLOW;
+    await db.meta.put({
+      klucz: ZNACZNIK_MIGRACJI_TYLOW,
+      wartosc: koniec ? 'gotowa' : `proby:${proby + 1}`,
+    });
   });
 }

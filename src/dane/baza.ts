@@ -251,6 +251,15 @@ export interface UzycieWpisuBiblioteki {
   tla?: number;
 }
 
+/** Po migracji zapisanych tyłów dawna lista ukrytych nie jest już potrzebna. */
+function usunUkryteTylyDawne(): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(KLUCZ_UKRYTYCH_TYLOW_DAWNY);
+  } catch {
+    // Brak dostępu do localStorage – wpis zostaje, nic się nie dzieje.
+  }
+}
+
 /** Dawna lista tyłów ukrytych na liście „Zapisane tyły” (localStorage; poza przeglądarką – pusta). */
 function ukryteTylyDawne(): Set<string> {
   try {
@@ -350,6 +359,8 @@ export class BazaProjektow {
         if ((await pomocnicza.db.meta.get('migracjaZapisanychTylow'))?.wartosc !== 'gotowa') {
           const { migrujZapisaneTyly } = await import('./migracjaTylow');
           await migrujZapisaneTyly(pomocnicza.db, pomocnicza, { ukryte: ukryteTylyDawne() });
+          if ((await pomocnicza.db.meta.get('migracjaZapisanychTylow'))?.wartosc === 'gotowa')
+            usunUkryteTylyDawne();
         }
       } catch (e) {
         console.error('Migracja bazy danych nie powiodła się', e);
