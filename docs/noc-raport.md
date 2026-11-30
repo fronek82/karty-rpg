@@ -19,7 +19,8 @@ w `docs/audyt-opus.md` (część B etapu 3.5).
 | #193 | Audyt pkt 11: C1–C5, C9, C12                                             |
 | #195 | Stabilny pomocnik testów `zapisano()` (niestabilny `szablon.spec`)       |
 
-Żaden PR nie zmieniał schematu bazy ani nie miał migracji.
+Żaden PR nie zmieniał schematu bazy ani nie miał migracji. Ostatni `main` (dea9f3e): CI i wdrożenie
+na Pages zakończone sukcesem.
 
 ## Otwarte
 
