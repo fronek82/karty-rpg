@@ -1966,7 +1966,7 @@ export const pl = {
   'nowySzablon.ukladTylu.pusty': 'Pusta',
   'nowySzablon.ukladTylu.logo': 'Logo na środku',
   'nowySzablon.ukladTylu.wzor': 'Wzór',
-  'nowySzablon.ukladTylu.ornament': 'Ornament',
+  'nowySzablon.ukladTylu.ornament': 'Ozdobna ramka',
   'nowyProjekt.sciezka.mojeSzablony': 'Z Moich szablonów',
   'nowyProjekt.sciezka.importProjektu': 'Import pliku projektu',
   'nowyProjekt.wybierzSzablony': 'Wybierz szablony przodu (opcjonalnie)',
