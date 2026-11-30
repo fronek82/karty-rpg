@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import { dodajKopieRewersuDoProjektu } from '../../dane/aktualizacjaSzablonu';
-import type { WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import {
   roleProjektu,
   ustawRole,
@@ -28,8 +27,8 @@ import {
   type UstawieniaArkusza,
 } from '../../model/arkusz';
 import type { Projekt } from '../../model/projekt';
-import { baza } from '../bazaUI';
 import { MAKS_PRZESUNIECIA, type Kalibracja } from '../kalibracja';
+import { useTylyZMoichSzablonow } from '../tylyZMoichSzablonow';
 import { PodgladRewersu } from '../rewers/PodgladRewersu';
 import { PanelSekcji, SekcjaPanelu } from '../ui2/PanelSekcji';
 import type { ProjektWEdycji } from '../useProjekt';
@@ -142,35 +141,12 @@ export function PanelUstawien({
   const { projekt, zmien } = edycja;
   const { okno: oknoZgodnosci, potwierdz: potwierdzZgodnosc } = useZgodnoscTylu();
   const { rodzinyGlobalne } = useCzcionkiGlobalne(projekt);
-  const [wpisySzablonow, ustawWpisySzablonow] = useState<WpisSzablonu[]>([]);
+  const rewersyZBiblioteki = useTylyZMoichSzablonow(projekt);
   const u = arkusz.ustawienia;
   const mieszane = u.rozmiary === 'mieszane';
   const [bladCzcionki, ustawBladCzcionki] = useState<string>();
   const [status, ustawStatus] = useState('');
   const plik = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    let aktywny = true;
-    void baza()
-      .szablonyBiblioteki()
-      .then((lista) => {
-        if (aktywny) ustawWpisySzablonow(lista);
-      })
-      .catch(() => undefined);
-    return () => {
-      aktywny = false;
-    };
-  }, []);
-
-  const zrodlaRewersowWProjekcie = useMemo(
-    () => new Set((projekt.rewersy ?? []).map((r) => r.zrodlo?.id).filter((x): x is string => !!x)),
-    [projekt.rewersy],
-  );
-  const rewersyZBiblioteki = useMemo(
-    () =>
-      wpisySzablonow.filter((w) => w.rodzaj === 'rewers' && !zrodlaRewersowWProjekcie.has(w.id)),
-    [wpisySzablonow, zrodlaRewersowWProjekcie],
-  );
 
   const rodziny = [
     ...new Set(projekt.zasoby.flatMap((z) => (z.rodzaj === 'czcionka' ? [z.rodzina] : []))),
