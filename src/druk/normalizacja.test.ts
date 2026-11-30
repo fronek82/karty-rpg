@@ -137,6 +137,40 @@ describe('mieszane rozmiary a normalizacja', () => {
     expect(znowu.arkusze.find((a) => a.id === A)).toEqual(m.arkusze.find((a) => a.id === A));
   });
 
+  it('tryb drukarni „Jedna karta na stronę” bez przypięć: ilości zostają (bez zerowania)', () => {
+    const t0 = p.talie[0]!;
+    const k0 = t0.karty[0]!;
+    const m: Projekt = {
+      ...p,
+      talie: [{ ...t0, grupy: [], karty: [{ ...k0, ilosc: 3 }] }],
+      arkusze: [
+        {
+          ...p.arkusze.find((a) => a.taliaId === t0.id)!,
+          przypiete: [],
+          ustawienia: {
+            ...p.arkusze.find((a) => a.taliaId === t0.id)!.ustawienia,
+            drukarnia: { wlaczony: true, spad: 3, znacznikiCiecia: true, uklad: 'pojedyncza' },
+          },
+        },
+      ],
+    };
+    expect(czyKartkaZnormalizowana(m)).toBe(true);
+    const n = normalizujKartki(m, { czcionki, obraz });
+    expect(n.pominiete).toEqual([]);
+    expect(n.projekt.talie[0]!.karty.map((k) => k.ilosc)).toEqual([3]);
+    // Wyłączony tryb drukarni (siatka) – zwykła normalizacja, karty trafiają na kartkę.
+    const siatka: Projekt = {
+      ...m,
+      arkusze: m.arkusze.map((a) => ({
+        ...a,
+        ustawienia: { ...a.ustawienia, drukarnia: { ...a.ustawienia.drukarnia!, wlaczony: false } },
+      })),
+    };
+    expect(czyKartkaZnormalizowana(siatka)).toBe(false);
+    const ns = normalizujKartki(siatka, { czcionki, obraz }).projekt;
+    expect(ns.talie[0]!.karty.every((k) => k.ilosc === 1)).toBe(true);
+  });
+
   it('powrót do siatki: karty znowu przypięte, nic nie ginie', () => {
     const { projekt: n } = normalizujKartki(p, { czcionki, obraz });
     const A = n.arkusze[0]!.id;
