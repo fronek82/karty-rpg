@@ -3,6 +3,7 @@ import { kontrastObrysu, kontrastTekstu, pomiarFokusu, trybKlawiatury } from './
 import { gotowyUklad, karta, nowaPustaKartka, otworzDruk } from './pomoc';
 import {
   doBibliotekiOzdobnikow,
+  doKreatoraWProjekcie,
   dodaj,
   drzewo,
   kreatorSzablonu,
@@ -284,7 +285,8 @@ for (const motyw of MOTYWY) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: motyw });
-    await page.goto('./#/wlasne/nowy/awers');
+    // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie (ten sam komponent co dawny ekran).
+    await doKreatoraWProjekcie(page);
     const dalej = page.getByRole('button', { name: /Dalej: układ pól/ });
     await page.getByLabel('Nazwa szablonu').fill('');
     // Bez nazwy przycisk jest wyłączony – musi się różnić od aktywnego (tło, kolor, obrys).
@@ -345,7 +347,8 @@ test('tryb wysokiego kontrastu (forced-colors): zaznaczenie widać bez własnych
   page,
 }) => {
   await page.emulateMedia({ forcedColors: 'active' });
-  await page.goto('./#/wlasne/nowy/awers');
+  // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie.
+  await doKreatoraWProjekcie(page);
   const wybrany = page.locator('label.format.wybrany');
   const obrys = await wybrany.evaluate((e) => {
     const cs = getComputedStyle(e);

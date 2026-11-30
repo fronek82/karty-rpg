@@ -455,6 +455,12 @@ Cztery etapy; po każdym przerwa na akceptację właściciela.
     „Nowy szablon” koloru nie ma, pomocnik `kreatorSzablonu` ustawia panele w panelu „Wygląd”;
   - format Bridge (57×89 mm) – w oknie tylko „Własny”; Mini Euro: okno 44×67 mm, dawny kreator
     44×68 mm (niespójność do decyzji).
+- kreator szablonu (kontrast, fokus, forced-colors, Enter zatwierdza, napisy EN) – testy idą teraz
+  przez kreator w projekcie `#/projekt/<id>/nowy-szablon` (pomocnik `doKreatoraWProjekcie`):
+  `kontrast-edytory.spec.ts` (3 testy), `ui-etap1.spec.ts` (mobile + Enter), `jezyk.spec.ts`. Okno
+  „Nowy szablon” nie ma Entera (brak `<form>`); przełączanie języka w trakcie kreatora z zachowaniem
+  wpisanych wartości zniknęło razem z ekranem `#/wlasne/nowy/awers` (kreator w projekcie nie ma menu
+  Ustawienia, okno jest modalne).
 - Projekt z „Zrób karty…” trafia do bazy dopiero przy pierwszym zapisie (Ctrl+S albo zmiana);
   do tego czasu stan pokazuje „✓ zapisano”.
 - **Zastąpione elementy starego interfejsu** (sprawdzane teraz odpowiednikiem w kroku Karty):

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { otworzDruk, otworzUstawieniaAplikacji, rozwinSekcje } from './pomoc';
+import { doKreatoraWProjekcie } from './szablonUI';
 
 /** Język interfejsu PL | EN (UI-2): domyślny z przeglądarki, przełączanie bez przeładowania, pamięć. */
 
@@ -150,13 +151,16 @@ test('ekran Mausrittera i nazwy gotowych układów po angielsku', async ({ page 
     await expect(okno.getByRole('button', { name: new RegExp(`^${u}`) })).toBeVisible();
 });
 
-test('kreator szablonu: napisy po angielsku, bez przeładowania i z zachowaniem wpisanych wartości', async ({
-  page,
-}) => {
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByLabel('Nazwa szablonu').fill('Moja karta testowa');
+test('kreator szablonu: napisy po angielsku', async ({ page }) => {
+  // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie nie ma menu Ustawienia, więc język
+  // przełączamy wcześniej (dawny ekran `#/wlasne/nowy/awers` pozwalał to zrobić w trakcie,
+  // z zachowaniem wpisanych wartości – ta część zniknęła razem z ekranem).
+  const id = await doKreatoraWProjekcie(page);
+  await page.goto('./');
   await wybierz(page, 'EN');
+  await page.goto(`./#/projekt/${id}/nowy-szablon`);
   const nazwa = page.getByLabel('Template name');
+  await nazwa.fill('Moja karta testowa');
   await expect(nazwa).toHaveValue('Moja karta testowa');
   await expect(page.getByText('Card format')).toBeVisible();
   await expect(page.getByLabel('Corner radius (mm)')).toBeVisible();
@@ -260,14 +264,22 @@ test.describe('edytor szablonu po angielsku', () => {
   test('kreator i edytor: napisy EN; przełączenie w trakcie zachowuje zaznaczenie', async ({
     page,
   }) => {
-    await page.goto('./#/wlasne/nowy/awers');
-    await page.getByLabel('Template name').fill('Test card');
-    await page.locator('label.format', { hasText: 'Mini Euro' }).click();
-    await page.locator('label.uklad', { hasText: 'Title and description' }).click();
-    await page.getByRole('button', { name: /Next: field layout/ }).click();
+    // Okno „New template” po angielsku → edytor „Moich szablonów”.
+    await page.goto('./');
+    await page.getByTestId('start-nowy-szablon').click();
+    const okno = page.getByTestId('okno-nowy-szablon');
+    await okno.getByLabel('Template name').fill('Test card');
+    await okno.locator('.np-format-btn', { hasText: 'Mini Euro' }).click();
+    await okno
+      .getByRole('group', { name: 'Starting layout' })
+      .getByRole('button', { name: 'Title and text', exact: true })
+      .click();
+    await okno.getByRole('button', { name: 'Create template' }).click();
     const drzewo = page.getByRole('tree', { name: 'Card structure' });
     await expect(drzewo).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole('button', { name: 'Go to cards →' })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Make cards from this template →' }),
+    ).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Add element' })).toBeVisible();
 
     const tytul = drzewo.getByRole('treeitem', { name: /^Title – / });
@@ -285,7 +297,7 @@ test.describe('edytor szablonu po angielsku', () => {
     await expect(tytulPl).toHaveAttribute('aria-selected', 'true');
     const panelPl = page.getByRole('complementary', { name: 'Właściwości' });
     await expect(panelPl.getByLabel('Nazwa', { exact: true })).toHaveValue('Title');
-    await expect(page.getByRole('button', { name: 'Przejdź do kart →' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Zrób karty z tego szablonu →' })).toBeVisible();
   });
 });
 
