@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { kartaNaKartce, kreator, panel, zaznacz } from './szablonUI';
-import { kliknijPobierzPdf } from './pomoc';
+import { kartaWKrokuKart, kreator, panel, zaznacz } from './szablonUI';
+import { kliknijPobierzPdf, otworzDruk } from './pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
 
 test('listy i ikony zachowują wygląd w edytorze, na arkuszu i w pobranych plikach', async ({
@@ -25,7 +25,8 @@ test('listy i ikony zachowują wygląd w edytorze, na arkuszu i w pobranych plik
   if (process.env.ZRZUTY_M3_3)
     await page.screenshot({ path: 'docs/obrazy/m3-3-listy-i-ikony.png' });
 
-  await kartaNaKartce(page, 'Karta wyprawy', { Opis: opis });
+  await kartaWKrokuKart(page, 'Karta wyprawy', { Opis: opis });
+  await otworzDruk(page);
   const svgStrony = page.locator('.strona-kartki .svg-strony');
   await expect(svgStrony.locator('path[fill]')).toHaveCount(2);
   const { svg, szer, wys } = await svgStrony.evaluate((e: SVGSVGElement) => ({

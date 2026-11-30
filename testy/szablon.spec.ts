@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { slot, zapisano } from './pomoc';
+import { zapisano } from './pomoc';
+import { kartaWKrokuKart } from './szablonUI';
 
 /** Edytor szablonu od zera: kreator, drzewo, podgląd z zaznaczaniem, „Edytor kart”, powrót. */
 
@@ -110,18 +111,14 @@ test('kreator → edytor: drzewo, dodawanie, przesuwanie, podgląd; Rób karty i
   await expect(element(page, /^Karta – /)).toBeFocused();
   await zapisano(page);
 
-  // Edytor kart: kartka dla rozmiaru 68×44, karta z menu, pola z nazwami z szablonu.
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible();
-  await slot(page, 1, 1, 1).click();
-  await page.getByRole('menuitem', { name: /Karta testowa/ }).click();
-  const panel = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  await panel.getByLabel('Siła', { exact: true }).fill('7');
-  await panel.getByLabel('Tytuł', { exact: true }).fill('Gryf');
-  await expect(page.locator('[data-karta]')).toHaveAttribute('aria-label', /^Gryf – /);
+  // Krok Karty: karta szablonu z lewego paska, pola z nazwami z szablonu.
+  const panel = await kartaWKrokuKart(page, 'Karta testowa', { Siła: '7', Tytuł: 'Gryf' });
+  const kafelek = page.getByTestId('kafelek-karty');
+  await expect(kafelek.locator('.karty-ui2-kafelek-nazwa')).toHaveText('Gryf');
 
-  // Powrót do szablonu z panelu karty; usunięcie pola nie kasuje danych karty.
-  await panel.getByRole('link', { name: /Edytuj szablon „Karta testowa”/ }).click();
+  // Powrót do szablonu (Wstecz przeglądarki – krok Karty nie ma linku do kopii szablonu
+  // w projekcie); usunięcie pola nie kasuje danych karty.
+  await page.goBack();
   await expect(drzewo(page)).toBeVisible();
   await element(page, /^Siła – /)
     .locator('.wezel-etykieta')
@@ -131,8 +128,8 @@ test('kreator → edytor: drzewo, dodawanie, przesuwanie, podgląd; Rób karty i
   await page.keyboard.press('Control+z');
   await expect(element(page, /^Siła – /)).toBeVisible();
   await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
-  await page.locator('[data-karta]').click();
-  await expect(panel.getByLabel('Siła', { exact: true })).toHaveValue('7');
+  await kafelek.click();
+  await expect(panel.getByRole('textbox', { name: 'Siła', exact: true })).toHaveValue('7');
 });
 
 test('nowy szablon w istniejącym projekcie: kreator z kartki, siatka 2×2', async ({ page }) => {
@@ -222,9 +219,9 @@ test('Edytor szablonu: „Wstecz” przeglądarki przy niezapisanych zmianach py
   await expect(drzewo(page)).toBeVisible();
   await expect(page.getByLabel('Nazwa szablonu')).toHaveValue('Karta wstecz 2');
 
-  // Przejście w obrębie projektu (Edytor kart i z powrotem) – bez okna, zmiany zostają w pamięci.
+  // Przejście w obrębie projektu (krok Karty i z powrotem) – bez okna, zmiany zostają w pamięci.
   await page.getByRole('button', { name: /Przejdź do kart/ }).click();
-  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/kartka\//);
+  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
   await expect(okno).toHaveCount(0);
   await page.goBack();
   await expect(drzewo(page)).toBeVisible({ timeout: 15000 });

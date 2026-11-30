@@ -18,7 +18,7 @@ import {
   rozwinSekcje,
   zapisano,
 } from './pomoc';
-import { dodaj, kreator, panel } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreator, panel } from './szablonUI';
 
 /**
  * M4-4: Dwustronny podgląd (pary przód/tył), przełączanie krawędzi odwracania,
@@ -140,12 +140,8 @@ test('druk dwustronny E2E: podgląd pary, zmiana krawędzi, korekta X/Y, PDF i w
     format: 'Poker',
     uklad: 'Swobodny',
   });
-  await page.getByRole('button', { name: /Przejdź do kart/ }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-
-  // Dodaj jedną kartę na arkuszu (w pierwszym wolnym slocie).
-  await page.locator('.strona-kartki [data-slot="0,0"]').click();
-  await page.getByRole('menuitem').first().click();
+  // Jedna karta w kroku Karty.
+  await kartaWKrokuKart(page, 'Karta dwustronna', {});
   await zapisano(page);
   const urlProjektu = page.url();
 
@@ -161,7 +157,7 @@ test('druk dwustronny E2E: podgląd pary, zmiana krawędzi, korekta X/Y, PDF i w
 
   // Wróć do projektu i włącz druk dwustronny w widoku drukowania.
   await page.goto(urlProjektu);
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('kafelek-karty')).toHaveCount(1, { timeout: 15000 });
 
   const panelUst = await otworzDruk(page);
   const tyly = await rozwinSekcje(panelUst, 'Tyły talii');
@@ -184,7 +180,9 @@ test('druk dwustronny E2E: podgląd pary, zmiana krawędzi, korekta X/Y, PDF i w
   await expect(stronaRewersu.locator('svg g[transform*="rotate(180)"]')).toHaveCount(1);
 
   // Regresja: przeciągnięcie karty nad sąsiedni podgląd rewersu w Edytorze kart nie psuje liczby stron (brak NaN).
-  await page.goBack();
+  // TYLKO STARY EDYTOR KART (A3): przeciąganie kart na kartce – druk i krok Karty tego nie mają.
+  await zapisano(page);
+  await page.goto(urlProjektu.replace(/\/karty$/, ''));
   const paraEdycja = page.locator('.para-stron').first();
   const kartaEl = paraEdycja.locator('.karta-na-kartce').first();
   const stronaRewersuEdycja = paraEdycja.locator('[data-strona-rewersu="0"]');

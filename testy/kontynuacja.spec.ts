@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
 import { expect, test } from '@playwright/test';
-import { kreator, panel, rozmiar, zaznacz, kartaNaKartce } from './szablonUI';
-import { kliknijPobierzPdf } from './pomoc';
+import { kreator, panel, rozmiar, zaznacz, kartaWKrokuKart } from './szablonUI';
+import { kliknijPobierzPdf, otworzDruk, zapisano } from './pomoc';
 
 test('dalsze części opisu pojawiają się na arkuszu i w pobraniu kart', async ({ page }) => {
   await kreator(page, {
@@ -15,12 +15,11 @@ test('dalsze części opisu pojawiają się na arkuszu i w pobraniu kart', async
   await rozmiar(page, 'Wysokość', 'mm', 17);
   await panel(page).getByRole('checkbox', { name: 'Kontynuuj na następnej karcie' }).check();
   const tekst = 'Przeczytaj kolejne wskazówki i znajdź drogę. '.repeat(10).trim();
-  await kartaNaKartce(page, 'Karta wyprawy', { Tytuł: 'Północna droga', Opis: tekst });
-  const dalsze = page.getByRole('button', { name: /Północna droga – Ciąg dalszy \d/ });
-  await expect(dalsze.first()).toBeVisible();
-  const liczba = 1 + (await dalsze.count());
-  expect(liczba).toBeGreaterThan(1);
-  await expect(page.locator('.ostrzezenia-karty')).toHaveCount(0);
+  await kartaWKrokuKart(page, 'Karta wyprawy', { Tytuł: 'Północna droga', Opis: tekst });
+  // Krok Karty: jedna karta danych, bez ostrzeżenia o przepełnieniu (reszta idzie na dalsze karty).
+  await expect(page.getByTestId('kafelek-karty')).toHaveCount(1);
+  await expect(page.getByTestId('kafelek-ostrzezenie')).toHaveCount(0);
+  await otworzDruk(page);
 
   if (process.env.ZRZUTY_M3_4) await page.screenshot({ path: 'docs/obrazy/m3-4-ciag-dalszy.png' });
 
@@ -33,13 +32,17 @@ test('dalsze części opisu pojawiają się na arkuszu i w pobraniu kart', async
     page.waitForEvent('download'),
     page.getByRole('menuitem', { name: 'Karty osobno – ZIP z PNG, 300 dpi' }).click(),
   ]);
-  const pliki = unzipSync(await readFile(await png.path()));
-  expect(Object.keys(pliki)).toHaveLength(liczba);
-  expect(Object.keys(pliki).filter((s) => s.includes('ciag-dalszy'))).toHaveLength(liczba - 1);
-
+  const pliki = Object.keys(unzipSync(await readFile(await png.path())));
+  const liczba = pliki.length;
+  expect(liczba).toBeGreaterThan(1);
+  expect(pliki.filter((s) => s.includes('ciag-dalszy'))).toHaveLength(liczba - 1);
   await page.getByLabel('Rozmiary kart na kartce').selectOption('mieszane');
-  await page.goBack();
-  await expect(page.getByRole('button', { name: /Północna droga – Ciąg dalszy/ })).toHaveCount(
-    liczba - 1,
-  );
+  await zapisano(page);
+
+  // TYLKO STARY EDYTOR KART (do decyzji w A3): dalsze karty jako osobne karty na kartce
+  // (przyciski), także w układzie mieszanym. Druk i krok Karty nie pokazują ich osobno.
+  await page.goto(page.url().replace(/\/drukuj$/, ''));
+  const dalsze = page.getByRole('button', { name: /Północna droga – Ciąg dalszy \d/ });
+  await expect(dalsze).toHaveCount(liczba - 1, { timeout: 15000 });
+  await expect(page.locator('.ostrzezenia-karty')).toHaveCount(0);
 });

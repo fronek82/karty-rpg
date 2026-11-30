@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { karta, kartaNaKartce, dodaj, kreator, sekcja, zaznacz } from './szablonUI';
-import { kliknijPobierzPdf, zapisano } from './pomoc';
+import { karta, kartaWStarymEdytorze, dodaj, kreator, sekcja, zaznacz } from './szablonUI';
+import { kliknijPobierzPdf, otworzDruk, zapisano } from './pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
 
 test('tekstura i postrzępiona krawędź trafiają na kartę, do PDF i pozostają po zapisaniu', async ({
@@ -28,7 +28,8 @@ test('tekstura i postrzępiona krawędź trafiają na kartę, do PDF i pozostaj�
   });
   await karta(page);
   await dodaj(page, 'Obraz');
-  await kartaNaKartce(page, 'Karta z fakturą', {});
+  // TYLKO STARY EDYTOR KART (A3): wgrywanie obrazu w polu karty – krok Karty go nie ma.
+  await kartaWStarymEdytorze(page, 'Karta z fakturą', {});
   await page.getByTestId('plik-obrazu').setInputFiles({
     name: 'faktura.png',
     mimeType: 'image/png',
@@ -67,6 +68,7 @@ test('tekstura i postrzępiona krawędź trafiają na kartę, do PDF i pozostaj�
   await expect(svg.locator('clipPath path')).toHaveCount(1);
   await expect(svg.locator('path[stroke]')).toHaveCount(1);
   await page.getByRole('button', { name: /Przejdź do kart/ }).click();
+  await otworzDruk(page);
   const arkusz = page.locator('.strona-kartki .svg-strony');
   await expect(arkusz.locator('clipPath path')).toHaveCount(1);
   const krawedz = await arkusz.evaluate((svg: SVGSVGElement) => {

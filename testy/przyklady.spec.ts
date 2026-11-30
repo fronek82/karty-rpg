@@ -37,7 +37,7 @@ import {
   drzewo,
   etykieta,
   karta,
-  kartaNaKartce,
+  kartaWKrokuKart,
   kreator,
   nazwij,
   odstepy,
@@ -141,13 +141,19 @@ async function porownajZWzorcem(
   }
 }
 
+/** Wzorzec wizualny karty: podgląd zaznaczonej karty w prawym panelu kroku Karty. */
 async function wzorzecKarty(page: Page, nazwa: string) {
-  // Fokus z pola panelu (skróty kartki pomijają zdarzenia z pól), potem odznaczenie karty.
+  // Bez fokusu w polu panelu (kursor tekstowy nie trafia na zrzut).
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.karta-na-kartce.zaznaczona')).toHaveCount(0);
+  await expect(page.getByTestId('kafelek-ostrzezenie')).toHaveCount(0);
   await expect(page.locator('.ostrzezenia-projektu')).toHaveCount(0);
-  await expect(page.locator('[data-karta]')).toHaveScreenshot(nazwa, { maxDiffPixelRatio: 0.002 });
+  // Podgląd w rozdzielczości jak dawniej karta na kartce (312 px szerokości), nie 180 px panelu.
+  await page.addStyleTag({
+    content: '.karty-ui2-podglad-przod { flex: none; width: 312px; max-width: none; }',
+  });
+  await expect(page.locator('.karty-ui2-podglad-przod')).toHaveScreenshot(nazwa, {
+    maxDiffPixelRatio: 0.002,
+  });
 }
 
 test('A. karta czaru: kolorowa karta, białe panele, siatka 2×2 etykieta/wartość, stopka', async ({
@@ -221,7 +227,7 @@ test('A. karta czaru: kolorowa karta, białe panele, siatka 2×2 etykieta/warto�
   await sekcja(page, 'Układ karty (odstępy, rozłożenie, wygląd)');
   await odstepy(page, { padding: 2.5 });
 
-  await kartaNaKartce(page, 'Czar', {
+  await kartaWKrokuKart(page, 'Czar', {
     Nazwa: daneCzaru.nazwa,
     'Czas rzucania': daneCzaru.czas,
     Zasięg: daneCzaru.zasieg,
@@ -299,7 +305,7 @@ test('B. blok statystyk: tytuł kapitalikami, tabela cech, separator, akapity wy
 
   const dane: Record<string, string> = { Nazwa: daneStatystyk.nazwa!, Opis: daneStatystyk.opis! };
   for (const c of CECHY) dane[`Cechy – ${c}`] = daneStatystyk[`cecha_${c.toLowerCase()}`]!;
-  await kartaNaKartce(page, 'Blok statystyk', dane);
+  await kartaWKrokuKart(page, 'Blok statystyk', dane);
   await wzorzecKarty(page, 'przyklad-blok-statystyk.png');
   await porownajZWzorcem(page, szablonStatystyk, daneStatystyk);
 });
@@ -386,7 +392,7 @@ test('C. karta wroga: zagnieżdżony nagłówek, wartości w rombach z etykietą
     .getByRole('button', { name: 'ukryj i zwiń' })
     .click();
 
-  await kartaNaKartce(page, 'Wróg', {
+  await kartaWKrokuKart(page, 'Wróg', {
     Nazwa: daneWroga.nazwa,
     Cechy: daneWroga.cechy,
     Poziom: daneWroga.poziom,
@@ -555,8 +561,12 @@ test('D. ozdobna karta: motyw z narożnikami, separator ozdobny, podwójna linia
   await wyglad(page, { tlo: '#fff8e6' });
   await expect(podglad.locator('path[fill="#fff8e6"]')).toHaveCount(1);
 
-  // Karta 1 na kartce.
-  await kartaNaKartce(page, 'Ozdobna', { Tytuł: 'Smocza łuska', Opis: 'Ozdobna karta', Siła: '7' });
+  // Karta 1 w kroku Karty.
+  await kartaWKrokuKart(page, 'Ozdobna', {
+    Tytuł: 'Smocza łuska',
+    Opis: 'Ozdobna karta',
+    Siła: '7',
+  });
   await zapisano(page);
 
   await wzorzecKarty(page, 'przyklad-ozdobna.png');
@@ -579,41 +589,32 @@ test('D. ozdobna karta: motyw z narożnikami, separator ozdobny, podwójna linia
   const ramkaPng = page.locator('.karta-podgladu svg image');
   await expect(ramkaPng.first()).toBeVisible();
   await expect(r2.getByRole('group', { name: 'Ramka 9-slice z biblioteki' })).toBeVisible();
-  await page.getByRole('button', { name: 'Przejdź do kart →' }).click();
-  await page.getByRole('button', { name: /^Pusty slot – strona 1, kolumna 2, rząd 1/ }).click();
-  await page.getByRole('menuitem', { name: /Ozdobna PNG/ }).click();
-  const dane = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  await dane.getByLabel('Tytuł', { exact: true }).fill('Ramka z obrazu');
+  await kartaWKrokuKart(page, 'Ozdobna PNG', { Tytuł: 'Ramka z obrazu' });
   await zapisano(page);
-  await expect(page.locator('[data-karta]')).toHaveCount(2);
-  // Treść drugiej karty nie jest zakryta środkiem ramki: w obrysie karty są glify tytułu (pola) i
-  // obrazy ramki, a pierwszy obraz (środek) leży w kolejności rysowania PRZED pierwszym glifem.
-  const uklad = await page.evaluate(() => {
-    const r = document.querySelectorAll('[data-karta]')[1]!.getBoundingClientRect();
-    const w = (e: Element) => {
-      const b = e.getBoundingClientRect();
-      const x = b.x + b.width / 2;
-      const y = b.y + b.height / 2;
-      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    };
-    const wszystkie = [...document.querySelectorAll('.strona-kartki svg *')];
-    const glify = wszystkie.filter((e) => e.matches('use:not([color])') && w(e));
-    const obrazy = wszystkie.filter((e) => e.matches('image') && w(e));
-    const przed = (a: Element, b: Element) =>
-      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    return {
-      glify: glify.length,
-      obrazy: obrazy.length,
-      srodekPrzedTekstem: glify[0] && obrazy[0] ? przed(obrazy[0], glify[0]) : false,
-    };
-  });
+  await expect(page.getByTestId('kafelek-karty')).toHaveCount(2);
+  // Treść drugiej karty nie jest zakryta środkiem ramki: w podglądzie karty są glify tytułu (pola)
+  // i obrazy ramki, a pierwszy obraz (środek) leży w kolejności rysowania PRZED pierwszym glifem.
+  const uklad = await page
+    .getByTestId('kafelek-karty')
+    .nth(1)
+    .evaluate((kafelek) => {
+      const wszystkie = [...kafelek.querySelectorAll('[data-testid="podglad-przod"] svg *')];
+      const glify = wszystkie.filter((e) => e.matches('use:not([color])'));
+      const obrazy = wszystkie.filter((e) => e.matches('image'));
+      const przed = (a: Element, b: Element) =>
+        !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return {
+        glify: glify.length,
+        obrazy: obrazy.length,
+        srodekPrzedTekstem: glify[0] && obrazy[0] ? przed(obrazy[0], glify[0]) : false,
+      };
+    });
   expect(uklad.glify).toBeGreaterThan(5);
   expect(uklad.obrazy).toBeGreaterThan(8);
   expect(uklad.srodekPrzedTekstem).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press('Escape');
   await expect(page.locator('.ostrzezenia-projektu')).toHaveCount(0);
-  await expect(page.locator('.ostrzezenia-karty')).toHaveCount(0);
+  await expect(page.getByTestId('kafelek-ostrzezenie')).toHaveCount(0);
   if (process.env.ZRZUTY) {
     await page.mouse.move(5, 5);
     await page.screenshot({ path: 'docs/obrazy/m2b-7-przyklad-d.png' });
@@ -869,8 +870,8 @@ test('F. karta swobodna: ilustracja, tytuł na pasku, koło w rogu, napis obróc
     await page.screenshot({ path: 'docs/obrazy/m2b-9-podklad.png' });
   }
 
-  // Karta na kartce (bez podkładu i uchwytów) – wzorzec wizualny.
-  await kartaNaKartce(page, 'Karta swobodna F', {
+  // Karta w kroku Karty (bez podkładu i uchwytów) – wzorzec wizualny.
+  await kartaWKrokuKart(page, 'Karta swobodna F', {
     Tytuł: 'Ognisty smok',
     Koszt: '3',
     Typ: 'Stwór',

@@ -11,7 +11,7 @@ import { RejestrCzcionek, wczytajCzcionke } from '../src/silnik/czcionki';
 import { scenaDoSvg } from '../src/silnik/svg';
 import { porownaj, przygotujStrone } from './pdfSvg';
 import { otworzDruk, otworzUstawieniaAplikacji, panelDruku, rozwinSekcje, zapisano } from './pomoc';
-import { dodaj, kreator } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreator } from './szablonUI';
 
 /**
  * M4-6: Kuratorowany katalog Google Fonts – zapis lokalny wariantów,
@@ -154,14 +154,9 @@ test('katalog Google Fonts E2E: błąd sieci, zapis lokalny, polskie znaki, prac
     uklad: 'Swobodny',
   });
   await dodaj(page, 'Tekst', 'Tytuł');
-  await page.getByRole('button', { name: /Przejdź do kart/ }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
 
-  // Dodaj kartę z polskimi znakami.
-  await page.locator('.strona-kartki .slot').first().click();
-  await page.getByRole('menu').getByRole('menuitem').first().click();
-  const panelKarty = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  await expect(panelKarty).toBeVisible();
+  // Dodaj kartę z polskimi znakami (krok Karty).
+  const panelKarty = await kartaWKrokuKart(page, 'Karta czcionek', {});
   await panelKarty
     .locator('textarea, input[type="text"]')
     .first()

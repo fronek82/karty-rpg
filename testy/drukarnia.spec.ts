@@ -18,7 +18,7 @@ import {
   rozwinSekcje,
   zapisano,
 } from './pomoc';
-import { dodaj, kreator } from './szablonUI';
+import { dodaj, kartaWStarymEdytorze, kreator } from './szablonUI';
 
 /**
  * M4-5: Tryb drukarni (spad, znaczniki cięcia, układ siatki i pojedynczej karty,
@@ -134,13 +134,10 @@ test('tryb drukarni E2E: spad, znaczniki, ostrzeżenie DPI, układ pojedynczej k
     uklad: 'Swobodny',
   });
   await dodaj(page, 'Obraz', 'Ilustracja');
-  await page.getByRole('button', { name: /Przejdź do kart/ }).click();
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
 
   // Dodaj kartę z rastrem 640×480 px (litera-f.png) i powiększ kadr 3×, żeby efektywne DPI spadło poniżej 300.
-  await page.locator('.strona-kartki .slot').first().click();
-  await page.getByRole('menu').getByRole('menuitem').first().click();
-  const panelKarty = page.getByRole('complementary', { name: 'Zaznaczone karty' });
+  // TYLKO STARY EDYTOR KART (A3): obraz i kadr w polu karty oraz ostrzeżenie DPI w panelu karty.
+  const panelKarty = await kartaWStarymEdytorze(page, 'Karta drukarska', {});
   await expect(panelKarty).toBeVisible();
   await panelKarty.locator('input[type="file"]').setInputFiles('testy/zasoby/litera-f.png');
   await panelKarty.getByLabel('Skala').fill('3');

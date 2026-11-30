@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { zapisano } from './pomoc';
-import { dodaj, drzewo, karta, kartaNaKartce, kreator, sekcja, zaznacz } from './szablonUI';
+import { dodaj, drzewo, karta, kartaWStarymEdytorze, kreator, sekcja, zaznacz } from './szablonUI';
 
 /*
  * N12: przełącznik odmian – wiersz „ikona + tekst” staje się pierwszą odmianą, „Dodaj odmianę”
@@ -45,7 +45,8 @@ test('przełącznik odmian: cały wiersz jako odmiana, kopia odmiany, wybór w p
   await zapisano(page);
 
   // Edytor kart: lista wyboru odmiany.
-  const p = await kartaNaKartce(page, 'Śledztwo', {});
+  // TYLKO STARY EDYTOR KART (A3): lista wyboru odmiany – krok Karty ma tu zwykłe pole tekstowe.
+  const p = await kartaWStarymEdytorze(page, 'Śledztwo', {});
   const wybor = p.getByLabel('Rodzaj', { exact: true });
   await expect(wybor.locator('option')).toHaveText([
     '— domyślna —',
