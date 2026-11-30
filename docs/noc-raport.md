@@ -5,11 +5,11 @@ w `docs/audyt-opus.md` (część B etapu 3.5). Raport aktualizowany po każdym k
 
 ## Scalone
 
-(jeszcze nic)
+- #184 (A1 podkład), #185 (A2 import) – CI zielone, squash.
 
 ## Otwarte (do akceptacji) i dlaczego
 
-(jeszcze nic)
+- #191 – punkt 8 audytu (W14, W16, C30; C28 było zrobione). Czeka na CI.
 
 ## Decyzje podjęte bez konsultacji
 
@@ -20,7 +20,21 @@ w `docs/audyt-opus.md` (część B etapu 3.5). Raport aktualizowany po każdym k
 - Scalanie: squash przez `gh api …/pulls/<nr>/merge` (jak #183); `gh pr` jest w tym środowisku
   zablokowane, CI sprawdzane przez `gh api …/check-runs` zamiast `gh pr checks --watch`.
 
+- #186: CI padało na 3 testach e2e (`plan-s-s5`, `ui2-r2`, `ui2-r3`), które sprawdzały stare
+  zachowanie z #157 („nowy projekt trafia do bazy dopiero po zapisie”). #186 celowo to zmienia,
+  więc przepisałem testy na nowe zachowanie (projekt na liście od razu, „← Wróć do projektu …”,
+  bez ręcznego „Zapisz”). Test `ui2-r3` „nowy projekt trafia na listę dopiero po zapisaniu” ma
+  teraz nazwę „… od razu po utworzeniu (3.5 A3)”. **Do sprawdzenia rano**, czy tak ma być.
+- Punkty 5, 6, 7 audytu były już scalone wcześniej (#165, #166, #167). Z punktu 7 brakuje tylko
+  testu wykrywającego nieużywane klucze i18n – zrobię na końcu, jeśli starczy czasu.
+- Punkt 9 (W15) już zrobiony (`pamiecRenderu` w `EkranKart.tsx`) – pomijam.
+- Punkt 10: do testu warstw dodałem wyjątek `model/projekt.ts → ../ozdobniki/typy` (istniejące,
+  poza zakresem audytu).
+
 ## Zablokowane
+
+- Lokalnie: `git reset --hard origin/main` na lokalnym `main` i odczyt `test-results/` – odmowa
+  uprawnień. Obejście: praca na `origin/main`, bez czytania `test-results/`.
 
 (jeszcze nic)
 
