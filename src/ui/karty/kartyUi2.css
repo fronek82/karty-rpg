@@ -521,3 +521,71 @@ textarea.karty-ui2-komorka-input {
 .karty-ui2-przenies-btn:hover {
   background: var(--tlo-pasek);
 }
+
+/* Rozmiar tekstu w kroku Karty. */
+.karty-ui2-rozmiary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.karty-ui2-rozmiary .ui2-segmenty {
+  flex-wrap: wrap;
+}
+
+.karty-ui2-rozmiary-tytul {
+  font-weight: 700;
+  color: var(--tekst-2);
+}
+
+.karty-ui2-rozmiary-lista,
+.karty-ui2-pole-z-rozmiarem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.karty-ui2-rozmiar-wiersz {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.karty-ui2-rozmiar-wiersz button {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1.5px solid var(--tekst);
+  border-radius: 0;
+  background: transparent;
+  color: var(--tekst);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.karty-ui2-rozmiar-wiersz button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.karty-ui2-rozmiar-wartosc {
+  margin-right: auto;
+  font-family: var(--czcionka-mono, monospace);
+}
+
+.karty-ui2-rozmiar-dopisek,
+.karty-ui2-rozmiar-podpowiedz {
+  color: var(--tekst-2);
+}
+
+.karty-ui2-rozmiar-podpowiedz {
+  flex-basis: 100%;
+}
+
+.karty-ui2-rozmiar-ostrzezenie {
+  color: var(--niebezpieczny-tekst);
+  font-weight: 700;
+}

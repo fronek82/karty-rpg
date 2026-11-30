@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { bezRozmiarowTekstu } from '../../dane/rozmiaryTekstu';
 import { dodajSzablon } from '../../dane/archiwum';
 import { czyProjektRewersowy } from '../../dane/baza';
 import { dodajPierwszaKarteTalii } from '../../dane/kartka';
@@ -75,7 +76,10 @@ export function PanelRewersuIAwersu({
         const talie = p.talie.map((tl) =>
           tl.id !== talia.id
             ? tl
-            : { ...tl, karty: tl.karty.map((k) => ({ ...k, szablonId: sz.id })) },
+            : {
+                ...tl,
+                karty: tl.karty.map((k) => ({ ...bezRozmiarowTekstu(k), szablonId: sz.id })),
+              },
         );
         return { ...p, zmieniono: new Date().toISOString(), talie };
       });
@@ -115,7 +119,10 @@ export function PanelRewersuIAwersu({
                   ? tl
                   : {
                       ...tl,
-                      karty: tl.karty.map((k) => ({ ...k, szablonId: dodany.szablonId })),
+                      karty: tl.karty.map((k) => ({
+                        ...bezRozmiarowTekstu(k),
+                        szablonId: dodany.szablonId,
+                      })),
                     },
               ),
             };

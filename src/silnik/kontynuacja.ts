@@ -15,6 +15,7 @@ import {
   type KontekstRenderowania,
   type WyrenderowanaKarta,
 } from './karta';
+import { zRozmiarem } from './styleZDanych';
 import type { Fragment } from './tekst';
 
 const MAKS_KART = 64;
@@ -95,7 +96,7 @@ function wycinek(czesci: ZakresFragmentu[], od: number, doKad: number, nowyAkapi
 /** Składa deterministyczną kolejność kart, zachowując style, ikony i tekst źródłowy. */
 export function kartyZKontynuacja(
   szablon: Szablon,
-  karta: Pick<Karta, 'dane' | 'rozmiar' | 'obrazy'>,
+  karta: Pick<Karta, 'dane' | 'rozmiar' | 'obrazy' | 'rozmiaryTekstu'>,
   ctx: KontekstRenderowania,
   dopisek: string,
   pole = poleKontynuacji(szablon, karta),
@@ -128,7 +129,12 @@ export function kartyZKontynuacja(
           { pole: pole.id, komunikat: 'tekst-nie-miesci-sie' as const },
         ],
       };
-  const poleEfektywne = { ...pole, styl: stylPola(szablon, pole) };
+  // Rozmiar tekstu z kroku Karty (karta wygrywa z szablonem w projekcie) – jak w `renderujKarte`.
+  const rozmiar = pole.klucz
+    ? (karta.rozmiaryTekstu?.[pole.klucz] ?? szablon.rozmiaryTekstu?.[pole.klucz])
+    : undefined;
+  const styl = stylPola(szablon, pole);
+  const poleEfektywne = { ...pole, styl: rozmiar !== undefined ? zRozmiarem(styl, rozmiar) : styl };
   const { czesci, brzegi, dlugosc } = skladowe(
     trescPolaTekstowego(poleEfektywne, tresc),
     !!pole.listyNumerowane,

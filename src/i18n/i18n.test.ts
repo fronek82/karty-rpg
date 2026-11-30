@@ -135,6 +135,7 @@ describe('parytet słowników pl ↔ en', () => {
       'start.import',
       'ui2.mausritterEtykieta',
       'start.mausritterTytul',
+      'karty.rozmiar.pt',
     ]);
   });
 });

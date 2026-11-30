@@ -625,7 +625,7 @@ export function ulozDopasowany(
   wieleWierszy: boolean,
   minimalnaSkala: number,
   lamDlugieSlowa = false,
-): UkladTekstu & { przepelnienie: boolean } {
+): UkladTekstu & { przepelnienie: boolean; skala: number } {
   const miesciSie = (u: UkladTekstu) =>
     u.wysokosc <= wys + 1e-6 && u.szerokosc <= szer + 1e-6 && !u.zaSzeroki;
   let skala = 1;
@@ -640,7 +640,7 @@ export function ulozDopasowany(
     skala -= 0.02;
     uklad = ulozTekst(fragmenty, wieleWierszy ? szer : undefined, czcionki, skala, lamDlugieSlowa);
   }
-  return { ...uklad, przepelnienie: !miesciSie(uklad) };
+  return { ...uklad, przepelnienie: !miesciSie(uklad), skala };
 }
 
 /** Zamienia ułożony tekst na elementy sceny w ramce (x, y, szer, wys). */
@@ -785,7 +785,7 @@ export function ulozPoLukuDopasowany(
   wys: Mm,
   czcionki: RejestrCzcionek,
   minimalnaSkala: number,
-): UkladTekstu & { granice: GraniceLuku; przepelnienie: boolean } {
+): UkladTekstu & { granice: GraniceLuku; przepelnienie: boolean; skala: number } {
   const miesciSie = (g: GraniceLuku) => g.szer <= szer + 1e-6 && g.wys <= wys + 1e-6;
   let skala = 1;
   let uklad = ulozTekst(fragmenty, undefined, czcionki, skala);
@@ -795,7 +795,7 @@ export function ulozPoLukuDopasowany(
     uklad = ulozTekst(fragmenty, undefined, czcionki, skala);
     granice = graniceTekstuPoLuku(uklad, luk);
   }
-  return { ...uklad, granice, przepelnienie: !miesciSie(granice) };
+  return { ...uklad, granice, przepelnienie: !miesciSie(granice), skala };
 }
 
 /**

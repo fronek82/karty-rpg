@@ -185,9 +185,16 @@ export const STRONY: Record<StronaKarty, KonfiguracjaStrony> = {
     },
     ustawStalyObraz,
     // Zależy tylko od tego, co widać na karcie – zmiana nazwy nie rysuje karty od nowa.
-    // Podkład ze wzoru nie bierze udziału w rysunku (jest tylko pod podglądem w edytorze).
+    // Podkład ze wzoru nie bierze udziału w rysunku (jest tylko pod podglądem w edytorze);
+    // rozmiary tekstu z kroku Karty też nie – edytor pokazuje szablon.
     kluczRysunku: (_p, _id, w) =>
-      JSON.stringify({ ...w, nazwa: '', podklad: undefined, liniePomocnicze: undefined }),
+      JSON.stringify({
+        ...w,
+        nazwa: '',
+        podklad: undefined,
+        liniePomocnicze: undefined,
+        rozmiaryTekstu: undefined,
+      }),
     rysuj: rysujPrzod,
     przedrostekSvg: 'sz-',
     miniatura: 'szablon',

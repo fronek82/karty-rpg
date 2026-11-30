@@ -138,7 +138,7 @@ describe('migracja schematu 35 → 36', () => {
     const stary = projektWlasny('p-35', 'Stary', [szablonTestowy('s1', 'Zaklęcie')], {
       wersja: 35,
     });
-    const zmigrowany = migruj(stary, 'projekt') as Projekt;
+    const zmigrowany = migruj(stary, 'projekt', 36) as Projekt;
     expect(zmigrowany.wersja).toBe(36);
     const zZrodlem = przygotujProjekt({
       ...zmigrowany,

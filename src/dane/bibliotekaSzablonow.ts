@@ -34,7 +34,8 @@ export const MAKS_SZABLONOW_BIBLIOTEKI = 2000;
 
 /**
  * Skrót SHA-256 treści szablonu albo tyłu – bez identyfikatora, nazwy, dat, źródła,
- * przypisanego rewersu projektu ani podkładu. Identyczne układy mają ten sam skrót.
+ * przypisanego rewersu projektu, podkładu ani rozmiarów tekstu z kroku Karty (ustawienia
+ * projektu). Identyczne układy mają ten sam skrót.
  */
 export async function skrotSzablonu(dokument: Szablon | Rewers): Promise<string> {
   const kopia: Record<string, unknown> = { ...dokument };
@@ -43,6 +44,7 @@ export async function skrotSzablonu(dokument: Szablon | Rewers): Promise<string>
   delete kopia.rewersId;
   delete kopia.podklad;
   delete kopia.zrodlo;
+  delete kopia.rozmiaryTekstu;
   return skrotBajtow(new TextEncoder().encode(stabilnyJson(kopia)));
 }
 
@@ -74,10 +76,14 @@ export function unikalnaNazwaSzablonu(nazwa: string, zajete: ReadonlySet<string>
   return `${baza} (${n})`;
 }
 
-/** Kopia szablonu przygotowana do zapisu w bibliotece (bez `zrodlo`, `rewersId` i `podklad`). */
+/**
+ * Kopia szablonu przygotowana do zapisu w bibliotece (bez `zrodlo`, `rewersId`, `podklad`
+ * i rozmiarów tekstu z kroku Karty).
+ */
 export function oczyscSzablonDoBiblioteki(s: Szablon, id: string, nazwa: string): Szablon {
   const kopia = structuredClone(s);
   delete kopia.zrodlo;
+  delete kopia.rozmiaryTekstu;
   delete kopia.rewersId;
   delete kopia.podklad;
   return { ...kopia, id, nazwa };

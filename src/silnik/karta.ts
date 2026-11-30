@@ -144,9 +144,17 @@ export interface Ostrzezenie {
   szczegoly?: string;
 }
 
+/** Faktyczny rozmiar tekstu pola po auto-dopasowaniu (mm) i czy tekst się nie zmieścił. */
+export interface StanPolaTekstu {
+  rozmiar: Mm;
+  przepelnienie: boolean;
+}
+
 export interface WyrenderowanaKarta {
   scena: Scena;
   ostrzezenia: Ostrzezenie[];
+  /** Pola tekstu i wartości z kluczem danych – według klucza (krok Karty: rozmiar, ⚠). */
+  polaTekstu?: Record<string, StanPolaTekstu>;
   /** Położenia widocznych węzłów (mm od rogu karty) – do zaznaczania w edytorze szablonu. */
   wezly: {
     id: string;
@@ -417,7 +425,7 @@ export function pelnaGrubosc(o: { grubosc: Mm; styl?: StylLinii; przerwa?: Mm })
 /** Renderuje kartę na scenę (mm). Silnik nie zależy od DOM – działa w testach, workerze i UI. */
 export function renderujKarte(
   szablon: Szablon,
-  karta: Pick<Karta, 'dane' | 'rozmiar' | 'obrazy'>,
+  karta: Pick<Karta, 'dane' | 'rozmiar' | 'obrazy' | 'rozmiaryTekstu'>,
   ctx: KontekstRenderowania,
   opcje?: OpcjeRenderowaniaKarty,
 ): WyrenderowanaKarta {
@@ -429,6 +437,12 @@ export function renderujKarte(
   const symbole: Record<string, DefinicjaSymbolu> = {};
   let elementy: ElementSceny[] = [];
   const ostrzezenia: Ostrzezenie[] = [];
+  const polaTekstu: Record<string, StanPolaTekstu> = {};
+  // Rozmiary tekstu z kroku Karty: ustawienie karty wygrywa z ustawieniem szablonu w projekcie.
+  const rozmiaryTekstu =
+    szablon.rozmiaryTekstu || karta.rozmiaryTekstu
+      ? { ...szablon.rozmiaryTekstu, ...karta.rozmiaryTekstu }
+      : undefined;
   const ramkaKarty = { x: 0, y: 0, szer, wys };
   const ramkaBrutto =
     spad > 0 ? { x: -spad, y: -spad, szer: szer + 2 * spad, wys: wys + 2 * spad } : ramkaKarty;
@@ -723,7 +737,7 @@ export function renderujKarte(
     : undefined;
   const pasDopisku = dopisek ? dopisek.wysokosc + 3 : 0;
   const korzen = rozmiesc(
-    styleZDanych(szablon, korzenKarty(szablon, karta), dane),
+    styleZDanych(szablon, korzenKarty(szablon, karta), dane, rozmiaryTekstu),
     0,
     pasDopisku,
     szer,
@@ -858,7 +872,7 @@ export function renderujKarte(
             szer: Math.max(0, Math.min(ramka.szer, szer - ramka.x)),
             wys: Math.max(0, Math.min(ramka.wys, wys - ramka.y)),
           };
-      const tresc = rysujTekst(pole, tekst, dane, rozmiar, ctx, glify, ostrzezenia);
+      const tresc = rysujTekst(pole, tekst, dane, rozmiar, ctx, glify, ostrzezenia, polaTekstu);
       if (tresc.length === 0) return tresc;
       if (kontur)
         return [{ typ: 'grupa' as const, x: 0, y: 0, przyciecieKonturem: kontur, elementy: tresc }];
@@ -1008,7 +1022,8 @@ export function renderujKarte(
           ),
         );
       } else if (w.typ === 'tekst') elementy.push(...tekstWPole(w, wartoscPola(w, dane), ramka));
-      else elementy.push(...rysujPole(w, ramka, dane, ctx, glify, ostrzezenia, symbole));
+      else
+        elementy.push(...rysujPole(w, ramka, dane, ctx, glify, ostrzezenia, symbole, polaTekstu));
     } else if (!czyKontener(w) && w.typ === 'tekst' && w.etykieta) {
       // Pusta wartość z „pokaż pustą ramkę”: etykieta (np. „Usunięcie:”) zostaje.
       const p = rozwinOdstepy(w.padding);
@@ -1139,6 +1154,7 @@ export function renderujKarte(
     },
     ostrzezenia,
     wezly: [...wezly.values()],
+    polaTekstu,
   };
 }
 
@@ -1718,6 +1734,23 @@ function zmierzPole(
 
 type Ramka = { x: Mm; y: Mm; szer: Mm; wys: Mm };
 
+/** Zapamiętuje faktyczny rozmiar i przepełnienie pola z kluczem (kilka pól z kluczem: najmniejszy rozmiar). */
+function zapiszStanPola(
+  polaTekstu: Record<string, StanPolaTekstu> | undefined,
+  pole: PoleTekst | PoleWartosc,
+  uklad: { przepelnienie: boolean; skala: number },
+) {
+  if (!polaTekstu || !pole.klucz) return;
+  const stan = polaTekstu[pole.klucz];
+  const rozmiar = pole.styl.rozmiar * uklad.skala;
+  polaTekstu[pole.klucz] = stan
+    ? {
+        rozmiar: Math.min(stan.rozmiar, rozmiar),
+        przepelnienie: stan.przepelnienie || uklad.przepelnienie,
+      }
+    : { rozmiar, przepelnienie: uklad.przepelnienie };
+}
+
 function rysujTekst(
   pole: PoleTekst,
   wartosc: string,
@@ -1726,6 +1759,7 @@ function rysujTekst(
   ctx: KontekstRenderowania,
   glify: Record<string, DefinicjaGlifu>,
   ostrzezenia: Ostrzezenie[],
+  polaTekstu?: Record<string, StanPolaTekstu>,
 ): ElementSceny[] {
   const fr = fragmentyTekstu(pole, wartosc, dane, ctx);
   if (fr.length === 0) return [];
@@ -1733,6 +1767,7 @@ function rysujTekst(
   if (pole.luk) {
     const uklad = ulozPoLukuDopasowany(fr, pole.luk, ramka.szer, ramka.wys, ctx.czcionki, minSkala);
     if (uklad.przepelnienie) ostrzezenia.push({ pole: pole.id, komunikat: 'tekst-nie-miesci-sie' });
+    zapiszStanPola(polaTekstu, pole, uklad);
     dodajOstrzezenieZnakow(pole.id, fr, ctx, ostrzezenia);
     const elementy = tekstPoLukuNaScene(
       uklad,
@@ -1758,6 +1793,7 @@ function rysujTekst(
     true,
   );
   if (uklad.przepelnienie) ostrzezenia.push({ pole: pole.id, komunikat: 'tekst-nie-miesci-sie' });
+  zapiszStanPola(polaTekstu, pole, uklad);
   dodajOstrzezenieZnakow(pole.id, fr, ctx, ostrzezenia);
   const elementy = tekstNaScene(
     uklad,
@@ -1802,6 +1838,7 @@ function rysujPole(
   glify: Record<string, DefinicjaGlifu>,
   ostrzezenia: Ostrzezenie[],
   symbole: Record<string, DefinicjaSymbolu>,
+  polaTekstu?: Record<string, StanPolaTekstu>,
 ): ElementSceny[] {
   const wartosc = wartoscPola(pole, dane);
   let ramka = ramkaPola;
@@ -1823,6 +1860,7 @@ function rysujPole(
       const uklad = ulozDopasowany(fr, ramka.szer, ramka.wys, ctx.czcionki, false, minSkala);
       if (uklad.przepelnienie)
         ostrzezenia.push({ pole: pole.id, komunikat: 'tekst-nie-miesci-sie' });
+      zapiszStanPola(polaTekstu, pole, uklad);
       dodajOstrzezenieZnakow(pole.id, fr, ctx, ostrzezenia);
       return tekstNaScene(
         uklad,

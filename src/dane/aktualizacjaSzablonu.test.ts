@@ -373,3 +373,46 @@ describe('kopiowanie z Moich szablonów i przenoszenie kart (S2/S5)', () => {
     expect(zaktualizowaneKarty).toBe(0);
   });
 });
+
+describe('rozmiary tekstu z kroku Karty przy aktualizacji i przenoszeniu', () => {
+  const stary = () => ({
+    ...szablonBaza('s1', 'Stary', [
+      { id: 'a', nazwa: 'Tytuł', klucz: 'tytul' },
+      { id: 'b', nazwa: 'Opis', klucz: 'opis' },
+    ]),
+    rozmiaryTekstu: { tytul: 4, opis: 3 },
+  });
+
+  it('„Aktualizuj karty” zachowuje rozmiary dopasowanych pól (po kluczu i nazwie)', async () => {
+    const nowy = szablonBaza('lib', 'Stary', [
+      { id: 'a', nazwa: 'Tytuł', klucz: 'tytul' },
+      { id: 'c', nazwa: 'Opis', klucz: 'tresc' },
+    ]);
+    const projekt = projektBaza([stary()], [{ id: 'k1', szablonId: 's1', dane: {} }]);
+    projekt.talie[0]!.karty[0]!.rozmiaryTekstu = { opis: 2.5, inne: 9 };
+    const { projekt: po } = aktualizujSzablonWProjekcie(
+      projekt,
+      's1',
+      await wpisAwers('lib', nowy),
+    );
+    expect(po.szablony[0]!.rozmiaryTekstu).toEqual({ tytul: 4, tresc: 3 });
+    expect(po.talie[0]!.karty[0]!.rozmiaryTekstu).toEqual({ tresc: 2.5 });
+  });
+
+  it('„Przenieś na szablon…”: rozmiary karty po nazwie pola, „wszystkie” zostają przy starym', () => {
+    const cel = szablonBaza('s2', 'Nowy', [{ id: 'x', nazwa: 'Tytuł', klucz: 'naglowek' }]);
+    const projekt = projektBaza([stary(), cel], [{ id: 'k1', szablonId: 's1', dane: {} }]);
+    projekt.talie[0]!.karty[0]!.rozmiaryTekstu = { tytul: 6, opis: 2 };
+    const { projekt: po } = przeniesKartyNaSzablon(projekt, new Set(['k1']), 's2');
+    expect(po.talie[0]!.karty[0]!.rozmiaryTekstu).toEqual({ naglowek: 6 });
+    expect(po.szablony[0]!.rozmiaryTekstu).toEqual({ tytul: 4, opis: 3 });
+    expect(po.szablony[1]!.rozmiaryTekstu).toBeUndefined();
+  });
+
+  it('skrót szablonu nie zależy od rozmiarów z projektu', async () => {
+    const s = stary();
+    const { rozmiaryTekstu: _r, ...bez } = s;
+    void _r;
+    expect(await skrotSzablonu(s)).toBe(await skrotSzablonu(bez));
+  });
+});

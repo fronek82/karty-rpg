@@ -713,6 +713,12 @@ export interface Szablon {
   /** Źródło kopii w bibliotece szablonów (schemat 36). */
   zrodlo?: ZrodloSzablonu;
   /**
+   * Rozmiar tekstu (mm) dla wszystkich kart tego szablonu w projekcie, według klucza danych pola
+   * (krok Karty, schemat 37). Tylko w kopii w projekcie – nie trafia do „Moich szablonów”,
+   * eksportu szablonu ani skrótu. Ustawienie karty (`Karta.rozmiaryTekstu`) ma pierwszeństwo.
+   */
+  rozmiaryTekstu?: Record<string, Mm>;
+  /**
    * Inny układ dla wybranego rozmiaru karty w slotach (np. ciężka broń 1×2 z ilustracją na całą
    * szerokość). Bez pasującego wariantu karta używa `korzen`.
    */
@@ -745,6 +751,8 @@ export interface Karta {
   rozmiar?: { kolumny: number; rzedy: number };
   /** Ustawienia obrazów tej karty według identyfikatora pola obrazu. */
   obrazy?: Record<string, UstawieniaObrazu>;
+  /** Rozmiar tekstu (mm) tej karty według klucza danych pola (krok Karty, schemat 37). */
+  rozmiaryTekstu?: Record<string, Mm>;
 }
 
 /** Grupa kart w talii – na arkuszu dostaje nagłówek z opisem nad kolumnami (np. stany). */

@@ -10,6 +10,7 @@ import type { WpisSzablonu } from './bibliotekaSzablonow';
 import { unikalneId } from './czcionki';
 import { kolumnySzablonu } from './edycja';
 import { rewersKarty } from './rewers';
+import { przepiszRozmiary, zPrzepisanymiRozmiarami } from './rozmiaryTekstu';
 
 /** Informacja o nowszej wersji szablonu lub tyłu w „Moich szablonach” względem kopii w projekcie. */
 export interface NowaWersjaSzablonu {
@@ -313,6 +314,9 @@ export function aktualizujSzablonWProjekcie(
     ...(stary.podklad ? { podklad: stary.podklad } : {}),
   };
   const dopasowanie = dopasujPolaSzablonow(stary, nowaKopia);
+  // Rozmiary tekstu z kroku Karty (projekt) przechodzą na dopasowane pola nowej wersji.
+  const rozmiaryKopii = przepiszRozmiary(stary.rozmiaryTekstu, dopasowanie.mapaKluczy);
+  if (rozmiaryKopii) nowaKopia.rozmiaryTekstu = rozmiaryKopii;
   let zaktualizowaneKarty = 0;
   const talie = projekt.talie.map((tl) => ({
     ...tl,
@@ -322,11 +326,14 @@ export function aktualizujSzablonWProjekcie(
       const obrazy = przepiszObrazyKarty(k, stary, nowaKopia, dopasowanie);
       const { obrazy: _o, ...bezObrazow } = k;
       void _o;
-      return {
-        ...bezObrazow,
-        dane: przepiszDaneKarty(k.dane, dopasowanie),
-        ...(obrazy ? { obrazy } : {}),
-      };
+      return zPrzepisanymiRozmiarami(
+        {
+          ...bezObrazow,
+          dane: przepiszDaneKarty(k.dane, dopasowanie),
+          ...(obrazy ? { obrazy } : {}),
+        },
+        dopasowanie.mapaKluczy,
+      );
     }),
   }));
 
@@ -410,12 +417,17 @@ export function przeniesKartyNaSzablon(
       const obrazy = przepiszObrazyKarty(k, zrodlowy, docelowy, dop);
       const { obrazy: _o, ...bezObrazow } = k;
       void _o;
-      return {
-        ...bezObrazow,
-        szablonId: docelowySzablonId,
-        dane: przepiszDaneKarty(k.dane, dop),
-        ...(obrazy ? { obrazy } : {}),
-      };
+      // Rozmiary tej karty przechodzą po nazwie pola; ustawienia „wszystkie karty” zostają
+      // przy starym szablonie.
+      return zPrzepisanymiRozmiarami(
+        {
+          ...bezObrazow,
+          szablonId: docelowySzablonId,
+          dane: przepiszDaneKarty(k.dane, dop),
+          ...(obrazy ? { obrazy } : {}),
+        },
+        dop.mapaKluczy,
+      );
     }),
   }));
 

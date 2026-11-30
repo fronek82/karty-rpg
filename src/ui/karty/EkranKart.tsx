@@ -16,7 +16,12 @@ import { przypiszRewers, rewersKarty, type CelRewersu } from '../../dane/rewers'
 import { nazwaKarty } from '../../dane/szablon';
 import { t } from '../../i18n';
 import type { Karta, PrzypisanieRewersu, Rewers, Szablon, Talia } from '../../model/szablon';
-import { renderujKarte, renderujRewers, type KontekstRenderowania } from '../../silnik/karta';
+import {
+  renderujKarte,
+  renderujRewers,
+  type KontekstRenderowania,
+  type WyrenderowanaKarta,
+} from '../../silnik/karta';
 import { scenaDoSvg } from '../../silnik/svg';
 import { baza } from '../bazaUI';
 import { ImportDanych } from '../kartka/ImportDanych';
@@ -32,6 +37,7 @@ import { useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
 import { useZgodnoscTylu } from '../zgodnoscTylu';
 import { OknoAktualizacjiSzablonu } from './OknoAktualizacjiSzablonu';
 import { OknoPrzeniesieniaKart } from './OknoPrzeniesieniaKart';
+import { przepelnionePoZmianie, useRozmiaryTekstu } from './RozmiaryTekstu';
 import './kartyUi2.css';
 
 interface WpisKarty {
@@ -40,6 +46,32 @@ interface WpisKarty {
   szablon: Szablon | undefined;
   rewers: Rewers | undefined;
   etykieta: string;
+}
+
+/**
+ * Render przodu raz na kartę, szablon i kontekst (kafelek, podgląd w panelu, stan pól tekstu).
+ * Klucz – obiekt karty (niezmienny); zmiana karty, szablonu albo zasobów rysuje kartę od nowa.
+ */
+const pamiecRenderu = new WeakMap<
+  Karta,
+  { szablon: Szablon; ctx: KontekstRenderowania; wynik: WyrenderowanaKarta | undefined }
+>();
+
+function renderPrzoduZPamieci(
+  w: Pick<WpisKarty, 'karta' | 'szablon'>,
+  ctx: KontekstRenderowania,
+): WyrenderowanaKarta | undefined {
+  if (!w.szablon) return undefined;
+  const zapis = pamiecRenderu.get(w.karta);
+  if (zapis && zapis.szablon === w.szablon && zapis.ctx === ctx) return zapis.wynik;
+  let wynik: WyrenderowanaKarta | undefined;
+  try {
+    wynik = renderujKarte(w.szablon, w.karta, ctx);
+  } catch {
+    wynik = undefined;
+  }
+  pamiecRenderu.set(w.karta, { szablon: w.szablon, ctx, wynik });
+  return wynik;
 }
 
 const wielowierszowa = (kol: KolumnaDanych): boolean =>
@@ -182,6 +214,8 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     [wszystkieWpisy, aktywneIds],
   );
   const aktywnyWpis = wybraneWpisy.length === 1 ? wybraneWpisy[0] : undefined;
+  // „Ta karta” w rozmiarze tekstu: ostatnio zaznaczona.
+  const biezacyWpis = wybraneWpisy.find((w) => w.karta.id === aktywneIds[aktywneIds.length - 1]);
 
   const ctxRenderu = useMemo<KontekstRenderowania>(
     () => ({
@@ -192,10 +226,12 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     [zasoby.czcionki, zasoby.obrazy, zasoby.elementy],
   );
 
+  const renderPrzodu = (w: WpisKarty) => renderPrzoduZPamieci(w, ctxRenderu);
+
   const svgPrzodu = (w: WpisKarty, sufiks: string): string => {
-    if (!w.szablon) return '';
+    const r = renderPrzodu(w);
+    if (!r) return '';
     try {
-      const r = renderujKarte(w.szablon, w.karta, ctxRenderu);
       return scenaDoSvg(r.scena, {
         adresObrazu: (id) => zasoby.obrazy.get(id)?.adres,
         przedrostekId: `kp-${sufiks}-${w.karta.id}-`,
@@ -221,6 +257,13 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       return '';
     }
   };
+
+  const rozmiary = useRozmiaryTekstu({
+    biezaca: biezacyWpis,
+    zaznaczone: wybraneWpisy,
+    stany: biezacyWpis && renderPrzodu(biezacyWpis)?.polaTekstu,
+    zmien: (f) => zmien(f),
+  });
 
   const dodajKarteSzablonu = (szablonId: string) => {
     const sz = szablonyPoId.get(szablonId);
@@ -929,6 +972,17 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                       </div>
                       <div className="karty-ui2-kafelek-stopka">
                         <span className="karty-ui2-kafelek-nazwa">{w.etykieta}</span>
+                        {przepelnionePoZmianie(w.szablon, w.karta, renderPrzodu(w)?.polaTekstu) && (
+                          <span
+                            className="karty-ui2-rozmiar-ostrzezenie"
+                            role="img"
+                            aria-label={t('karty.rozmiar.nieMiesci')}
+                            title={t('karty.rozmiar.nieMiesci')}
+                            data-testid="kafelek-ostrzezenie"
+                          >
+                            ⚠
+                          </span>
+                        )}
                         {w.karta.ilosc !== 1 && (
                           <span className="karty-ui2-odznaka-kopii" data-testid="odznaka-kopii">
                             ×{w.karta.ilosc}
@@ -1141,6 +1195,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                   </p>
                 )}
 
+                {rozmiary.naglowek}
                 {kolumnyAktywnej.map((kol) => {
                   const wspolne = {
                     value: aktywnyWpis.karta.dane[kol.klucz] ?? '',
@@ -1148,18 +1203,21 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                       zmienPoleKarty(aktywnyWpis, kol.klucz, e.target.value),
                   };
                   return (
-                    <label key={kol.klucz} className="karty-ui2-pole">
-                      <span>{kol.nazwa}</span>
-                      {wielowierszowa(kol) ? (
-                        <PoleWielowierszowe
-                          kluczRozmiaru={`karty:${aktywnyWpis.karta.szablonId}:${kol.klucz}`}
-                          rows={2}
-                          {...wspolne}
-                        />
-                      ) : (
-                        <input type="text" {...wspolne} />
-                      )}
-                    </label>
+                    <div key={kol.klucz} className="karty-ui2-pole-z-rozmiarem">
+                      <label className="karty-ui2-pole">
+                        <span>{kol.nazwa}</span>
+                        {wielowierszowa(kol) ? (
+                          <PoleWielowierszowe
+                            kluczRozmiaru={`karty:${aktywnyWpis.karta.szablonId}:${kol.klucz}`}
+                            rows={2}
+                            {...wspolne}
+                          />
+                        ) : (
+                          <input type="text" {...wspolne} />
+                        )}
+                      </label>
+                      {rozmiary.wiersz(kol.klucz)}
+                    </div>
                   );
                 })}
 
@@ -1198,6 +1256,11 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                     {opcjeTylu}
                   </select>
                 </label>
+              </>
+            ) : wybraneWpisy.length > 1 ? (
+              <>
+                {rozmiary.naglowek}
+                {rozmiary.lista}
               </>
             ) : (
               <p className="podpis">{t('karty.wybierzKarte')}</p>

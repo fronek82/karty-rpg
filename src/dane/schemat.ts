@@ -386,6 +386,7 @@ const szablon = obj({
     z.array(obj({ id: identyfikator, os: z.enum(['h', 'v']), mm: liczba.min(-500).max(1000) })),
   ),
   zrodlo: opc(zrodloSzablonu),
+  rozmiaryTekstu: opc(z.record(z.string(), dodatnia)),
   parametry: opc(z.array(obj({ klucz: z.string(), nazwa: z.string(), domyslnie: z.string() }))),
   warianty: opc(z.array(obj({ ...rozmiarSlotow, korzen: kontener }))),
 });
@@ -427,6 +428,7 @@ const karta = obj({
   kopiaKarty: opc(obj({ oryginal: identyfikator, numer: calkowita.min(1) })),
   rozmiar: opc(obj(rozmiarSlotow)),
   obrazy: opc(z.record(z.string(), ustawieniaObrazu)),
+  rozmiaryTekstu: opc(z.record(z.string(), dodatnia)),
 });
 
 const talia = obj({
@@ -890,6 +892,8 @@ export const MIGRACJE: { projekt: Record<number, Migracja>; szablon: Record<numb
     34: (d) => d,
     // 35→36: opcjonalne źródło kopii szablonu i tyłu (`zrodlo`) – bez zmian danych.
     35: (d) => d,
+    // 36→37: opcjonalne rozmiary tekstu karty i szablonu w projekcie – bez zmian danych.
+    36: (d) => d,
   },
   szablon: {
     1: (d) => d,
@@ -934,6 +938,8 @@ export const MIGRACJE: { projekt: Record<number, Migracja>; szablon: Record<numb
     34: (d) => d,
     // 35→36: opcjonalne źródło kopii szablonu i tyłu (`zrodlo`) – bez zmian danych.
     35: (d) => d,
+    // 36→37: opcjonalne rozmiary tekstu karty i szablonu w projekcie – bez zmian danych.
+    36: (d) => d,
   },
 };
 
