@@ -8,7 +8,6 @@ import {
   celSkalowania,
   zmienRozmiarGrupy,
   doLokalnych,
-  mmNaPx,
   naSiatke,
   ograniczDoRodzica,
   przesunCele,
@@ -53,11 +52,7 @@ const poz = (w: { zmiany: Map<string, { pozycja: { x: number; y: number } }> }, 
   w.zmiany.get(id)!.pozycja.y,
 ];
 
-describe('przeliczenie mm → px', () => {
-  it('liczy ze skali podglądu w obie strony', () => {
-    // Karta 63 mm rysowana na 504 px: 8 px na mm.
-    expect(mmNaPx(0.5, 504, 63)).toBe(4);
-  });
+describe('przeliczenia współrzędnych', () => {
   it('doLokalnych cofa obrót przodków (zgodnie z zegarem)', () => {
     expect(doLokalnych(1, 2, 0)).toEqual([1, 2]);
     expect(doLokalnych(0, 5, 90)).toEqual([5, -0]);

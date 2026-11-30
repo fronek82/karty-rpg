@@ -37,10 +37,6 @@ export const SIATKA_DOMYSLNA = 0.5;
 
 const zaokr = (v: number) => zaokraglij(v, 3);
 
-/** mm → piksele ekranu. */
-export const mmNaPx = (mm: Mm, szerokoscPx: number, szerokoscMm: Mm): number =>
-  (mm * szerokoscPx) / szerokoscMm;
-
 /**
  * Węzeł trafiony punktem (mm od rogu karty): z prostokątów po obrocie wygrywa najmniejszy
  * (większy leży pod spodem, więc mały element na dużej ilustracji da się złapać); przy równych
