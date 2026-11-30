@@ -77,15 +77,21 @@ export function unikalnaNazwaSzablonu(nazwa: string, zajete: ReadonlySet<string>
 }
 
 /**
- * Kopia szablonu przygotowana do zapisu w bibliotece (bez `zrodlo`, `rewersId`, `podklad`
- * i rozmiarów tekstu z kroku Karty).
+ * Kopia szablonu przygotowana do zapisu w bibliotece (bez `zrodlo`, `rewersId` i rozmiarów tekstu
+ * z kroku Karty). Podkład zostaje tylko z `zachowajPodklad` (zapis z edytora „Moich szablonów”);
+ * przy dodawaniu z projektu jest pomijany. Skrót treści nigdy go nie obejmuje.
  */
-export function oczyscSzablonDoBiblioteki(s: Szablon, id: string, nazwa: string): Szablon {
+export function oczyscSzablonDoBiblioteki(
+  s: Szablon,
+  id: string,
+  nazwa: string,
+  opcje: { zachowajPodklad?: boolean } = {},
+): Szablon {
   const kopia = structuredClone(s);
   delete kopia.zrodlo;
   delete kopia.rozmiaryTekstu;
   delete kopia.rewersId;
-  delete kopia.podklad;
+  if (!opcje.zachowajPodklad) delete kopia.podklad;
   return { ...kopia, id, nazwa };
 }
 
