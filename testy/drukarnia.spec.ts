@@ -198,6 +198,6 @@ test('tryb drukarni E2E: spad, znaczniki, ostrzeżenie DPI, układ pojedynczej k
   await expect(ustEn.getByLabel('Bleed (mm)')).toHaveValue('3');
   await expect(ustEn.getByLabel('Crop marks', { exact: true })).toBeChecked();
   await expect(ustEn.getByLabel('Print layout')).toHaveValue('pojedyncza');
-  // Ostrzeżenia DPI po przeładowaniu nie sprawdzamy: projekt z kroku Karty w układzie „Jedna karta
-  // na stronę” traci po przeładowaniu kopie karty (×0) – osobny błąd Druku, do poprawy osobno.
+  await rozwinSekcje(ustEn, 'Print-shop mode');
+  await expect(ustEn.getByText(/below 300 dpi/)).toBeVisible();
 });
