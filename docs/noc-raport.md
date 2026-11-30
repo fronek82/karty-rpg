@@ -17,12 +17,12 @@ w `docs/audyt-opus.md` (część B etapu 3.5).
 | #192 | Audyt pkt 10: W11 + C6, nowy test kierunku warstw                        |
 | #194 | Audyt pkt 7 (dokończenie): test nieużywanych kluczy i18n, 3 klucze mniej |
 | #193 | Audyt pkt 11: C1–C5, C9, C12                                             |
+| #195 | Stabilny pomocnik testów `zapisano()` (niestabilny `szablon.spec`)       |
 
 Żaden PR nie zmieniał schematu bazy ani nie miał migracji.
 
 ## Otwarte
 
-- #195 – poprawka niestabilnego testu (pomocnik `zapisano()` w `testy/pomoc.ts`), czeka na CI.
 - #190 – ten raport.
 
 ## Punkty audytu 5–11
@@ -64,7 +64,6 @@ w `docs/audyt-opus.md` (część B etapu 3.5).
 
 ## Zostało
 
-- Scalić #195 po zielonym CI (zrobię, jeśli zdążę – wtedy wpis wyżej się zmieni).
 - A3 audytu (usunięcie starego trybu) – nie ruszane, zgodnie z poleceniem.
 - Następne punkty audytu (12+) – poza zakresem tej nocy. Pkt 12 (W4 + W5) dotyka zapisu i migracji
   – wymagałby Twojej akceptacji.
