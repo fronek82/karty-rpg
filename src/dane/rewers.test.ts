@@ -105,6 +105,13 @@ describe('teksty przykładowe tyłu (`Rewers.przyklad`)', () => {
     expect(szablonDoRewersu(tyl, { ...s, przyklad: { napis: '' } }).przyklad).toBeUndefined();
   });
 
+  it('edycja tyłu (widok szablonu → tył) zachowuje źródło w Moich szablonach', () => {
+    const zrodlo = { id: 'wpis-1', hash: 'abc' };
+    const r = szablonDoRewersu({ ...tyl, zrodlo }, { ...rewersJakoSzablon(tyl), tlo: '#123456' });
+    expect(r.zrodlo).toEqual(zrodlo);
+    expect(r.tlo).toBe('#123456');
+  });
+
   it('duplikat tyłu ma przykłady pod nowymi id pól', () => {
     const p = projekt({ rewersy: [{ ...tyl, przyklad: { napis: 'Czary' } }] });
     const w = duplikujRewersWProjekcie(p, 'r', (n) => ` ${n}`);

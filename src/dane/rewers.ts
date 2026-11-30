@@ -259,6 +259,8 @@ export function szablonDoRewersu(oryginal: Rewers, s: Szablon): Rewers {
   if (s.promienRogow !== undefined) wynik.promienRogow = s.promienRogow;
   if (s.postrzepienie !== undefined) wynik.postrzepienie = structuredClone(s.postrzepienie);
   if (s.liniePomocnicze?.length) wynik.liniePomocnicze = structuredClone(s.liniePomocnicze);
+  // Źródło kopii w „Moich szablonach” (Plan S) – edycja tyłu go nie gubi.
+  if (oryginal.zrodlo) wynik.zrodlo = { ...oryginal.zrodlo };
   // Przykłady tylko niepuste i tylko istniejących pól tekstu/wartości (bez martwych wpisów).
   const ids = new Set(
     wszystkieWezly(wynik)
