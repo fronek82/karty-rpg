@@ -22,6 +22,7 @@ import type { DaneZasobow, Projekt } from '../../model/projekt';
 import { baza, nowyProjektZSzablonowBiblioteki } from '../bazaUI';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { OknoModalne } from '../OknoModalne';
+import { usePasekKomunikatu } from '../PasekKomunikatu';
 import { nazwaPliku } from '../pliki';
 import { zapiszZakladkeStart } from '../start/ListaProjektow';
 import { polaczElementy, useElementyOzdobne } from '../useBiblioteka';
@@ -440,6 +441,7 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
   const [kopiaWlasna, ustawKopieWlasna] = useState<{ adres: string; tekst: string }>();
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
   const [trwaZakladanie, ustawTrwaZakladanie] = useState(false);
+  const { pasek: pasekKomunikatu, pokaz: pokazKomunikat } = usePasekKomunikatu();
 
   if (stan.typ === 'blad') {
     return (
@@ -579,15 +581,23 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
     ustawTrwaZakladanie(true);
     try {
       if (edycja.niezapisane) await edycja.zapiszTeraz();
+    } catch {
+      // Błąd zapisu pokazuje wskaźnik zapisu w górnym pasku; przycisk znów działa.
+      ustawTrwaZakladanie(false);
+      return;
+    }
+    try {
       const id = await nowyProjektZSzablonowBiblioteki(
         strona === 'przod'
           ? { nazwa: biezacaNazwa, szablonIds: [wpis.id] }
           : { nazwa: biezacaNazwa, szablonIds: [], tylId: wpis.id },
       );
       window.location.hash = `#/projekt/${encodeURIComponent(id)}/karty`;
-    } catch {
-      // Błąd zapisu pokazuje pasek stanu zapisu; przycisk znów działa.
+    } catch (e) {
       ustawTrwaZakladanie(false);
+      pokazKomunikat({
+        tekst: t('szablony.bladZrobKarty', { powod: e instanceof Error ? e.message : String(e) }),
+      });
     }
   };
 
@@ -601,6 +611,7 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
         type="button"
         className="ui2-przycisk-glowny"
         disabled={trwaZakladanie}
+        aria-busy={trwaZakladanie}
         data-testid="zrob-karty-z-szablonu"
         onClick={() => void zrobKarty()}
       >
@@ -621,6 +632,7 @@ export function EdytorSzablonuStrona({ id, zapytanie }: { id: string; zapytanie?
         {...(kopiaWlasna ? { kopiaWlasna } : {})}
         plikSzablonuWlasny={plikSzablonuWlasny}
       />
+      {pasekKomunikatu}
       {potwierdzUsuniecie && (
         <OknoModalne
           tytul={t('szablony.usunPotwierdzTytul', { nazwa: biezacaNazwa })}

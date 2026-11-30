@@ -1992,6 +1992,7 @@ export const pl = {
   'szablony.powrotDoSzablonow': '← Szablony',
   'szablony.zrobKarty': 'Zrób karty z tego szablonu →',
   'szablony.zrobKartyZTylem': 'Zrób karty z tym tyłem →',
+  'szablony.bladZrobKarty': 'Nie udało się utworzyć projektu: {powod}',
   'szablony.wrocDoProjektu': '← Wróć do projektu {nazwa}',
   'szablony.nieZnaleziono': 'Nie znaleziono szablonu w Moich szablonach.',
   'szablony.zastapiono': 'Zastąpiono szablon z pliku: „{nazwa}”.',
