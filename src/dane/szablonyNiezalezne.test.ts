@@ -74,10 +74,6 @@ describe('Moje szablony: rozróżnianie po id i treści', () => {
     expect(
       awersy.filter((a) => a.szablonNazwa !== sz.nazwa).every((a) => a.projektId === 'a1'),
     ).toBe(true);
-
-    const rewersy = await baza.rewersyZProjektow();
-    expect(rewersy.map((r) => r.nazwa)).toEqual(['Rewers', 'Rewers']);
-    expect(new Set(rewersy.map((r) => r.kluczTresci)).size).toBe(2);
   });
 
   it('klucz treści nie zależy od id ani kolejności pól', () => {
