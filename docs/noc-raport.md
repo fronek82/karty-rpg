@@ -79,11 +79,11 @@ testy zmienionych plików lokalnie.
 | Pkt | PR   | Co                                                                              | Stan     |
 | --- | ---- | ------------------------------------------------------------------------------- | -------- |
 | 1   | #196 | Tył szablonu i talii w kroku Karty (karta i „wszystkie” już były)               | scalony  |
-| 2   | #197 | „Utwórz ciąg dalszy” przy przepełnionym polu                                    | STAN_197 |
+| 2   | #197 | „Utwórz ciąg dalszy” przy przepełnionym polu                                    | scalony  |
 | 3   | #198 | Lista wyboru odmiany w kroku Karty                                              | scalony  |
-| 4   | #199 | Czyszczenie tekstu wklejonego z PDF w kroku Karty                               | STAN_199 |
+| 4   | #199 | Czyszczenie tekstu wklejonego z PDF w kroku Karty                               | scalony  |
 | 5   | –    | „Duplikuj szablon” był już (#140: kafelek i menu „Szablon ▾”) – nic nie robiłem | –        |
-| 6   | #200 | Okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter, „Rozmiar jak…” przy tyle   | STAN_200 |
+| 6   | #200 | Okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter, „Rozmiar jak…” przy tyle   | scalony  |
 | 7   | #201 | Zmiana nazwy projektu w kroku Karty                                             | STAN_201 |
 | –   | #202 | Ten raport i lista w `docs/audyt-opus.md`                                       | otwarty  |
 
@@ -110,5 +110,7 @@ testy zmienionych plików lokalnie.
    w audycie ani w planach. W `docs/audyt-opus.md` dopisałem własną listę: przeniesione, porzucone
    (do potwierdzenia) i nieprzeniesione spoza tego etapu (Kolory projektu, okno zmiany rozmiaru
    powiązanego szablonu, wspólna wartość przykładowa, projekt samego tyłu).
-7. `przod-tyl.spec.ts:250` padł raz w CI #196 i przeszedł w powtórce (niestabilny, lokalnie
+7. **#201:** CI padło na `ui2-r3.spec.ts` (2 testy szukały nazwy projektu jako tekstu nagłówka;
+   teraz to pole) – testy sprawdzają wartość pola „Nazwa projektu”.
+8. `przod-tyl.spec.ts:250` padł raz w CI #196 i przeszedł w powtórce (niestabilny, lokalnie
    przechodzi).
