@@ -131,13 +131,20 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
       ? { szer: wlasnaSzer, wys: wlasnaWys }
       : wymiaryDlaOrientacji(biezacyFormat.szer, biezacyFormat.wys, orientacja);
 
+  // Wybrany przód („Rozmiar jak…”) – kilka przodów może mieć ten sam rozmiar i inne rogi.
+  const [wybranyPrzod, ustawWybranyPrzod] = useState('');
   const rozmiarJak =
     format === 'wlasny'
-      ? (przody.find((p) => p.szer === wlasnaSzer && p.wys === wlasnaWys)?.id ?? '')
+      ? ((
+          przody.find(
+            (p) => p.id === wybranyPrzod && p.szer === wlasnaSzer && p.wys === wlasnaWys,
+          ) ?? przody.find((p) => p.szer === wlasnaSzer && p.wys === wlasnaWys)
+        )?.id ?? '')
       : '';
   const wybierzRozmiarJak = (id: string) => {
     const p = przody.find((x) => x.id === id);
     if (!p) return;
+    ustawWybranyPrzod(p.id);
     ustawFormat('wlasny');
     ustawWlasnaSzer(p.szer);
     ustawWlasnaWys(p.wys);
