@@ -4,7 +4,7 @@ import {
   dodaj,
   drzewo,
   karta,
-  kartaWStarymEdytorze,
+  kartaWKrokuKart,
   kreatorSzablonu,
   sekcja,
   zaznacz,
@@ -56,9 +56,8 @@ test('przełącznik odmian: cały wiersz jako odmiana, kopia odmiany, wybór w p
   await expect(obszar('Podejrzany')).toHaveCount(0);
   await zapisano(page);
 
-  // Edytor kart: lista wyboru odmiany.
-  // TYLKO STARY EDYTOR KART (A3): lista wyboru odmiany – krok Karty ma tu zwykłe pole tekstowe.
-  const p = await kartaWStarymEdytorze(page, 'Śledztwo', {});
+  // Krok Karty: lista wyboru odmiany.
+  const p = await kartaWKrokuKart(page, 'Śledztwo', {});
   const wybor = p.getByLabel('Rodzaj', { exact: true });
   await expect(wybor.locator('option')).toHaveText([
     '— domyślna —',
@@ -67,4 +66,8 @@ test('przełącznik odmian: cały wiersz jako odmiana, kopia odmiany, wybór w p
   ]);
   await wybor.selectOption('2');
   await expect(wybor).toHaveValue('2');
+  await zapisano(page);
+  await page.reload();
+  await page.getByTestId('kafelek-karty').first().click();
+  await expect(p.getByLabel('Rodzaj', { exact: true })).toHaveValue('2', { timeout: 15000 });
 });
