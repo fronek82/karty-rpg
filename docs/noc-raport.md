@@ -122,3 +122,66 @@ testy zmienionych plików lokalnie.
   pozwalał ustawić kolejności – przeciąganie i „Wcześniej” / „Później” w Druku, a w kroku Karty
   „Zaznacz wszystkie” (Ctrl+A) zamiast „Przód dla wszystkich kart”.
 - Lista porzuconych w `docs/audyt-opus.md` zastąpiona listą właściciela (pkt 6).
+
+---
+
+# A3 – usunięcie starego trybu (1.12.2026)
+
+Według listy porzuconych w `docs/audyt-opus.md`. Najpierw poprawki przed A3 (#203), potem trzy PR-y.
+
+| PR   | Co                                                                                                                               | Linie (src + testy) |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| #203 | Poprawki przed A3: rogi w „Rozmiar jak…”, stabilny `przod-tyl`, odbiór M5, kolejność w Druku, „Zaznacz wszystkie”                | +~350               |
+| #204 | A3 (1): dawny kreator i ekran „Własne karty” (już nieosiągalne po przekierowaniu)                                                | +10 / −1855         |
+| #205 | A3 (2): kreator i edytory szablonu/tyłu w projekcie, Kolory projektu, okno zmiany rozmiaru, wspólny przykład, import do projektu | +~150 / −~2440      |
+| #206 | A3 (3): dawny Edytor kart w projektach własnych, normalizacja przy wczytaniu                                                     | +~110 / −~1460      |
+
+Razem około **5750 linii usuniętych** (w tym około 4200 w `src/`), bez zmian schematu bazy i bez migracji.
+
+## Sprawdzenie przed usuwaniem
+
+- Graf importów od `src/main.tsx`, instrukcji i workera (skrypt w scratchpadzie) oraz grep tras i linków.
+- **Prowadziło dalej do usuwanego kodu – zostawione, do decyzji:**
+  1. Mausritter: własna kartka (`Arkusz.wlasnySzablonId`) otwiera edytor szablonu w projekcie
+     (`#/projekt/<id>/szablon/<id>`), a jej zakładka „Tył” – `rewers/<id>`. Trasy działają dla projektów gry.
+  2. Krok Karty w dawnym **projekcie samego tyłu**: link „Edytuj tył” prowadzi do
+     `#/projekt/<id>/rewers/<id>`. Trasa działa dla takich projektów (`czyProjektRewersowy`).
+- Pozostałe dawne adresy projektu własnego (`/`, `/start`, `/kartka/…`, `/szablon/…`, `/rewers/…`,
+  `/nowy-szablon`) przekierowują do kroku Karty (`location.replace`).
+
+## Decyzje
+
+1. **Kolejność w Druku (#203):** krok Druk nie pozwalał ustawić kolejności, więc przeniosłem samą
+   zmianę kolejności (przeciąganie, „Wcześniej” / „Później”) na kartkę z mieszanymi rozmiarami
+   w Druku. W Druku nie da się kart usuwać ani duplikować (zablokowane też w funkcjach).
+2. **„Zaznacz wszystkie” (#203):** przycisk przy wyszukiwarce i Ctrl+A poza polami. Usuwanie kart
+   w kroku Karty działa („Usuń”, Ctrl+A → „Usuń”, „Cofnij”). Sprawdza to `plan-s-s5.spec.ts`.
+3. **Karta ×2 (#189):** projekt własny, w którym każda talia ma jedną kartkę, nie jest
+   normalizowany przy wczytaniu (`kartkiBezNormalizacji`). Wydruk rozwija ilości sam
+   (`egzemplarze`). `normalizujKartki` zostaje dla Mausrittera i dla projektów własnych
+   o innej strukturze (np. talia bez kartki po imporcie). Zapisane przypięcia ze starego trybu
+   zostają w danych.
+4. **Dane użytkowników:** `Projekt.paleta`, `Arkusz.przypiete` i `Arkusz.wlasnySzablonId` zostają
+   w schemacie. Kod je ignoruje (paleta) albo używa ich tylko dla Mausrittera i druku.
+5. **Testy:** testy „TYLKO STARY EDYTOR / EKRAN” porzuconych funkcji usunięte. Testy druku, które
+   wchodziły przez dawny edytor (`odbior-m3`, `odbior-m4`, `mieszane`, `uklad`, `przyklady` E(1)/E(2),
+   `eksport-przegladarki`, `dwustronny`), przepisane na krok Karty → Druk. Fragmenty klikające
+   sloty dawnej kartki usunięte. Zmieniony 1 wzorzec: `przyklad-e1-mieszane-strona` (Druk nie
+   pokazuje wolnych miejsc edytora).
+6. **Instrukcja:** usunięte opisy „Kolorów projektu” i okna zmiany rozmiaru (PL/EN).
+
+## Mausritter po A3
+
+Wszystkie 24 pliki e2e, w których występuje Mausritter, uruchomione lokalnie na stanie
+po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędów.**
+
+## Zostało (do decyzji)
+
+- Funkcje warstwy `dane/` używane już tylko w testach: `dodajSzablonZKartka`, `nowyProjektWlasny`,
+  `nowyProjektZPrzykladu`, `importujRewers`, `dodajRewersZPaczki`, `dodajRewers`, `usunRewers`,
+  `unikalnaNazwa`; w silniku `kluczPolaPrzodu`. Zostawione (formaty plików i testy przykładów).
+- `EdytorKartki.tsx` (około 3400 linii): tryb edycji służy już tylko Mausritterowi, tryb druku –
+  wszystkim projektom. Część kodu slotów, przypięć i menu pustego slotu jest wspólna z Mausritterem,
+  więc została.
+- `mojeSzablony.usunZCofaniem`: lista `pominiete` jest teraz zawsze pusta (uproszczenie na później).
+- Trasy z sekcji „Prowadziło dalej” (Mausritter, projekt samego tyłu).
