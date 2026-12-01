@@ -114,3 +114,11 @@ testy zmienionych plików lokalnie.
    teraz to pole) – testy sprawdzają wartość pola „Nazwa projektu”.
 8. `przod-tyl.spec.ts:250` padł raz w CI #196 i przeszedł w powtórce (niestabilny, lokalnie
    przechodzi).
+
+## Po decyzjach właściciela (1.12.2026)
+
+- #203: „Rozmiar jak…” kopiuje też rogi przodu (pkt 4 wyżej), stabilny `przod-tyl.spec.ts:250`
+  (pkt 8), `odbior-m5.spec.ts` na nowej ścieżce bez `skip` (pkt 5), oraz – bo krok Druk nie
+  pozwalał ustawić kolejności – przeciąganie i „Wcześniej” / „Później” w Druku, a w kroku Karty
+  „Zaznacz wszystkie” (Ctrl+A) zamiast „Przód dla wszystkich kart”.
+- Lista porzuconych w `docs/audyt-opus.md` zastąpiona listą właściciela (pkt 6).
