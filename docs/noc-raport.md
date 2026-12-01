@@ -179,7 +179,7 @@ po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędó
 
 - Funkcje warstwy `dane/` używane już tylko w testach: `dodajSzablonZKartka`, `nowyProjektWlasny`,
   `nowyProjektZPrzykladu`, `importujRewers`, `dodajRewersZPaczki`, `dodajRewers`, `usunRewers`,
-  `unikalnaNazwa`; w silniku `kluczPolaPrzodu`. Zostawione (formaty plików i testy przykładów).
+  `unikalnaNazwa`; w silniku `kluczPolaPrzodu`. Zostawione (formaty plików i testy przykładów) – usunięte w „Domknięciu A3”, decyzja 2.
 - `EdytorKartki.tsx` (około 3400 linii): tryb edycji służy już tylko Mausritterowi, tryb druku –
   wszystkim projektom. Część kodu slotów, przypięć i menu pustego slotu jest wspólna z Mausritterem,
   więc została.
