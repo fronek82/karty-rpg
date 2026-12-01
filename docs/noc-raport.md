@@ -76,16 +76,16 @@ na Pages zakończone sukcesem.
 Polecenie: funkcje ze starego trybu, nazwane wprost (1–7). Każdy PR od `origin/main`, recenzent,
 testy zmienionych plików lokalnie.
 
-| Pkt | PR   | Co                                                                              | Stan     |
-| --- | ---- | ------------------------------------------------------------------------------- | -------- |
-| 1   | #196 | Tył szablonu i talii w kroku Karty (karta i „wszystkie” już były)               | scalony  |
-| 2   | #197 | „Utwórz ciąg dalszy” przy przepełnionym polu                                    | scalony  |
-| 3   | #198 | Lista wyboru odmiany w kroku Karty                                              | scalony  |
-| 4   | #199 | Czyszczenie tekstu wklejonego z PDF w kroku Karty                               | scalony  |
-| 5   | –    | „Duplikuj szablon” był już (#140: kafelek i menu „Szablon ▾”) – nic nie robiłem | –        |
-| 6   | #200 | Okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter, „Rozmiar jak…” przy tyle   | scalony  |
-| 7   | #201 | Zmiana nazwy projektu w kroku Karty                                             | STAN_201 |
-| –   | #202 | Ten raport i lista w `docs/audyt-opus.md`                                       | otwarty  |
+| Pkt | PR    | Co                                                                              | Stan    |
+| --- | ----- | ------------------------------------------------------------------------------- | ------- |
+| 1   | #196  | Tył szablonu i talii w kroku Karty (karta i „wszystkie” już były)               | scalony |
+| 2   | #197  | „Utwórz ciąg dalszy” przy przepełnionym polu                                    | scalony |
+| 3   | #198  | Lista wyboru odmiany w kroku Karty                                              | scalony |
+| 4   | #199  | Czyszczenie tekstu wklejonego z PDF w kroku Karty                               | scalony |
+| 5   | –     | „Duplikuj szablon” był już (#140: kafelek i menu „Szablon ▾”) – nic nie robiłem | –       |
+| 6   | #200  | Okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter, „Rozmiar jak…” przy tyle   | scalony |
+| 7   | #201  | Zmiana nazwy projektu w kroku Karty                                             | scalony |
+| –   | (ten) | Ten raport i lista w `docs/audyt-opus.md`                                       | otwarty |
 
 Żaden PR nie zmienia schematu bazy ani migracji.
 
