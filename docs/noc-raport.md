@@ -185,3 +185,16 @@ po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędó
   więc została.
 - `mojeSzablony.usunZCofaniem`: lista `pominiete` jest teraz zawsze pusta (uproszczenie na później).
 - Trasy z sekcji „Prowadziło dalej” (Mausritter, projekt samego tyłu).
+
+# Domknięcie A3 (1.12.2026)
+
+- Wdrożenie na Pages po #206 – zielone (`gh run list`), nic do naprawy.
+
+## Decyzje
+
+1. **„Edytuj tył” w dawnym projekcie samego tyłu:** otwiera oryginał w „Moich szablonach”
+   (`#/szablon/<zrodlo.id>`); bez oryginału najpierw zapisuje kopię tyłu do „Moich szablonów”
+   i wpisuje `zrodlo` w projekcie (jak „Edytuj w Moich szablonach” dla przodu). Trasa
+   `#/projekt/<id>/rewers/<id>` działa już tylko dla projektów gry, inne przekierowują do kroku
+   Karty. Usunięta synchronizacja tyłu z „Moimi szablonami” przy zapisie w edytorze w projekcie
+   (`useSynchronizacjaProjektuTylu`) – nie miała już gdzie działać. Test: `tyl-samodzielny.spec.ts`.
