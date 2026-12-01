@@ -670,8 +670,9 @@ export function EdytorKartki({
   }, [zazn, kartyNaKartkach]);
 
   // Zaznaczenie wskazujące usunięte elementy (np. po „Cofnij”) – czyścimy.
+  // W Druku tylko zaznaczenie kart (kolejność na kartce mieszanej), bez nagłówków.
   const zaznaczenieAktualne = druk
-    ? false
+    ? zazn?.rodzaj === 'karty' && zaznaczoneKarty.length > 0
     : zazn?.rodzaj === 'karty'
       ? zaznaczoneKarty.length > 0
       : zazn?.rodzaj === 'naglowek'
@@ -1123,7 +1124,7 @@ export function EdytorKartki({
       ustawZazn({ rodzaj: 'karty', arkuszId: k.arkusz.id, ids });
       const karta = (kartyNaKartkach.get(k.arkusz.id) ?? []).find((x) => x.karta.id === id)?.karta;
       const pole = karta && poleObrazu(karta, zasoby);
-      if (e.altKey && karta && pole && ids.length === 1) {
+      if (!druk && e.altKey && karta && pole && ids.length === 1) {
         ustawGestOba({
           rodzaj: 'obraz',
           arkuszId: k.arkusz.id,
@@ -3181,10 +3182,12 @@ function WidokKartki({
                 })}
               </div>
             )}
-            {!podgladDruku && g && !drukarniaAktywna && mieszane && (
+            {/* Mieszane rozmiary: także w Druku – tam tylko kolejność kart (przeciąganie,
+                „Wcześniej” / „Później”), bez wolnych miejsc, duplikowania i usuwania. */}
+            {g && !drukarniaAktywna && mieszane && (
               <div className="warstwa" onPointerDown={(e) => poczatekGestu(e, k, s)}>
                 {mieszane.wolne.map((w, i) =>
-                  w.strona !== s ? null : (
+                  podgladDruku || w.strona !== s ? null : (
                     <button
                       key={`wolne-${i}`}
                       type="button"
@@ -3254,16 +3257,21 @@ function WidokKartki({
                         <button type="button" onClick={() => przesun(1)}>
                           {t('mieszane.pozniej')} ▶
                         </button>
-                        <button type="button" onClick={duplikuj}>
-                          {t('kartka.duplikuj')}
-                        </button>
-                        <button type="button" className="niebezpieczny" onClick={usun}>
-                          {t('kartka.usun')}
-                        </button>
+                        {!podgladDruku && (
+                          <>
+                            <button type="button" onClick={duplikuj}>
+                              {t('kartka.duplikuj')}
+                            </button>
+                            <button type="button" className="niebezpieczny" onClick={usun}>
+                              {t('kartka.usun')}
+                            </button>
+                          </>
+                        )}
                       </div>
                     );
                   })()}
-                {menu &&
+                {!podgladDruku &&
+                  menu &&
                   menu.strona === s &&
                   (() => {
                     const w = mieszane.wolne[menu.kolumna];
