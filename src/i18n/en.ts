@@ -1765,6 +1765,7 @@ export const en: Slownik = {
   'karty.stronaTyl': 'Back',
   'karty.stronaObie': 'Both',
   'karty.szukaj': 'Search cards…',
+  'karty.zaznaczWszystkieSkrot': 'Select all visible cards (Ctrl+A)',
   'karty.wszystkieSzablony': 'All templates',
   'karty.przeciagnijSzablon': 'Drag a template here or click one on the left',
   'karty.brakKart':

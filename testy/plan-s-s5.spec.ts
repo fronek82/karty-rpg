@@ -145,6 +145,27 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
     await pasek.getByRole('button', { name: 'Cofnij' }).click();
     await expect(panelPrawy).toContainText('Broń');
 
+    // 5b) Zamiast „Przód dla wszystkich kart”: „Zaznacz wszystkie” → „Przenieś na szablon…”.
+    const kafelki = page.getByTestId('kafelek-karty');
+    await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click();
+    await expect(kafelki.and(page.locator('[aria-pressed="true"]'))).toHaveCount(2);
+    await page.getByTestId('przenies-na-szablon-btn').click();
+    await oknoPrzenies
+      .getByTestId('przenies-wybor-szablonu')
+      .selectOption({ label: 'Czar (test)' });
+    await oknoPrzenies.getByTestId('przenies-zatwierdz').click();
+    await expect(pasek).toContainText('2');
+    await pasek.getByRole('button', { name: 'Cofnij' }).click();
+
+    // 5c) Ctrl+A i „Usuń” usuwają karty; „Cofnij” je przywraca.
+    await kafelki.first().click();
+    await page.keyboard.press('Control+a');
+    await page.locator('.karty-ui2-prawa-akcje').getByRole('button', { name: /Usuń/ }).click();
+    await expect(kafelki).toHaveCount(0);
+    await page.locator('header.ui2-naglowek').getByRole('button', { name: 'Cofnij' }).click();
+    await expect(kafelki).toHaveCount(2);
+    await kafelki.first().click();
+
     await linkEdytuj.click();
     await page.getByRole('button', { name: 'Wyjdź bez zapisywania' }).click();
     await expect(page).toHaveURL(/#\/szablon\/[^/?]+\?powrot=/);
