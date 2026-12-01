@@ -148,16 +148,26 @@ model  →  ozdobniki / silnik  →  druk  →  dane  →  ui
 - Commit i push po każdym kroku; komunikaty commitów po polsku.
 - Po wypchnięciu zmian zawsze otwieraj PR bez pytania (także przy drobnych poprawkach).
 - Przed PR: przegląd agentem `recenzent` i poprawki zgłoszonych błędów; pełne testy robi CI.
-- Bez gotowców pod konkretne gry – edytor daje tylko ogólne klocki.
 
 ## Oszczędzanie limitu
 
 1. Lokalnie uruchamiaj tylko testy dotyczące zmienionych plików
    (`npx vitest run <ścieżki>`, `npx playwright test testy/<plik>.spec.ts --trace off`).
    Pełny zestaw zostaw CI.
-2. Wypchnij gałąź, otwórz PR, sprawdź wynik CI raz – bez czekania w pętli.
+2. Wypchnij gałąź, otwórz PR, sprawdź wynik CI raz – bez czekania w pętli
+   (chyba że wyraźnie poproszono o scalenie).
 3. Zrzuty i galerie PNG tylko przy etapach; przy drobnych poprawkach pomijaj.
 4. Z logów testów czytaj tylko błędy i ich bezpośredni kontekst.
+
+## Zasady pracy
+
+- Każdy PR ma bazę `main`; bez stosów PR-ów. Jeśli PR musi zależeć od innego – napisz to wyraźnie
+  w opisie, a po scaleniu poprzedniego przebuduj go na `main`.
+- Dane użytkowników (IndexedDB): migracje idempotentne, z testem na starych danych; najpierw kopiuj,
+  potem usuwaj; nie kasuj pól z zapisanych danych bez decyzji właściciela.
+- Zmiana schematu bazy: przed scaleniem przegląd agentem `recenzent` i akceptacja właściciela.
+- Słownictwo: „Moje szablony” (nie „biblioteka szablonów”); „biblioteka” = obrazy, czcionki, ozdobniki.
+- Bez gotowców pod konkretne gry – edytor daje tylko ogólne bloki (wyjątek: tryb Mausritter).
 
 ## Testy (wyjście skrócone: Vitest „dot”, Playwright „line”)
 
