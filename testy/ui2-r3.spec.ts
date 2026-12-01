@@ -58,7 +58,9 @@ test.describe('UI2 R3 / Plan S S3 – okna Nowy szablon i Nowy projekt', () => {
     await page.getByRole('tab', { name: 'Moje projekty' }).click();
     await expect(kafelki).toHaveCount(1);
     await kafelki.getByRole('link', { name: 'Zapisana talia', exact: true }).click();
-    await expect(page.locator('header.ui2-naglowek')).toContainText('Zapisana talia');
+    await expect(
+      page.locator('header.ui2-naglowek').getByRole('textbox', { name: 'Nazwa projektu' }),
+    ).toHaveValue('Zapisana talia');
   });
 
   test('Nowy szablon (import .kartyrpg-szablon) i Nowy projekt z Moich szablonów', async ({
@@ -90,7 +92,9 @@ test.describe('UI2 R3 / Plan S S3 – okna Nowy szablon i Nowy projekt', () => {
     await oknoPr.getByRole('button', { name: 'Utwórz projekt' }).click();
 
     await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
-    await expect(page.locator('header.ui2-naglowek')).toContainText('Kopia z szablonu', {
+    await expect(
+      page.locator('header.ui2-naglowek').getByRole('textbox', { name: 'Nazwa projektu' }),
+    ).toHaveValue('Kopia z szablonu', {
       timeout: 15000,
     });
   });

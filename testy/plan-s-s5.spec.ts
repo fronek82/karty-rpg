@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { plikSzablonu } from './kartkaUI';
+import { zapisano } from './pomoc';
 
 test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył i Przenieś na szablon', () => {
   test.use({ viewport: { width: 1440, height: 960 } });
@@ -64,6 +65,14 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
     await expect(kroki).toContainText('2');
     await expect(kroki).toContainText('Druk');
     await expect(kroki).not.toContainText('Szablony');
+
+    // Nazwa projektu zmienia się w nagłówku kroku Karty i zostaje po zapisie i przeładowaniu.
+    const nazwaProjektu = page.getByRole('textbox', { name: 'Nazwa projektu' });
+    await expect(nazwaProjektu).toHaveValue('Kampania S5');
+    await nazwaProjektu.fill('Kampania S5 – nowa');
+    await zapisano(page);
+    await page.reload();
+    await expect(nazwaProjektu).toHaveValue('Kampania S5 – nowa', { timeout: 15000 });
 
     // Lewy pasek ma dwie grupy: „W projekcie” (Czar) i „Z Moich szablonów” (Broń).
     const lewy = page.getByRole('navigation', { name: 'Dodaj karty' });
