@@ -17,6 +17,7 @@ import { nazwaKarty } from '../../dane/szablon';
 import { t } from '../../i18n';
 import {
   korzenieSzablonu,
+  normalizujOdmiane,
   polaDrzewa,
   type Karta,
   type PoleObraz,
@@ -1303,6 +1304,34 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                             </p>
                           ))}
                       </div>
+                    );
+                  }
+                  if (kol.opcje) {
+                    // Przełącznik odmian: wybór z listy jak w dawnym Edytorze kart; wartość spoza
+                    // listy (np. literówka z CSV) też widać.
+                    const w = aktywnyWpis.karta.dane[kol.klucz] ?? '';
+                    const pasujaca = kol.opcje.find(
+                      (o) => normalizujOdmiane(o.wartosc) === normalizujOdmiane(w),
+                    );
+                    const spoza = w && !pasujaca ? w : undefined;
+                    return (
+                      <label key={kol.klucz} className="karty-ui2-pole">
+                        <span>{kol.nazwa}</span>
+                        <select
+                          data-testid={`wybor-odmiany-${kol.klucz}`}
+                          aria-label={kol.nazwa}
+                          value={pasujaca?.wartosc ?? w}
+                          onChange={(e) => zmienPoleKarty(aktywnyWpis, kol.klucz, e.target.value)}
+                        >
+                          <option value="">{t('odmiany.domyslnaKarty')}</option>
+                          {kol.opcje.map((o) => (
+                            <option key={o.wartosc} value={o.wartosc}>
+                              {o.nazwa ? `${o.wartosc} – ${o.nazwa}` : o.wartosc}
+                            </option>
+                          ))}
+                          {spoza && <option value={spoza}>{spoza}</option>}
+                        </select>
+                      </label>
                     );
                   }
                   const wspolne = {
