@@ -745,6 +745,8 @@ export function EdytorKartki({
 
   // --- Akcje na zaznaczeniu.
   const usunZaznaczone = useCallback(() => {
+    // Druk nie zmienia kart – tylko ich kolejność (zabezpieczenie poza ukrytymi przyciskami).
+    if (druk) return;
     if (aktywne?.rodzaj === 'naglowek') {
       if (zmienUklad((p) => usunNaglowek(p, aktywne.arkuszId, aktywne.id))) {
         ustawZazn(undefined);
@@ -768,11 +770,11 @@ export function EdytorKartki({
           : t('kartka.usunietoKarty', { liczba: n }),
       cofnij: true,
     });
-  }, [aktywne, zaznaczoneKarty, zmien, zmienUklad, ustawZazn, ustawToast, projekt.szablony]);
+  }, [druk, aktywne, zaznaczoneKarty, zmien, zmienUklad, ustawZazn, ustawToast, projekt.szablony]);
 
   const duplikuj = useCallback(
     (n: number) => {
-      if (aktywne?.rodzaj !== 'karty') return;
+      if (druk || aktywne?.rodzaj !== 'karty') return;
       const ctx = kontekst(aktywne.arkuszId);
       if (!ctx) return;
       const ids = zaznaczoneKarty.map((k) => k.karta.id);
@@ -790,7 +792,7 @@ export function EdytorKartki({
       if (kopie.length) ustawZazn({ rodzaj: 'karty', arkuszId: aktywne.arkuszId, ids: kopie });
       ustawToast({ tekst: t('kartka.zduplikowano', { liczba: kopie.length }), cofnij: true });
     },
-    [aktywne, kontekst, projekt, zaznaczoneKarty, zmien, ustawZazn, ustawToast],
+    [druk, aktywne, kontekst, projekt, zaznaczoneKarty, zmien, ustawZazn, ustawToast],
   );
 
   const przesunZaznaczone = useCallback(
