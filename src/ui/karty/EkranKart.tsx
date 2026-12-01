@@ -498,8 +498,10 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
 
   const zmienTyl = (cel: CelRewersu, wartosc: string) => {
     const wpisBiblioteki = wartosc.startsWith('bib:') ? wpisyPoId.get(wartosc.slice(4)) : undefined;
-    const id: PrzypisanieRewersu | undefined =
+    let id: PrzypisanieRewersu | undefined =
       wartosc === '__domyslny__' ? undefined : wartosc === '__brak__' ? null : wartosc;
+    // Talia jest ostatnim poziomem: „brak tyłu” to po prostu brak przypisania.
+    if (cel.rodzaj === 'talia' && id === null) id = undefined;
     const rewers = wpisBiblioteki?.rewers ?? projekt.rewersy?.find((r) => r.id === id);
     if (typeof id === 'string' && !rewers) return;
 
@@ -509,12 +511,23 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
         const dodany = dodajKopieRewersuDoProjektu(p, wpisBiblioteki);
         return przypiszRewers(dodany.projekt, cel, dodany.rewersId);
       });
-    if (cel.rodzaj === 'wszystkieKarty' && rewers) {
-      const przody = new Set(wszystkieWpisy.map((w) => w.szablon));
-      void potwierdz(
-        projekt.szablony.filter((s) => przody.has(s)),
-        rewers,
-      ).then((tak) => {
+    if (cel.rodzaj !== 'karta' && rewers) {
+      // Kontrola zgodności rozmiarów dla przodów, których dotyczy przypisanie. Tył talii
+      // dotyczy tylko kart bez własnego tyłu i szablonów bez własnego tyłu.
+      const dotyczy = (w: WpisKarty) =>
+        cel.rodzaj === 'szablon'
+          ? w.szablon?.id === cel.id
+          : cel.rodzaj === 'talia'
+            ? w.talia.id === cel.id &&
+              w.karta.rewersId === undefined &&
+              w.szablon?.rewersId === undefined
+            : true;
+      const przody = projekt.szablony.filter((s) =>
+        cel.rodzaj === 'szablon'
+          ? s.id === cel.id
+          : wszystkieWpisy.some((w) => w.szablon === s && dotyczy(w)),
+      );
+      void potwierdz(przody, rewers).then((tak) => {
         if (tak) przypisz();
       });
     } else {
@@ -882,9 +895,9 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   const wartoscSelectTylu = (k: Karta) =>
     k.rewersId === undefined ? '__domyslny__' : k.rewersId === null ? '__brak__' : k.rewersId;
 
-  const opcjeTylu = (
+  const opcjeTyluZ = (etykietaDomyslnego: string | null) => (
     <>
-      <option value="__domyslny__">{t('karty.tylDomyslny')}</option>
+      {etykietaDomyslnego !== null && <option value="__domyslny__">{etykietaDomyslnego}</option>}
       <option value="__brak__">{t('karty.tylBrak')}</option>
       {rewersyProjektu.length > 0 && (
         <optgroup label={t('karty.grupaWProjekcie')}>
@@ -906,6 +919,9 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       )}
     </>
   );
+  const opcjeTylu = opcjeTyluZ(t('karty.tylDomyslny'));
+  const wartoscTyluPoziomu = (x: { rewersId?: PrzypisanieRewersu }, pusty: string) =>
+    x.rewersId === undefined ? pusty : x.rewersId === null ? '__brak__' : x.rewersId;
 
   return (
     <div className="karty-ui2-ekran">
@@ -1414,6 +1430,38 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                     {opcjeTylu}
                   </select>
                 </label>
+                {aktywnyWpis.szablon && (
+                  <label className="karty-ui2-pole">
+                    <span>{t('karty.tylSzablonu', { nazwa: aktywnyWpis.szablon.nazwa })}</span>
+                    <select
+                      data-testid="wybor-tylu-szablonu"
+                      value={wartoscTyluPoziomu(aktywnyWpis.szablon, '__domyslny__')}
+                      onChange={(e) =>
+                        aktywnyWpis.szablon &&
+                        zmienTyl({ rodzaj: 'szablon', id: aktywnyWpis.szablon.id }, e.target.value)
+                      }
+                    >
+                      {opcjeTyluZ(t('karty.tylDomyslnyTalii'))}
+                    </select>
+                  </label>
+                )}
+                <label className="karty-ui2-pole">
+                  <span>
+                    {projekt.talie.length > 1
+                      ? t('karty.tylTaliiNazwa', { nazwa: aktywnyWpis.talia.nazwa })
+                      : t('karty.tylTalii')}
+                  </span>
+                  <select
+                    data-testid="wybor-tylu-talii"
+                    value={wartoscTyluPoziomu(aktywnyWpis.talia, '__brak__')}
+                    onChange={(e) =>
+                      zmienTyl({ rodzaj: 'talia', id: aktywnyWpis.talia.id }, e.target.value)
+                    }
+                  >
+                    {opcjeTyluZ(null)}
+                  </select>
+                </label>
+                <p className="podpis">{t('karty.tylKolejnosc')}</p>
               </>
             ) : wybraneWpisy.length > 1 ? (
               <>

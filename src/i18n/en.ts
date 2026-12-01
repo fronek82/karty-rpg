@@ -1810,6 +1810,11 @@ export const en: Slownik = {
   'karty.ciagDalszyUtworzono': 'Continuation cards added: {n}',
   'karty.ciagDalszyNiemozliwy':
     'The text cannot be split – even the first word does not fit on the card.',
+  'karty.tylDomyslnyTalii': 'Default (from deck)',
+  'karty.tylSzablonu': 'Back for template “{nazwa}” cards',
+  'karty.tylTalii': 'Deck back',
+  'karty.tylTaliiNazwa': 'Back for deck “{nazwa}”',
+  'karty.tylKolejnosc': 'The card back overrides the template back, which overrides the deck back.',
   'karty.stanPodsumowanie': '{karty} cards · {kopie} to print · ~{arkusze} sheets',
   'karty.kolumnaNumer': '#',
   'karty.kolumnaSzablon': 'Template',
