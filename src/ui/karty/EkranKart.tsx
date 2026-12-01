@@ -9,11 +9,13 @@ import {
   type NowaWersjaSzablonu,
 } from '../../dane/aktualizacjaSzablonu';
 import { czyProjektRewersowy } from '../../dane/baza';
+import { podzielNaCiagDalszy } from '../../dane/ciagDalszy';
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import { kolumnySzablonu, ustawDane, type KolumnaDanych } from '../../dane/edycja';
 import { szablonCsv, type WartosciImportu } from '../../dane/importTabeli';
 import { przypiszRewers, rewersKarty, type CelRewersu } from '../../dane/rewers';
 import { nazwaKarty } from '../../dane/szablon';
+import { poleKontynuacji } from '../../silnik/kontynuacja';
 import { t } from '../../i18n';
 import {
   korzenieSzablonu,
@@ -373,6 +375,55 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       return { ...p, talie: aktualneTalie };
     });
     if (noweIds.length > 0) ustawZaznaczone(noweIds);
+  };
+
+  /** „Ciąg dalszy”: reszta tekstu przepełnionego pola trafia na nowe karty tuż za kartą. */
+  const utworzCiagDalszy = (wpis: WpisKarty, klucz: string) => {
+    if (!wpis.szablon) return;
+    const podzial = podzielNaCiagDalszy(wpis.szablon, wpis.karta, klucz, ctxRenderu);
+    if (!podzial) {
+      pokazKomunikat({ tekst: t('karty.ciagDalszyNiemozliwy') });
+      return;
+    }
+    const { czesci } = podzial;
+    const noweIds: string[] = [];
+    zmien((p) => {
+      noweIds.length = 0;
+      let talie = p.talie;
+      const kopie: Karta[] = czesci.slice(1).map((tekst) => {
+        const id = unikalneIdKarty(talie);
+        noweIds.push(id);
+        const kopia: Karta = {
+          ...structuredClone(wpis.karta),
+          id,
+          dane: { ...wpis.karta.dane, [klucz]: tekst },
+        };
+        // Kolejne id muszą być unikalne także względem dodanych już kopii.
+        talie = talie.map((tl) =>
+          tl.id === wpis.talia.id ? { ...tl, karty: [...tl.karty, kopia] } : tl,
+        );
+        return kopia;
+      });
+      return {
+        ...p,
+        talie: p.talie.map((tl) => {
+          if (tl.id !== wpis.talia.id) return tl;
+          const karty = tl.karty.flatMap((k) =>
+            k.id === wpis.karta.id
+              ? [{ ...k, dane: { ...k.dane, [klucz]: czesci[0]! } }, ...kopie]
+              : [k],
+          );
+          return { ...tl, karty };
+        }),
+      };
+    });
+    if (noweIds.length > 0) ustawZaznaczone([noweIds[0]!]);
+    pokazKomunikat({
+      tekst:
+        t('karty.ciagDalszyUtworzono', { n: noweIds.length }) +
+        (podzial.resztaNieMiesci ? ` ${t('karty.ciagDalszyResztaNieMiesci')}` : ''),
+      akcja: { etykieta: t('pasek.cofnij'), wykonaj: edycja.cofnij },
+    });
   };
 
   const usunWybrane = () => {
@@ -1309,6 +1360,21 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                         )}
                       </label>
                       {rozmiary.wiersz(kol.klucz)}
+                      {kol.typPola === 'tekst' &&
+                        renderPrzodu(aktywnyWpis)?.polaTekstu?.[kol.klucz]?.przepelnienie &&
+                        aktywnyWpis.szablon &&
+                        poleKontynuacji(aktywnyWpis.szablon, aktywnyWpis.karta)?.klucz !==
+                          kol.klucz && (
+                          <p className="uwaga karty-ui2-ciag-dalszy" data-testid="ciag-dalszy">
+                            ⚠ {t('karty.tekstNieMiesci')}{' '}
+                            <button
+                              type="button"
+                              onClick={() => utworzCiagDalszy(aktywnyWpis, kol.klucz)}
+                            >
+                              {t('karty.utworzCiagDalszy')}
+                            </button>
+                          </p>
+                        )}
                     </div>
                   );
                 })}

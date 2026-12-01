@@ -1807,6 +1807,12 @@ export const pl = {
   'karty.tylKarty': 'Tył karty',
   'karty.tylDomyslny': 'Domyślny (z szablonu)',
   'karty.tylBrak': 'Brak tyłu',
+  'karty.tekstNieMiesci': 'Tekst nie mieści się na karcie.',
+  'karty.utworzCiagDalszy': 'Utwórz ciąg dalszy',
+  'karty.ciagDalszyResztaNieMiesci': 'Ostatnia karta nadal się nie mieści.',
+  'karty.ciagDalszyUtworzono': 'Dodano karty z ciągiem dalszym: {n}',
+  'karty.ciagDalszyNiemozliwy':
+    'Nie da się podzielić tekstu – nawet pierwsze słowo nie mieści się na karcie.',
   'karty.stanPodsumowanie': '{karty} kart · {kopie} do druku · ok. {arkusze} ark.',
   'karty.kolumnaNumer': 'Nr',
   'karty.kolumnaSzablon': 'Szablon',
