@@ -1,14 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  eksportujProjekt,
-  importujProjekt,
-  eksportujSzablon,
-  importujSzablon,
-} from '../dane/archiwum';
-import { nowyProjektZPrzykladu } from '../dane/wlasneKarty';
-import { zbudujArkusz } from '../druk/arkusz';
+import { projektZPakietu } from '../dane/pakiet';
+import { pakietWlasny } from '../dane/wlasneKarty';
 import { czyJezyk, JEZYKI, t, ustawJezyk, type Jezyk } from '../i18n';
 import { en } from '../i18n/en';
 import { pl } from '../i18n/pl';
@@ -147,48 +141,6 @@ describe('katalog przykładów', () => {
   });
 });
 
-describe('nowy projekt z przykładu', () => {
-  for (const opis of KAFELKI_SZABLONOW) {
-    it(`${opis.id}: szablon, jedna karta z danymi i kartka dopasowana do rozmiaru`, async () => {
-      ustawJezyk('pl');
-      const przyklad = await opis.laduj();
-      const { projekt, zasoby } = await nowyProjektZPrzykladu(przyklad, czcionka, `p-${opis.id}`);
-      expect(projekt.nazwa).toBe(t(`przyklad.${opis.id}.nazwa`));
-      expect(projekt.szablony).toHaveLength(1);
-      expect(projekt.arkusze).toHaveLength(1);
-      const a = projekt.arkusze[0]!;
-      const talia = projekt.talie.find((x) => x.id === a.taliaId)!;
-      expect(talia.karty).toHaveLength(1);
-      expect(talia.karty[0]!.dane).toEqual(przyklad.dane);
-      expect(a.przypiete).toHaveLength(1);
-      expect(a.ustawienia.slot).toEqual({
-        szerokosc: opis.rozmiar.szerokosc,
-        wysokosc: opis.rozmiar.wysokosc,
-      });
-      // Kartka układa się bez ostrzeżeń, a plik projektu przechodzi schemat (zapis i odczyt).
-      const { zasoby: z } = { zasoby: zasobyProjektu(projekt, zasoby) };
-      const w = zbudujArkusz(a, talia, {
-        czcionki: z.zasoby.czcionki,
-        szablony: z.zasoby.szablony,
-      });
-      expect(w.ostrzezenia).toEqual([]);
-      expect(w.rozmieszczenie.karty).toHaveLength(1);
-      expect(importujProjekt(eksportujProjekt(projekt, zasoby)).projekt).toEqual(projekt);
-      // Szablon da się też wyeksportować i wczytać (neutralny plik szablonu).
-      const plik = eksportujSzablon(projekt, zasoby, projekt.szablony[0]!.id);
-      expect(importujSzablon(plik.bajty).szablon.nazwa).toBe(projekt.nazwa);
-    });
-  }
-
-  it('język projektu: dane i nazwy powstają w języku z chwili utworzenia', async () => {
-    const opis = PRZYKLADY[0]!;
-    ustawJezyk('en');
-    const { projekt } = await nowyProjektZPrzykladu(await opis.laduj(), czcionka, 'p-en');
-    expect(projekt.nazwa).toBe('Card with a description');
-    expect(projekt.talie[0]!.karty[0]!.dane.nazwa).toBe('First card');
-  });
-});
-
 describe('podgląd zgodny z silnikiem', () => {
   for (const j of JEZYKI as readonly Jezyk[]) {
     it(`SVG podglądu = SVG karty z nowego projektu (${j})`, async () => {
@@ -208,17 +160,23 @@ describe('podgląd zgodny z silnikiem', () => {
         expect(podglad.ostrzezenia).toEqual([]);
         expect(podglad.strony).toHaveLength(1);
         // Ta sama karta z prawdziwego nowego projektu, liczona tym samym silnikiem.
-        const { projekt, zasoby } = await nowyProjektZPrzykladu(
-          przyklady[indeks]!.przyklad,
+        // Czcionki wczytane jak w nowym projekcie własnych kart (osobna ścieżka niż podgląd).
+        const { projekt, zasoby } = await projektZPakietu(
+          pakietWlasny([]),
           czcionka,
+          () => Promise.reject(new Error('brak obrazów')),
           `zg-${opis.id}`,
         );
         const z = zasobyProjektu(projekt, zasoby).zasoby;
-        const karta = projekt.talie[0]!.karty[0]!;
-        const r = renderujKarte(projekt.szablony[0]!, karta, {
-          czcionki: z.czcionki,
-          elementy: undefined,
-        });
+        const { szablon, dane } = przyklady[indeks]!.przyklad;
+        const r = renderujKarte(
+          szablon,
+          { dane },
+          {
+            czcionki: z.czcionki,
+            elementy: undefined,
+          },
+        );
         const svg = scenaDoSvg(r.scena, {
           przedrostekId: `pr${indeks}-`,
           atrybuty: { 'aria-hidden': 'true', focusable: 'false' },

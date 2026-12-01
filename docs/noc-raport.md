@@ -179,7 +179,7 @@ po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędó
 
 - Funkcje warstwy `dane/` używane już tylko w testach: `dodajSzablonZKartka`, `nowyProjektWlasny`,
   `nowyProjektZPrzykladu`, `importujRewers`, `dodajRewersZPaczki`, `dodajRewers`, `usunRewers`,
-  `unikalnaNazwa`; w silniku `kluczPolaPrzodu`. Zostawione (formaty plików i testy przykładów).
+  `unikalnaNazwa`; w silniku `kluczPolaPrzodu`. Zostawione (formaty plików i testy przykładów) – usunięte w „Domknięciu A3”, decyzja 2.
 - `EdytorKartki.tsx` (około 3400 linii): tryb edycji służy już tylko Mausritterowi, tryb druku –
   wszystkim projektom. Część kodu slotów, przypięć i menu pustego slotu jest wspólna z Mausritterem,
   więc została.
@@ -198,3 +198,14 @@ po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędó
    `#/projekt/<id>/rewers/<id>` działa już tylko dla projektów gry, inne przekierowują do kroku
    Karty. Usunięta synchronizacja tyłu z „Moimi szablonami” przy zapisie w edytorze w projekcie
    (`useSynchronizacjaProjektuTylu`) – nie miała już gdzie działać. Test: `tyl-samodzielny.spec.ts`.
+2. **Funkcje `dane/` używane tylko w testach – usunięte:** `nowyProjektWlasny`, `nowyProjektZPrzykladu`,
+   `dodajSzablonZKartka` (`wlasneKarty.ts`); `nowyRewers`, `dodajRewers`, `usunRewers`, `unikalnaNazwa`,
+   `przypisaniaRewersu` (`rewers.ts`); `importujRewers`, `dodajRewersZPaczki`,
+   `kluczTresciRewersuWPaczce`, `eksportujOzdobnik`, `dodajOzdobnikZPaczki` (`archiwum.ts`);
+   `szablonyUzywajace`, `dodajElementDoBiblioteki`, `usunElementZBiblioteki`, `dodajRamke9ZObrazu`,
+   `zmienElementBiblioteki` (`biblioteka.ts`); `dodajPierwszaKarteTalii` (`kartka.ts`); klucz
+   `wlasne.rewersNazwa`. Testy tych funkcji usunięte. Testy żywego kodu, które używały ich tylko do
+   przygotowania danych, dostały pomocniki w `src/dane/__testy__/pomoc.ts` (`dodajElement`,
+   `dodajTyl`) albo żywe odpowiedniki (`zmienionyElement`, `odczytajPlikSzablonu` + `rewersZSzablonu`,
+   `spakujOzdobnik`, `kartkaDlaSzablonu`). Test przykładów porównuje podgląd z kartą liczoną wprost
+   z szablonu przykładu. `kluczPolaPrzodu` (silnik) zostaje – to nie `dane/`.

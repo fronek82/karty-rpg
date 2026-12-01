@@ -1093,7 +1093,6 @@ export const pl = {
   'start.podgladLiczy': 'Przygotowuję podgląd…',
   'start.podgladBlad': 'Nie udało się przygotować podglądu ({szczegoly}).',
   'start.sprobujPonownie': 'Spróbuj ponownie',
-  'wlasne.rewersNazwa': 'Tył',
   'wlasne.przyklady': 'Przykładowe szablony',
   'wlasne.przykladyPodpis': 'do wypróbowania i przerobienia',
   'wlasne.podgladyBlad': 'Nie udało się przygotować podglądów szablonów ({szczegoly}).',

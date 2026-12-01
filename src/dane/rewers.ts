@@ -3,7 +3,6 @@ import type { DaneZasobow, Projekt } from '../model/projekt';
 import { czyDwustronnyWlaczony, rewersKarty } from '../model/rewers';
 import {
   czyKontener,
-  DOMYSLNE_TLO_KARTY,
   wszystkieWezly,
   type Karta,
   type PrzypisanieRewersu,
@@ -12,7 +11,6 @@ import {
   type Talia,
   type Wezel,
 } from '../model/szablon';
-import { t } from '../i18n';
 import { dodajZasoby } from './edycja';
 import { unikalneId } from './czcionki';
 import { opisObrazu } from './obrazy';
@@ -58,63 +56,6 @@ export type CelRewersu =
   | { rodzaj: 'karta'; taliaId: string; id: string };
 
 const teraz = () => new Date().toISOString();
-
-export function dodajRewers(p: Projekt, rewers: Rewers): { projekt: Projekt; id: string } {
-  const id = unikalneId(rewers.id, new Set((p.rewersy ?? []).map((r) => r.id)));
-  return {
-    id,
-    projekt: { ...p, rewersy: [...(p.rewersy ?? []), { ...rewers, id }], zmieniono: teraz() },
-  };
-}
-
-/**
- * Nazwa niezajęta (bez względu na wielkość liter i skrajne spacje): `baza`, a gdy zajęta –
- * `baza 2`, `baza 3`…
- */
-export function unikalnaNazwa(baza: string, zajete: Iterable<string>): string {
-  const norm = (n: string) => n.trim().toLowerCase();
-  const zbior = new Set([...zajete].map(norm));
-  let nazwa = baza;
-  for (let n = 2; zbior.has(norm(nazwa)); n++) nazwa = `${baza} ${n}`;
-  return nazwa;
-}
-
-/**
- * Nowy pusty rewers. Nazwa (domyślnie z i18n) jest unikalna wśród rewersów projektu
- * i nazw z `zajeteNazwy` (np. rewersów z innych projektów w przeglądarce).
- */
-export function nowyRewers(
-  p: Projekt,
-  opcje: {
-    nazwa?: string;
-    nazwaKorzenia?: string;
-    rozmiar?: { szerokosc: number; wysokosc: number };
-    zajeteNazwy?: Iterable<string>;
-  } = {},
-): { projekt: Projekt; id: string } {
-  const pierwszyMm = p.szablony.find((s) => s.rozmiar.tryb === 'mm');
-  const domyslny =
-    pierwszyMm && pierwszyMm.rozmiar.tryb === 'mm'
-      ? { szerokosc: pierwszyMm.rozmiar.szerokosc, wysokosc: pierwszyMm.rozmiar.wysokosc }
-      : { szerokosc: 63, wysokosc: 88 };
-  const rozm = opcje.rozmiar ?? domyslny;
-  const nazwa = unikalnaNazwa(opcje.nazwa ?? t('wlasne.rewersNazwa'), [
-    ...(p.rewersy ?? []).map((r) => r.nazwa),
-    ...(opcje.zajeteNazwy ?? []),
-  ]);
-  return dodajRewers(p, {
-    id: 'rewers',
-    nazwa,
-    rozmiar: { tryb: 'mm', szerokosc: rozm.szerokosc, wysokosc: rozm.wysokosc },
-    tlo: DOMYSLNE_TLO_KARTY,
-    korzen: {
-      id: 'rewers',
-      nazwa: opcje.nazwaKorzenia ?? nazwa,
-      typ: 'swobodny',
-      dzieci: [],
-    },
-  });
-}
 
 /** Gotowe układy tyłu karty w kreatorze („Zacznij od układu”). */
 export const UKLADY_TYLU = ['pusty', 'logo', 'wzor', 'ornament'] as const;
@@ -309,17 +250,6 @@ export function przodRewersu(p: Projekt, id: string): Szablon | undefined {
   return undefined;
 }
 
-export function przypisaniaRewersu(
-  p: Projekt,
-  id: string,
-): { szablony: number; talie: number; karty: number; razem: number } {
-  const szablony = p.szablony.filter((s) => s.rewersId === id).length;
-  const talie = p.talie.filter((t) => t.rewersId === id).length;
-  let karty = 0;
-  for (const t of p.talie) karty += t.karty.filter((k) => k.rewersId === id).length;
-  return { szablony, talie, karty, razem: szablony + talie + karty };
-}
-
 export function ustawStalyObrazRewersu(
   p: Projekt,
   dane: DaneZasobow,
@@ -405,22 +335,4 @@ export function przypiszRewersKartom(
     (akt, kId) => przypiszRewers(akt, { rodzaj: 'karta', taliaId, id: kId }, id),
     p,
   );
-}
-
-/** W chwili usunięcia istniejące bezpośrednie przypisania stają się „bez rewersu”. */
-export function usunRewers(p: Projekt, id: string): Projekt {
-  if (!p.rewersy?.some((r) => r.id === id)) return p;
-  const odlacz = <T extends { rewersId?: PrzypisanieRewersu }>(x: T): T =>
-    x.rewersId === id ? { ...x, rewersId: null } : x;
-  return {
-    ...p,
-    rewersy: p.rewersy.filter((r) => r.id !== id),
-    szablony: p.szablony.map(odlacz),
-    talie: p.talie.map((t) => {
-      const karty = t.karty.map(odlacz);
-      const nast = odlacz(t);
-      return karty.some((k, i) => k !== t.karty[i]) ? { ...nast, karty } : nast;
-    }),
-    zmieniono: teraz(),
-  };
 }

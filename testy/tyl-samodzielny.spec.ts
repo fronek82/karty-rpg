@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { eksportujProjekt } from '../src/dane/archiwum';
 import { projektZPakietu } from '../src/dane/pakiet';
-import { nowyRewers } from '../src/dane/rewers';
+import { nowyTyl } from '../src/dane/rewers';
 import { PAKIET_WLASNY, pakietWlasny } from '../src/dane/wlasneKarty';
 import type { Szablon } from '../src/model/szablon';
 
@@ -23,7 +23,12 @@ test('„Edytuj tył” w projekcie samego tyłu otwiera oryginał w Moich szabl
     () => Promise.reject(new Error('Brak obrazów.')),
     'sam-tyl',
   );
-  const { projekt } = nowyRewers({ ...p, pakiet: PAKIET_WLASNY }, { nazwa: 'Mój tył' });
+  const tyl = nowyTyl(
+    'rewers',
+    { nazwa: 'Mój tył', szer: 63, wys: 88, promien: 0, tlo: '#ffffff', uklad: 'pusty' },
+    '',
+  );
+  const projekt = { ...p, pakiet: PAKIET_WLASNY, rewersy: [tyl] };
   await page.goto('./#/');
   await page.getByRole('button', { name: 'Kopia i import' }).click();
   await page.getByTestId('plik-importu').setInputFiles({

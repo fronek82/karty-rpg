@@ -10,10 +10,10 @@ import { importujSvg } from '../ozdobniki';
 import { pakietMausritter } from '../pakiety/mausritter';
 import { projektDoEksportu, spakujOzdobnik } from './archiwum';
 import { BazaProjektow } from './baza';
-import { dodajElementDoBiblioteki } from './biblioteka';
 import { przepiszZasobyProjektu } from './bibliotekaUzytkownika';
 import { migrujDoBiblioteki, ZNACZNIK_MIGRACJI } from './migracjaBiblioteki';
 import { projektZPakietu } from './pakiet';
+import { dodajElement } from './__testy__/pomoc';
 
 const czcionka = async (plik: string) => new Uint8Array(readFileSync(`public/czcionki/${plik}`));
 const PNG = new Uint8Array(readFileSync('src/pakiety/mausritter/obrazy/zastepczy.png'));
@@ -36,7 +36,7 @@ beforeAll(async () => {
 
 /** Projekt pakietu z ikoną z własnego elementu (gwiazdka) w pierwszym szablonie. */
 function projektZIkona(id: string): { projekt: Projekt; zasoby: DaneZasobow } {
-  const { projekt: p, id: element } = dodajElementDoBiblioteki(
+  const { projekt: p, id: element } = dodajElement(
     { ...structuredClone(wzor), id },
     'Gwiazdka.svg',
     importujSvg(plikSvg, { rodzaj: 'ksztalt' }).element,

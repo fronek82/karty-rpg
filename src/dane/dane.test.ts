@@ -9,10 +9,7 @@ import { korzenKarty, type Rewers, type WariantCzcionki, type Wezel } from '../m
 import { pakietMausritter } from '../pakiety/mausritter';
 import { ZESTAWY_STYLOW } from '../ozdobniki/zestawyStylow';
 import {
-  dodajRewers,
   duplikujRewersWProjekcie,
-  nowyRewers,
-  przypisaniaRewersu,
   przypiszRewers,
   przypiszRewersKartom,
   rewersJakoSzablon,
@@ -20,13 +17,12 @@ import {
   szablonDoRewersu,
   ustawStalyObrazRewersu,
   ustawTekstureRewersu,
-  usunRewers,
   zmienRewers,
   zrodloRewersuKarty,
 } from './rewers';
 import { BazaProjektow } from './baza';
+import { dodajTyl } from './__testy__/pomoc';
 import { cofnij, ponow, pustaHistoria, zapamietaj } from './historia';
-import { szablonyUzywajace } from './biblioteka';
 import {
   dodajSzablon,
   eksportujProjekt,
@@ -1163,8 +1159,9 @@ describe('M4-1: rewersy', () => {
     expect(rewersKarty(mapa, {}, { rewersId: null }, { rewersId: 'rewers' })).toBeUndefined();
   });
 
-  it('zapisuje i odtwarza przypisania oraz usuwa rewers i referencje w jednej zmianie', async () => {
-    const { projekt: bazaRewersow, id } = dodajRewers(projekt, rewers);
+  it('zapisuje i odtwarza przypisania rewersów', async () => {
+    const bazaRewersow = { ...projekt, rewersy: [...(projekt.rewersy ?? []), rewers] };
+    const id = rewers.id;
     const s = projekt.szablony[0]!;
     const talia = projekt.talie[0]!;
     const karta = talia.karty[0]!;
@@ -1186,15 +1183,7 @@ describe('M4-1: rewersy', () => {
       expect(importujProjekt(eksportujProjekt(wynik.projekt, wynik.zasoby)).projekt).toEqual(
         wynik.projekt,
       );
-      const bez = usunRewers(wynik.projekt, id);
-      expect(bez.rewersy).toEqual([]);
-      expect(bez.talie[0]!.rewersId).toBeNull();
-      expect(bez.szablony[0]!.rewersId).toBeNull();
       expect(wynik.projekt.szablony[0]!.rewersId).toBe(id);
-      expect(przygotujProjekt(bez)).toEqual(bez);
-      expect(cofnij(zapamietaj(pustaHistoria(), wynik.projekt), bez)?.stan).toBe(wynik.projekt);
-      const dziedziczy = przypiszRewers(bez, { rodzaj: 'szablon', id: s.id }, undefined);
-      expect('rewersId' in dziedziczy.szablony[0]!).toBe(false);
     } finally {
       baza.zamknij();
       await Dexie.delete(nazwa);
@@ -1248,7 +1237,6 @@ describe('M4-1: rewersy', () => {
         ],
       },
     };
-    expect(szablonyUzywajace(p, 'wl:naroznik').map((s) => s.id)).toEqual([r.id]);
     const wynik = eksportujSzablon(p, zasoby, s.id);
     expect(wynik.ostrzezenia).toEqual([expect.stringContaining(nazwaFontu)]);
     const paczka = importujSzablon(wynik.bajty);
@@ -1278,7 +1266,7 @@ describe('M4-1: rewersy', () => {
 
 describe('M4-2: edycja rewersów, tryby tła, ikony SVG i historia', () => {
   it('tworzy, duplikuje i liczy bezpośrednie przypisania rewersów oraz wspiera bezKlucza', () => {
-    const utworzony = nowyRewers(projekt, { nazwa: 'Karta lasu' });
+    const utworzony = dodajTyl(projekt, 'Karta lasu');
     const rid = utworzony.id;
     const rev = utworzony.projekt.rewersy!.find((r) => r.id === rid)!;
     expect(rev.korzen.typ).toBe('swobodny');
@@ -1296,12 +1284,11 @@ describe('M4-2: edycja rewersów, tryby tła, ikony SVG i historia', () => {
       rid,
     );
     poPrzypisaniu = przypiszRewersKartom(poPrzypisaniu, talia.id, kartyIds, rid);
-    expect(przypisaniaRewersu(poPrzypisaniu, rid)).toEqual({
-      talie: 1,
-      szablony: 1,
-      karty: 2,
-      razem: 4,
-    });
+    expect(poPrzypisaniu.talie[0]!.rewersId).toBe(rid);
+    expect(poPrzypisaniu.szablony[0]!.rewersId).toBe(rid);
+    expect(
+      poPrzypisaniu.talie[0]!.karty.filter((k) => kartyIds.includes(k.id) && k.rewersId === rid),
+    ).toHaveLength(2);
 
     const kopia = duplikujRewersWProjekcie(poPrzypisaniu, rid, (n) =>
       n === 1 ? 'kopia' : `kopia ${n}`,
@@ -1322,7 +1309,7 @@ describe('M4-2: edycja rewersów, tryby tła, ikony SVG i historia', () => {
     const v23 = migruj({ ...projekt, wersja: 23 }, 'projekt');
     expect((v23 as Projekt).wersja).toBe(WERSJA_SCHEMATU);
 
-    const baza = nowyRewers(projekt, { nazwa: 'Test kolejności' });
+    const baza = dodajTyl(projekt, 'Test kolejności');
     const start = baza.projekt;
     const rev = start.rewersy!.find((r) => r.id === baza.id)!;
     const revZWierstwa: Rewers = {
@@ -1365,7 +1352,6 @@ describe('M4-2: edycja rewersów, tryby tła, ikony SVG i historia', () => {
     expect(
       krokPon?.stan.rewersy!.find((r) => r.id === baza.id)?.korzen.dzieci.map((d) => d.id),
     ).toEqual(['w2', 'w1']);
-    expect(szablonyUzywajace(p1, 'wl:herb').map((s) => s.id)).toEqual([baza.id]);
   });
 });
 
@@ -1491,7 +1477,7 @@ describe('M4-3: schemat v25, tekst po łuku, krycie warstw i zabarwienie tła', 
   });
 
   it('zmienTypPola zachowuje krycie i tryb bezKlucza; pomocniki rewersu obsługują tekstury, obrazy i źródła', async () => {
-    const { projekt: zNowym, id: revId } = nowyRewers(projekt, { nazwa: 'Testowy' });
+    const { projekt: zNowym, id: revId } = dodajTyl(projekt, 'Testowy');
     const rev0 = zNowym.rewersy!.find((r) => r.id === revId)!;
 
     // zmienRewers aktualizuje rewers, a brak zmian zwraca referencję projektu.

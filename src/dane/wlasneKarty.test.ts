@@ -11,14 +11,11 @@ import {
   szablonStatystyk,
   szablonWroga,
 } from '../silnik/__testy__/przyklady';
-import { eksportujSzablon, importujProjekt, eksportujProjekt, importujSzablon } from './archiwum';
+import { importujProjekt, eksportujProjekt } from './archiwum';
 import { dodajKarteWSlocie, ustawDaneKart } from './kartka';
-import { rejestrZProjektu } from './pakiet';
+import { projektZPakietu, rejestrZProjektu } from './pakiet';
 import {
-  dodajSzablonZKartka,
   kartkaDlaSzablonu,
-  nowyProjektWlasny,
-  nowyProjektZPrzykladu,
   pakietWlasny,
   pasujeDoSlotu,
   PAKIET_WLASNY,
@@ -29,7 +26,21 @@ import {
 } from './wlasneKarty';
 
 const czcionka = async (plik: string) => new Uint8Array(readFileSync(`public/czcionki/${plik}`));
-const paczka = (s = szablonCzaru) => ({ szablon: s, role: {}, zasoby: [], dane: new Map() });
+
+/** Projekt własnych kart z szablonem czaru i kartką dopasowaną do jego rozmiaru. */
+async function projektCzaru(id: string) {
+  const pusty = await projektZPakietu(
+    pakietWlasny([]),
+    czcionka,
+    () => Promise.reject(new Error('brak obrazów')),
+    id,
+  );
+  const { projekt } = kartkaDlaSzablonu(
+    { ...pusty.projekt, pakiet: PAKIET_WLASNY, szablony: [szablonCzaru], arkusze: [], talie: [] },
+    szablonCzaru.id,
+  );
+  return { projekt, zasoby: pusty.zasoby };
+}
 
 describe('kartka dla szablonu', () => {
   it('karta pionowa 63×88 na A4: pionowo 3×3, slot = wymiar karty, bez tytułu', () => {
@@ -83,10 +94,9 @@ describe('kartka dla szablonu', () => {
 });
 
 describe('projekt własnych kart', () => {
-  it('z szablonu: czcionki domyślne, kartka, karty w mm na kartce, PDF', async () => {
-    const { projekt, zasoby } = await nowyProjektWlasny(paczka(), czcionka, 'w1');
+  it('kartka dla szablonu, karty w mm na kartce, PDF', async () => {
+    const { projekt, zasoby } = await projektCzaru('w1');
     expect(projekt.pakiet).toBe(PAKIET_WLASNY);
-    expect(projekt.role).toEqual({ tytul: 'EB Garamond', tresc: 'EB Garamond' });
     expect(projekt.szablony.map((s) => s.id)).toEqual(['test-czar']);
     expect(projekt.arkusze).toHaveLength(1);
     const a = projekt.arkusze[0]!;
@@ -128,69 +138,11 @@ describe('projekt własnych kart', () => {
     // Zapis i odczyt pliku projektu.
     expect(importujProjekt(eksportujProjekt(p, zasoby)).projekt).toEqual(p);
   });
-
-  it('import szablonu innego rozmiaru dokłada kartkę; tego samego – nie', async () => {
-    const { projekt, zasoby } = await nowyProjektWlasny(paczka(), czcionka, 'w2');
-    const ten = dodajSzablonZKartka(projekt, zasoby, paczka(szablonWroga));
-    expect(ten.projekt.arkusze).toHaveLength(1);
-    const inny = dodajSzablonZKartka(ten.projekt, ten.zasoby, paczka(szablonStatystyk));
-    expect(inny.projekt.arkusze).toHaveLength(2);
-    expect(inny.projekt.arkusze[1]).toMatchObject({ nazwa: 'Blok statystyk (test)' });
-    expect(inny.projekt.arkusze[1]!.ustawienia.slot).toEqual({ szerokosc: 88, wysokosc: 63 });
-  });
-
-  it('role czcionek szablonu mają pierwszeństwo przed domyślnymi; brakujące – domyślne', async () => {
-    const w = await nowyProjektWlasny(
-      { ...paczka(), role: { tytul: 'Grenze Gotisch' } },
-      czcionka,
-      'w6',
-    );
-    expect(w.projekt.role).toEqual({ tytul: 'Grenze Gotisch', tresc: 'EB Garamond' });
-    expect(w.ostrzezenia).toEqual([]);
-  });
-
-  it('kartka bez slotu w ustawieniach: rozmiar z jej kart; dwa razy ten sam plik – nowe id', async () => {
-    const { projekt, zasoby } = await nowyProjektWlasny(paczka(), czcionka, 'w7');
-    const bezSlotu = {
-      ...projekt,
-      arkusze: projekt.arkusze.map((a) => {
-        const { slot: _s, ...u } = a.ustawienia;
-        void _s;
-        return { ...a, ustawienia: u };
-      }),
-      talie: projekt.talie.map((t) => ({
-        ...t,
-        karty: [{ id: 'k1', szablonId: 'test-czar', dane: {}, ilosc: 1 }],
-      })),
-    };
-    expect(dodajSzablonZKartka(bezSlotu, zasoby, paczka(szablonWroga)).nowaKartka).toBe(false);
-    expect(dodajSzablonZKartka(bezSlotu, zasoby, paczka(szablonStatystyk)).nowaKartka).toBe(true);
-    const dwa = dodajSzablonZKartka(projekt, zasoby, paczka());
-    expect(dwa.szablonId).not.toBe('test-czar');
-    expect(dwa.projekt.szablony).toHaveLength(2);
-    expect(dwa.nowaKartka).toBe(false);
-  });
-
-  it('import do projektu bez pakietu oznacza go jako własne karty', async () => {
-    const { projekt, zasoby } = await nowyProjektWlasny(paczka(), czcionka, 'w8');
-    const bez = { ...projekt };
-    delete bez.pakiet;
-    expect(dodajSzablonZKartka(bez, zasoby, paczka(szablonWroga)).projekt.pakiet).toBe(
-      PAKIET_WLASNY,
-    );
-  });
-
-  it('eksport szablonu z projektu i import do nowego projektu', async () => {
-    const { projekt, zasoby } = await nowyProjektWlasny(paczka(), czcionka, 'w3');
-    const { bajty } = eksportujSzablon(projekt, zasoby, 'test-czar');
-    const nowy = await nowyProjektWlasny(importujSzablon(bajty), czcionka, 'w4');
-    expect(nowy.projekt.szablony[0]).toEqual(projekt.szablony[0]);
-  });
 });
 
 describe('arkusz: karty w mm i strefa bezpieczeństwa', () => {
   it('karta innego rozmiaru niż slot i karta w strefie przycięcia dają ostrzeżenia', async () => {
-    const { projekt, zasoby } = await nowyProjektWlasny(paczka(), czcionka, 'w5');
+    const { projekt, zasoby } = await projektCzaru('w5');
     const szablony = new Map([szablonCzaru, szablonStatystyk].map((s) => [s.id, s] as const));
     const { rejestr } = rejestrZProjektu(projekt, zasoby);
     const talia = {
@@ -228,7 +180,7 @@ describe('arkusz: karty w mm i strefa bezpieczeństwa', () => {
 
 describe('rozmiar szablonu i kartka dla szablonu', () => {
   it('zmiana rozmiaru: kartka szablonu dostaje nowy slot i lepszą orientację; za duża – odrzucona', async () => {
-    const { projekt } = await nowyProjektWlasny(paczka(), czcionka, 'r1');
+    const { projekt } = await projektCzaru('r1');
     const w = zmienRozmiarSzablonu(projekt, 'test-czar', 88, 63);
     expect(w.szablony[0]!.rozmiar).toEqual({ tryb: 'mm', szerokosc: 88, wysokosc: 63 });
     expect(w.arkusze[0]!.ustawienia.slot).toEqual({ szerokosc: 88, wysokosc: 63 });
@@ -237,39 +189,14 @@ describe('rozmiar szablonu i kartka dla szablonu', () => {
   });
 
   it('kartka dla szablonu: istniejąca tego rozmiaru albo nowa bez tytułu', async () => {
-    const { projekt, zasoby } = await nowyProjektWlasny(paczka(), czcionka, 'r2');
+    const { projekt } = await projektCzaru('r2');
     expect(kartkaDlaSzablonu(projekt, 'test-czar')).toEqual({
       projekt,
       arkuszId: projekt.arkusze[0]!.id,
     });
-    const z = dodajSzablonZKartka(projekt, zasoby, paczka(szablonStatystyk));
-    const bez = { ...z.projekt, arkusze: z.projekt.arkusze.slice(0, 1) };
+    const bez = { ...projekt, szablony: [...projekt.szablony, szablonStatystyk] };
     const n = kartkaDlaSzablonu(bez, 'test-statystyki');
     expect(n.projekt.arkusze).toHaveLength(2);
     expect(n.projekt.arkusze[1]!.ustawienia.tytul?.tekst).toBe('');
-  });
-});
-
-describe('nowyProjektZPrzykladu', () => {
-  it('karta większa niż strona papieru: czytelny błąd zamiast projektu bez karty', async () => {
-    const olbrzym = {
-      ...szablonCzaru,
-      rozmiar: { tryb: 'mm' as const, szerokosc: 400, wysokosc: 500 },
-    };
-    await expect(
-      nowyProjektZPrzykladu({ szablon: olbrzym, dane: {} }, czcionka, 'duzy'),
-    ).rejects.toThrow(/nie mieści się/);
-  });
-
-  it('zwykła karta: jedna karta z danymi w pierwszym slocie', async () => {
-    const { projekt } = await nowyProjektZPrzykladu(
-      { szablon: szablonCzaru, dane: daneCzaru },
-      czcionka,
-      'ok',
-    );
-    expect(projekt.talie[0]!.karty).toHaveLength(1);
-    expect(projekt.arkusze[0]!.przypiete).toEqual([
-      expect.objectContaining({ kolumna: 0, rzad: 0 }),
-    ]);
   });
 });

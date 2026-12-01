@@ -3,7 +3,6 @@ import { formatujLiczbe, t } from '../i18n';
 import type { DaneZasobow, OpisZasobu, Projekt } from '../model/projekt';
 import {
   czyKontener,
-  kluczTresciSzablonu,
   maStylTekstu,
   type Rewers,
   stylePola,
@@ -616,22 +615,6 @@ function przepiszObrazRamki(e: ElementOzdobny, mapa: ReadonlyMap<string, string>
 
 const PLIK_OZDOBNIKA = 'ozdobnik.json';
 
-/** Samodzielny zapis do lokalnej biblioteki, wraz z obrazem ramki 9-slice. */
-export function eksportujOzdobnik(projekt: Projekt, dane: DaneZasobow, id: string): Uint8Array {
-  const element = elementyProjektu(projekt).find((e) => e.id === id);
-  if (!element) throw new BladDanych(t('globalna.brakWpisu'));
-  const zasoby = zasobyElementow([element]).map((id) => {
-    const z = projekt.zasoby.find((x) => x.id === id && x.rodzaj === 'obraz');
-    if (!z) throw new BladDanych(t('globalna.brakObrazu', { id: element.id, zasob: id }));
-    return z;
-  });
-  return spakuj(
-    { wersja: 1, element, zasoby },
-    PLIK_OZDOBNIKA,
-    zasoby.map((z) => [z, bajtyZasobu(dane, z.id)]),
-  );
-}
-
 /**
  * Paczka pojedynczego ozdobnika (z obrazem ramki 9-slice, jeśli go ma) – np. z pliku SVG lub PNG
  * dodanego wprost do biblioteki w przeglądarce, bez projektu.
@@ -684,28 +667,6 @@ export function importujOzdobnik(bajty: Uint8Array) {
       throw new BladDanych(t('globalna.zlyObraz', { id: opis.id }));
   }
   return { element, zasoby, dane };
-}
-
-export function dodajOzdobnikZPaczki(projekt: Projekt, dane: DaneZasobow, bajty: Uint8Array) {
-  const paczka = importujOzdobnik(bajty);
-  const { element } = paczka;
-  const { noweZasoby, opisy, przemianowane } = dolaczZasobyPaczki(projekt, dane, paczka);
-  const elementy = dolaczElementy(projekt, [przepiszObrazRamki(element, przemianowane)]);
-  // Ten sam ozdobnik z tymi samymi zasobami może już być w projekcie.
-  const wynik =
-    elementy.lista.length === elementyProjektu(projekt).length
-      ? projekt
-      : przygotujProjekt({
-          ...projekt,
-          zasoby: opisy,
-          biblioteka: { ...projekt.biblioteka, ozdobniki: elementy.lista },
-          zmieniono: new Date().toISOString(),
-        });
-  return {
-    projekt: wynik,
-    dane: wynik === projekt ? dane : noweZasoby,
-    id: elementy.mapa.get(element.id) ?? element.id,
-  };
 }
 
 /**
@@ -828,115 +789,4 @@ export function eksportujRewers(projekt: Projekt, dane: DaneZasobow, rewersId: s
     PLIK_SZABLONU,
     uzyte.map((o) => [o, bajtyZasobu(dane, o.id)]),
   );
-}
-
-/**
- * Klucz treści (`kluczTresciSzablonu`) rewersu zapisanego w paczce – bez walidacji i bez
- * rozpakowywania zasobów (tylko JSON), do wykrywania identycznych kopii na listach.
- * Uszkodzona paczka albo plik awersu – `undefined`.
- */
-export function kluczTresciRewersuWPaczce(bajty: Uint8Array): string | undefined {
-  try {
-    const pliki = unzipSync(bajty, {
-      filter: (p) =>
-        (p.name === PLIK_SZABLONU || p.name === PLIK_REWERSU_DAWNY) &&
-        p.originalSize <= LIMITY_ARCHIWUM.plik,
-    });
-    const json = pliki[PLIK_SZABLONU] ?? pliki[PLIK_REWERSU_DAWNY];
-    if (!json) return undefined;
-    const plik = JSON.parse(strFromU8(json)) as { szablon?: unknown; rewers?: unknown };
-    const r = plik.rewers as Rewers | undefined;
-    if (plik.szablon || typeof r !== 'object' || r === null || typeof r.nazwa !== 'string')
-      return undefined;
-    return kluczTresciSzablonu(r);
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Plik szablonu wczytany jako rewers (także dawny `.kartyrpg-rewers`). Plik awersu daje rewers
- * o wyglądzie tego awersu (dołączony do niego rewers jest wtedy pomijany).
- */
-export function importujRewers(bajty: Uint8Array, opcje: OpcjeOdczytu = {}): PaczkaRewersu {
-  const { szablon, rewers, ...reszta } = odczytajPlikSzablonu(bajty, opcje);
-  if (!szablon) return { ...reszta, rewers: rewers! };
-  // Plik awersu „na krzyż”: do projektu trafiają tylko zasoby użyte przez powstały rewers
-  // (bez zasobów pominiętego rewersu z pliku i cech awersu, których rewers nie ma).
-  const nowy = rewersZSzablonu(szablon);
-  return { ...przytnijDoStrony(reszta, nowy), rewers: nowy };
-}
-
-/** Czcionki, role, obrazy i ozdobniki paczki ograniczone do tych, których używa `strona`. */
-function przytnijDoStrony(
-  paczka: Omit<PaczkaRewersu, 'rewers'>,
-  strona: Szablon | Rewers,
-): Omit<PaczkaRewersu, 'rewers'> {
-  const role: Record<string, string> = {};
-  const rodziny = new Set<string>();
-  for (const nazwa of new Set(czcionkiSzablonu(strona))) {
-    const rodzina = paczka.role[nazwa];
-    if (rodzina !== undefined) role[nazwa] = rodzina;
-    rodziny.add(rodzina ?? nazwa);
-  }
-  const uzyteElementy = new Set(odwolaniaDoElementow(strona));
-  const biblioteka = (paczka.biblioteka ?? []).filter((e) => uzyteElementy.has(e.id));
-  const obrazy = new Set(zasobyObrazowSzablonu(strona, biblioteka));
-  const zasoby = paczka.zasoby.filter((o) =>
-    o.rodzaj === 'czcionka' ? rodziny.has(o.rodzina) : obrazy.has(o.id),
-  );
-  const ids = new Set(zasoby.map((o) => o.id));
-  return {
-    role,
-    zasoby,
-    dane: new Map([...paczka.dane].filter(([id]) => ids.has(id))),
-    ...(biblioteka.length > 0 ? { biblioteka } : {}),
-  };
-}
-
-/**
- * Dołącza rewers z paczki (wraz z jego czcionkami, obrazami i ozdobnikami) do docelowego projektu.
- * Kolizje identyfikatorów zasobów, ozdobników i samego rewersu są rozwiązywane przez bezpieczne przemianowanie.
- */
-export function dodajRewersZPaczki(
-  projekt: Projekt,
-  dane: DaneZasobow,
-  paczka: PaczkaRewersu,
-): { projekt: Projekt; dane: DaneZasobow; rewersId: string } {
-  const { noweZasoby, opisy, przemianowane } = dolaczZasobyPaczki(projekt, dane, paczka);
-  const rewers = structuredClone(paczka.rewers);
-  if (rewers.teksturaTla) {
-    rewers.teksturaTla = przemianowane.get(rewers.teksturaTla) ?? rewers.teksturaTla;
-  }
-  for (const w of wszystkieWezly(rewers)) {
-    if (czyKontener(w) && w.teksturaTla)
-      w.teksturaTla = przemianowane.get(w.teksturaTla) ?? w.teksturaTla;
-    if (w.typ === 'obraz' && w.zasob) w.zasob = przemianowane.get(w.zasob) ?? w.zasob;
-  }
-  const uzyte = new Set(odwolaniaDoElementow(rewers).filter((id) => !czyWbudowany(id)));
-  const bibliotekaPaczki = (paczka.biblioteka ?? []).map((e) =>
-    przepiszObrazRamki(e, przemianowane),
-  );
-  const elementy = dolaczElementy(projekt, bibliotekaPaczki, uzyte);
-  przepiszOdwolania(rewers, elementy.mapa);
-  const role = { ...projekt.role };
-  for (const [rola, rodzina] of Object.entries(paczka.role)) {
-    if (role[rola] === undefined) role[rola] = rodzina;
-  }
-  rewers.id = unikalneId(rewers.id, new Set((projekt.rewersy ?? []).map((r) => r.id)));
-  const wynik: Projekt = {
-    ...projekt,
-    rewersy: [...(projekt.rewersy ?? []), rewers],
-    role,
-    zasoby: opisy,
-    ...(elementy.lista.length > 0
-      ? { biblioteka: { ...projekt.biblioteka, ozdobniki: elementy.lista } }
-      : {}),
-    zmieniono: new Date().toISOString(),
-  };
-  return {
-    projekt: przygotujProjekt(wynik),
-    dane: noweZasoby,
-    rewersId: rewers.id,
-  };
 }

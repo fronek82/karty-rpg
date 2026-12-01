@@ -1097,7 +1097,6 @@ export const en: Slownik = {
   'start.podgladLiczy': 'Preparing the preview…',
   'start.podgladBlad': 'Could not prepare the preview ({szczegoly}).',
   'start.sprobujPonownie': 'Try again',
-  'wlasne.rewersNazwa': 'Back',
   'wlasne.przyklady': 'Sample templates',
   'wlasne.przykladyPodpis': 'to try out and adapt',
   'wlasne.podgladyBlad': 'Could not prepare the template previews ({szczegoly}).',
