@@ -1964,6 +1964,8 @@ export const en: Slownik = {
   'nowySzablon.podpowiedzPrzod': 'Creates a front template in My templates.',
   'nowySzablon.podpowiedzTyl': 'Creates a back template in My templates.',
   'nowySzablon.podpowiedzImport': 'Imports the template into My templates.',
+  'nowySzablon.rozmiarJak': 'Size like…',
+  'nowySzablon.rozmiarJakWybierz': '— front template —',
   'nowySzablon.uklad': 'Starting layout',
   'nowySzablon.uklad.swobodny': 'Blank, free-form',
   'nowySzablon.uklad.pusty': 'Blank, in a column',

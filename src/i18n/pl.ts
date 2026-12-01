@@ -1967,6 +1967,8 @@ export const pl = {
   'nowySzablon.podpowiedzPrzod': 'Utworzy szablon przodu w Moich szablonach.',
   'nowySzablon.podpowiedzTyl': 'Utworzy szablon tyłu w Moich szablonach.',
   'nowySzablon.podpowiedzImport': 'Zaimportuje szablon do Moich szablonów.',
+  'nowySzablon.rozmiarJak': 'Rozmiar jak…',
+  'nowySzablon.rozmiarJakWybierz': '— szablon przodu —',
   'nowySzablon.uklad': 'Układ startowy',
   'nowySzablon.uklad.swobodny': 'Pusta, swobodna',
   'nowySzablon.uklad.pusty': 'Pusta, w kolumnie',
