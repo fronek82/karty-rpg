@@ -68,3 +68,57 @@ na Pages zakończone sukcesem.
 - A3 audytu (usunięcie starego trybu) – nie ruszane, zgodnie z poleceniem.
 - Następne punkty audytu (12+) – poza zakresem tej nocy. Pkt 12 (W4 + W5) dotyka zapisu i migracji
   – wymagałby Twojej akceptacji.
+
+---
+
+# Część B etapu 3.5 – 1.12.2026 (rano)
+
+Polecenie: funkcje ze starego trybu, nazwane wprost (1–7). Każdy PR od `origin/main`, recenzent,
+testy zmienionych plików lokalnie.
+
+| Pkt | PR    | Co                                                                              | Stan    |
+| --- | ----- | ------------------------------------------------------------------------------- | ------- |
+| 1   | #196  | Tył szablonu i talii w kroku Karty (karta i „wszystkie” już były)               | scalony |
+| 2   | #197  | „Utwórz ciąg dalszy” przy przepełnionym polu                                    | scalony |
+| 3   | #198  | Lista wyboru odmiany w kroku Karty                                              | scalony |
+| 4   | #199  | Czyszczenie tekstu wklejonego z PDF w kroku Karty                               | scalony |
+| 5   | –     | „Duplikuj szablon” był już (#140: kafelek i menu „Szablon ▾”) – nic nie robiłem | –       |
+| 6   | #200  | Okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter, „Rozmiar jak…” przy tyle   | scalony |
+| 7   | #201  | Zmiana nazwy projektu w kroku Karty                                             | scalony |
+| –   | (ten) | Ten raport i lista w `docs/audyt-opus.md`                                       | otwarty |
+
+Żaden PR nie zmienia schematu bazy ani migracji.
+
+## Decyzje do sprawdzenia
+
+1. **Ciąg dalszy (#197):** stary tryb robił dalsze karty wirtualnie (tylko pola z „Kontynuuj na
+   następnej karcie”, widoczne na kartce i w druku). Przycisk w kroku Karty tworzy **prawdziwe
+   karty** (kopie z resztą tekstu, podział na granicach słów) – widać je, można je edytować,
+   kopia szablonu się nie zmienia. Pola z „Kontynuuj” w szablonie nie mają przycisku (druk robi
+   to sam, jak dotąd).
+2. **Tył (#196):** pod „Tył karty” są „Tył kart szablonu „…”” (domyślnie z talii) i „Tył talii”.
+   Kontrola zgodności rozmiarów dla talii obejmuje tylko karty, które dziedziczą tył talii.
+3. **Wzorzec `przyklad-swobodna` (#196):** dłuższy prawy panel → pasek przewijania → węższy podgląd
+   (to samo co w #188). Dodałem `scrollbar-gutter: stable` w `.karty-ui2-prawa-tresc` i raz
+   zaktualizowałem wzorzec – kolejne pola w panelu nie powinny go już psuć.
+4. **Okno „Nowy szablon” (#200):** siatka formatów ma 7 kafelków (Bridge po Pokerze). Lista
+   projektów oznacza 44×67 i 44×68 jako „MINI EURO” (stare projekty), 57×89 jako „BRIDGE”.
+   „Rozmiar jak…” ustawia „Własny” z wymiarami przodu i orientację; nie kopiuje promienia rogów.
+5. **`odbior-m5.spec.ts`** zostaje pominięty (zaczyna od dawnego `#/wlasne`); zapisane w audycie
+   jako porzucone.
+6. **Część C etapu 3.5** (lista porzuconych) nie jest zapisana w repozytorium – nie znalazłem jej
+   w audycie ani w planach. W `docs/audyt-opus.md` dopisałem własną listę: przeniesione, porzucone
+   (do potwierdzenia) i nieprzeniesione spoza tego etapu (Kolory projektu, okno zmiany rozmiaru
+   powiązanego szablonu, wspólna wartość przykładowa, projekt samego tyłu).
+7. **#201:** CI padło na `ui2-r3.spec.ts` (2 testy szukały nazwy projektu jako tekstu nagłówka;
+   teraz to pole) – testy sprawdzają wartość pola „Nazwa projektu”.
+8. `przod-tyl.spec.ts:250` padł raz w CI #196 i przeszedł w powtórce (niestabilny, lokalnie
+   przechodzi).
+
+## Po decyzjach właściciela (1.12.2026)
+
+- #203: „Rozmiar jak…” kopiuje też rogi przodu (pkt 4 wyżej), stabilny `przod-tyl.spec.ts:250`
+  (pkt 8), `odbior-m5.spec.ts` na nowej ścieżce bez `skip` (pkt 5), oraz – bo krok Druk nie
+  pozwalał ustawić kolejności – przeciąganie i „Wcześniej” / „Później” w Druku, a w kroku Karty
+  „Zaznacz wszystkie” (Ctrl+A) zamiast „Przód dla wszystkich kart”.
+- Lista porzuconych w `docs/audyt-opus.md` zastąpiona listą właściciela (pkt 6).

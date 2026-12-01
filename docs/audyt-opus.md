@@ -487,3 +487,50 @@ Cztery etapy; po każdym przerwa na akceptację właściciela.
 - **Decyzja właściciela (wariant a):** okno „Nowy szablon” z układem startowym (PR #174), przycisk
   „Zrób karty z tego szablonu →” w `#/szablon/<id>` (PR #175; rogi i kolor były już w tym edytorze).
   Potem przekierowanie `#/wlasne…` i testy przez ścieżkę okno → `#/szablon/<id>` → „Zrób karty…”.
+
+### Etap 3.5 – stan listy „tylko w starym trybie” (1.12.2026)
+
+Lista porzuconych potwierdzona przez właściciela 1.12.2026 (zastępuje listę ułożoną wcześniej
+przeze mnie).
+
+**Przeniesione do nowego trybu (krok Karty, „Moje szablony”, Start):**
+
+| Funkcja ze starego trybu                                         | Gdzie teraz                                                               | PR         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------- |
+| Podkład w edytorze szablonu zapisuje się                         | `#/szablon/<id>`                                                          | #184       |
+| Przykładowe szablony, galeria online, import z URL               | Start → zakładka „Przykłady”                                              | #187       |
+| Obraz w polu karty: biblioteka, wgrywanie, kadr, ostrzeżenie DPI | krok Karty, panel „Karta”                                                 | #188       |
+| Przypisanie tyłu: karta, wszystkie karty, **szablon, talia**     | krok Karty, panel „Karta”                                                 | #140, #196 |
+| „Ciąg dalszy” przy przepełnionym polu                            | krok Karty: „Utwórz ciąg dalszy” (prawdziwe karty, nie wirtualne)         | #197       |
+| Lista wyboru odmiany (przełącznik)                               | krok Karty, panel „Karta”                                                 | #198       |
+| Czyszczenie tekstu wklejonego z PDF w polach karty               | krok Karty, panel „Karta”                                                 | #199       |
+| „Duplikuj szablon”                                               | „Moje szablony” (kafelek) i menu „Szablon ▾” – było już od Planu S        | #140       |
+| Format Bridge 57×89, Mini Euro 44×68, Enter zatwierdza okno      | okno „Nowy szablon”                                                       | #200       |
+| „Rozmiar jak w szablonie” przy tworzeniu tyłu                    | okno „Nowy szablon”: „Rozmiar jak…” przy tyle                             | #200       |
+| „Przypisz ten tył do szablonu”                                   | krok Karty: „Tył kart szablonu”                                           | #196       |
+| Zmiana nazwy projektu                                            | nagłówek kroku Karty                                                      | #201       |
+| „Przód dla wszystkich kart”, usuwanie karty                      | krok Karty: „Zaznacz wszystkie” (Ctrl+A) → „Przenieś na szablon…”, „Usuń” | #140, #203 |
+| Zmiana kolejności kart (przeciąganie)                            | krok Druk: przeciąganie, „Wcześniej” / „Później” (kartka mieszana)        | #203       |
+| „Rozmiar jak…” kopiuje zaokrąglenie rogów przodu                 | okno „Nowy szablon”                                                       | #203       |
+
+**Porzucone – decyzja właściciela (usunąć w A3 razem z testami „TYLKO STARY…”):**
+
+- dawna kartka ze slotami i dawny Edytor kart dla projektów własnych (**Mausritter zostaje**);
+- „Przód dla wszystkich kart” – zastępuje go „Zaznacz wszystkie” → „Przenieś na szablon…”
+  (usuwanie kart w kroku Karty działa: „Usuń” i Ctrl+A → „Usuń”, sprawdza `plan-s-s5.spec.ts`);
+- przeciąganie kart przy podglądzie tyłów – krok Druk nie pozwalał ustawić kolejności, więc przed
+  A3 przeniosłem samą zmianę kolejności (#203); reszta porzucona;
+- kreator szablonu w projekcie, edytor szablonu/tyłu w projekcie (`#/projekt/<id>/szablon/…`,
+  `#/projekt/<id>/rewers/…`, `#/projekt/<id>/nowy-szablon`) i dawny kreator (`#/wlasne/nowy/…`);
+- import szablonu wprost do projektu – zastępuje go import do „Moich szablonów”;
+- tworzenie projektu samego tyłu w dawnym kreatorze – zastępuje go „Zrób karty z tym tyłem →”;
+- „Kolory projektu”;
+- okno zmiany rozmiaru powiązanego szablonu;
+- wspólna wartość przykładowa przodu i tyłu;
+- białe panele pod polami, „Odblokuj”, przełączanie języka w trakcie kreatora;
+- dawne ekrany (`#/wlasne`, `#/gry/inne`) – przekierowania zostają;
+- karta ×2 dzielona po przeładowaniu na dwie ×1 (opis w #189) – ma zniknąć razem
+  z `normalizujKartki` / starym układem kartki.
+
+Odbiór M5 (`odbior-m5.spec.ts`) przepisany na nową ścieżkę (Start → „Przykłady” → „Moje
+szablony” → „Zrób karty…” → krok Karty → Druk) i włączony (#203).
