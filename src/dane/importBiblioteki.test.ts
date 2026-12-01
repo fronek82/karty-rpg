@@ -15,8 +15,9 @@ import {
   jakoKopia,
 } from './archiwum';
 import { BazaProjektow } from './baza';
-import { dodajElementDoBiblioteki, odwolaniaDoElementow } from './biblioteka';
+import { odwolaniaDoElementow } from './biblioteka';
 import { projektZPakietu } from './pakiet';
+import { dodajElement } from './__testy__/pomoc';
 
 /**
  * N8b: eksport dołącza kopie użytych zasobów biblioteki, import dodaje je do biblioteki
@@ -40,7 +41,7 @@ beforeAll(async () => {
 
 /** Projekt pakietu z ikoną z własnego elementu w pierwszym szablonie. */
 function zIkona(id: string) {
-  const { projekt: p, id: element } = dodajElementDoBiblioteki(
+  const { projekt: p, id: element } = dodajElement(
     { ...structuredClone(wzor), id },
     'Gwiazdka.svg',
     importujSvg(svgGwiazdki, { rodzaj: 'ksztalt' }).element,

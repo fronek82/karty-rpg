@@ -6,7 +6,6 @@ import { t, tn } from '../i18n';
 import { identyfikatorZNazwy } from './czcionki';
 import { BladDanych, zasobySzablonu } from './schemat';
 import { przytnijWciecia } from '../ozdobniki/ramka9';
-import type { OpisObrazu } from '../model/projekt';
 import { zaokraglij } from '../model/geometria';
 
 /** Najwięcej elementów ozdobnych (widok projektu zawiera całą bibliotekę użytkownika, N8). */
@@ -103,11 +102,6 @@ export function zasobyObrazowSzablonu(s: Szablon, wlasne: readonly ElementOzdobn
   return [...zasobySzablonu(s), ...zasobyElementow(wlasne.filter((e) => uzyte.has(e.id)))];
 }
 
-/** Szablony i rewersy projektu używające elementu (do ostrzeżenia przy usuwaniu). */
-export function szablonyUzywajace(p: Projekt, id: string): Szablon[] {
-  return [...p.szablony, ...(p.rewersy ?? [])].filter((s) => odwolaniaDoElementow(s).includes(id));
-}
-
 /** Najdłuższa nazwa elementu (jak w schemacie). */
 const MAKS_NAZWA = 200;
 const MAKS_DLUGOSC_ID = 103; // `wl:` + 100 znaków (jak w schemacie)
@@ -126,37 +120,6 @@ export function unikalneIdElementu(id: string, zajete: ReadonlySet<string>): str
 export function noweIdElementu(nazwa: string, p: Pick<Projekt, 'biblioteka'>): string {
   const baza = identyfikatorZNazwy(nazwa.replace(/\.[^.]+$/, ''), 'wl').replace(/^wl-/, 'wl:');
   return unikalneIdElementu(baza, new Set(elementyProjektu(p).map((e) => e.id)));
-}
-
-/** Dodaje element do biblioteki projektu (zwraca nowy projekt i nadane id). */
-export function dodajElementDoBiblioteki(
-  p: Projekt,
-  nazwa: string,
-  element: Omit<ElementOzdobny, 'id' | 'nazwa'>,
-): { projekt: Projekt; id: string } {
-  const id = noweIdElementu(nazwa, p);
-  const nowy: ElementOzdobny = { ...element, id, nazwa: nazwa.slice(0, MAKS_NAZWA) };
-  return {
-    projekt: {
-      ...p,
-      biblioteka: { ozdobniki: [...elementyProjektu(p), nowy] },
-      zmieniono: new Date().toISOString(),
-    },
-    id,
-  };
-}
-
-/** Usuwa element z biblioteki; odwołania w szablonach zostają (silnik pominie ozdobę z ostrzeżeniem). */
-export function usunElementZBiblioteki(p: Projekt, id: string): Projekt {
-  const lista = elementyProjektu(p).filter((e) => e.id !== id);
-  if (lista.length === elementyProjektu(p).length) return p;
-  const { biblioteka: _b, ...reszta } = p;
-  void _b;
-  return {
-    ...reszta,
-    ...(lista.length > 0 ? { biblioteka: { ozdobniki: lista } } : {}),
-    zmieniono: new Date().toISOString(),
-  };
 }
 
 export type ZmianaElementu = Partial<
@@ -179,26 +142,6 @@ export function ramka9Domyslna(
     boki: 'powtarzaj',
     srodek: 'wypelnij',
   };
-}
-
-/**
- * Dodaje do biblioteki ramkę 9-slice z obrazu PNG projektu (element bez konturów; `szer` × `wys`
- * to piksele obrazu). Zwraca nowy projekt i nadane id.
- */
-export function dodajRamke9ZObrazu(
-  p: Projekt,
-  nazwa: string,
-  obraz: Pick<OpisObrazu, 'id' | 'szerokosc' | 'wysokosc'>,
-): { projekt: Projekt; id: string } {
-  if (elementyProjektu(p).length >= MAKS_ELEMENTOW_BIBLIOTEKI)
-    throw new BladDanych(tn('dane.zaDuzoElementow', MAKS_ELEMENTOW_BIBLIOTEKI));
-  return dodajElementDoBiblioteki(p, nazwa, {
-    rodzaj: 'ramka9',
-    szer: obraz.szerokosc,
-    wys: obraz.wysokosc,
-    kontury: [],
-    ramka9: ramka9Domyslna({ typ: 'obraz', zasob: obraz.id }, obraz.szerokosc, obraz.wysokosc),
-  });
 }
 
 /** Prostokąt treści w obrębie rysunku: wymiary co najmniej 1 %, całość w zakresie 0–1. */
@@ -229,19 +172,6 @@ export function zmienionyElement(e: ElementOzdobny, zmiana: ZmianaElementu): Ele
     n.ramka9 = { ...n.ramka9, wciecia: przytnijWciecia(n.ramka9.wciecia, n.szer, n.wys) };
   } else if (n.ramka9?.zrodlo.typ === 'svg') delete n.ramka9;
   return n;
-}
-
-/** Zmienia nazwę, rodzaj, kolorowanie albo prostokąt treści własnego elementu. */
-export function zmienElementBiblioteki(p: Projekt, id: string, zmiana: ZmianaElementu): Projekt {
-  const lista = elementyProjektu(p);
-  if (!lista.some((e) => e.id === id)) return p;
-  return {
-    ...p,
-    biblioteka: {
-      ozdobniki: lista.map((e) => (e.id === id ? zmienionyElement(e, zmiana) : e)),
-    },
-    zmieniono: new Date().toISOString(),
-  };
 }
 
 /**

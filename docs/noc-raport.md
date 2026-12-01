@@ -198,3 +198,14 @@ po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędó
    `#/projekt/<id>/rewers/<id>` działa już tylko dla projektów gry, inne przekierowują do kroku
    Karty. Usunięta synchronizacja tyłu z „Moimi szablonami” przy zapisie w edytorze w projekcie
    (`useSynchronizacjaProjektuTylu`) – nie miała już gdzie działać. Test: `tyl-samodzielny.spec.ts`.
+2. **Funkcje `dane/` używane tylko w testach – usunięte:** `nowyProjektWlasny`, `nowyProjektZPrzykladu`,
+   `dodajSzablonZKartka` (`wlasneKarty.ts`); `nowyRewers`, `dodajRewers`, `usunRewers`, `unikalnaNazwa`,
+   `przypisaniaRewersu` (`rewers.ts`); `importujRewers`, `dodajRewersZPaczki`,
+   `kluczTresciRewersuWPaczce`, `eksportujOzdobnik`, `dodajOzdobnikZPaczki` (`archiwum.ts`);
+   `szablonyUzywajace`, `dodajElementDoBiblioteki`, `usunElementZBiblioteki`, `dodajRamke9ZObrazu`,
+   `zmienElementBiblioteki` (`biblioteka.ts`); `dodajPierwszaKarteTalii` (`kartka.ts`); klucz
+   `wlasne.rewersNazwa`. Testy tych funkcji usunięte. Testy żywego kodu, które używały ich tylko do
+   przygotowania danych, dostały pomocniki w `src/dane/__testy__/pomoc.ts` (`dodajElement`,
+   `dodajTyl`) albo żywe odpowiedniki (`zmienionyElement`, `odczytajPlikSzablonu` + `rewersZSzablonu`,
+   `spakujOzdobnik`, `kartkaDlaSzablonu`). Test przykładów porównuje podgląd z kartą liczoną wprost
+   z szablonu przykładu. `kluczPolaPrzodu` (silnik) zostaje – to nie `dane/`.

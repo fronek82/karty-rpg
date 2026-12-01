@@ -15,20 +15,19 @@ import {
 } from './archiwum';
 import {
   MAKS_ELEMENTOW_BIBLIOTEKI,
-  dodajElementDoBiblioteki,
   dolaczElementy,
+  elementyProjektu,
   elementyUzyteWSzablonie,
   liczbaTelZElementem,
   noweIdElementu,
   przytnijTresc,
   odwolaniaDoElementow,
   przepiszOdwolania,
-  szablonyUzywajace,
-  usunElementZBiblioteki,
-  zmienElementBiblioteki,
+  zmienionyElement,
 } from './biblioteka';
 import { projektZPakietu } from './pakiet';
 import { migruj, ostrzezeniaProjektu, przygotujProjekt } from './schemat';
+import { dodajElement } from './__testy__/pomoc';
 
 const czcionka = async (plik: string) => new Uint8Array(readFileSync(`public/czcionki/${plik}`));
 const obraz = async () =>
@@ -47,8 +46,8 @@ const nowy = (rodzaj: ElementOzdobny['rodzaj'] = 'ksztalt') =>
 /** Projekt z dwoma własnymi elementami i szablonem, który ich używa na wiele sposobów. */
 function projektZElementami(): { p: Projekt; szablon: Szablon } {
   let p = baza;
-  p = dodajElementDoBiblioteki(p, 'Gwiazdka.svg', nowy('ksztalt')).projekt;
-  p = dodajElementDoBiblioteki(p, 'Rog', nowy('naroznik')).projekt;
+  p = dodajElement(p, 'Gwiazdka.svg', nowy('ksztalt')).projekt;
+  p = dodajElement(p, 'Rog', nowy('naroznik')).projekt;
   const wzor = p.szablony.find((s) => s.id === 'mausritter-bron')!;
   const szablon: Szablon = {
     ...structuredClone(wzor),
@@ -85,42 +84,33 @@ function projektZElementami(): { p: Projekt; szablon: Szablon } {
 }
 
 describe('biblioteka ozdobników projektu', () => {
-  it('dodawanie nadaje unikalne id wl:…, usuwanie czyści pole biblioteki', () => {
+  it('nowe id wl:… jest unikalne w bibliotece', () => {
     expect(noweIdElementu('Moja Gwiazda.svg', baza)).toBe('wl:Moja-Gwiazda');
-    const a = dodajElementDoBiblioteki(baza, 'Gwiazdka', nowy());
-    const b = dodajElementDoBiblioteki(a.projekt, 'Gwiazdka', nowy());
+    const a = dodajElement(baza, 'Gwiazdka', nowy());
     expect(a.id).toBe('wl:Gwiazdka');
-    expect(b.id).toBe('wl:Gwiazdka-2');
-    expect(b.projekt.biblioteka!.ozdobniki).toHaveLength(2);
-    // Stary projekt nie został zmieniony (niemutowalnie).
-    expect(baza.biblioteka).toBeUndefined();
-    const bez = usunElementZBiblioteki(usunElementZBiblioteki(b.projekt, a.id), b.id);
-    expect(bez.biblioteka).toBeUndefined();
-    expect(usunElementZBiblioteki(bez, 'wl:brak')).toBe(bez);
+    expect(noweIdElementu('Gwiazdka', a.projekt)).toBe('wl:Gwiazdka-2');
   });
 
   it('zmiana rodzaju, nazwy, kolorowania i prostokąta treści', () => {
-    const a = dodajElementDoBiblioteki(baza, 'G', nowy('naroznik'));
-    const p = zmienElementBiblioteki(a.projekt, a.id, {
+    const a = dodajElement(baza, 'G', nowy('naroznik'));
+    const e = zmienionyElement(a.projekt.biblioteka!.ozdobniki[0]!, {
       rodzaj: 'ksztalt',
       nazwa: 'Gwiazda',
       kolorowanie: 'oryginal',
       tresc: { x: 0.2, y: 0.2, szer: 0.6, wys: 0.6 },
     });
-    expect(p.biblioteka!.ozdobniki[0]).toMatchObject({
+    expect(e).toMatchObject({
       rodzaj: 'ksztalt',
       nazwa: 'Gwiazda',
       kolorowanie: 'oryginal',
       tresc: { x: 0.2, y: 0.2, szer: 0.6, wys: 0.6 },
     });
-    expect(() => przygotujProjekt(p)).not.toThrow();
+    expect(() => przygotujProjekt({ ...a.projekt, biblioteka: { ozdobniki: [e] } })).not.toThrow();
   });
 
   it('odwołania do elementów: lista, użycie, przepisanie identyfikatorów', () => {
     const { p, szablon } = projektZElementami();
     expect(odwolaniaDoElementow(szablon).sort()).toEqual(['wl:Gwiazdka', 'wl:Rog', 'wl:Rog']);
-    expect(szablonyUzywajace(p, 'wl:Rog').map((s) => s.id)).toEqual(['ozdobny']);
-    expect(szablonyUzywajace(p, 'wl:Gwiazdka')).toHaveLength(1);
     expect(
       elementyUzyteWSzablonie(p, szablon)
         .map((e) => e.id)
@@ -147,7 +137,7 @@ describe('eksport i import z elementami', () => {
   it('plik szablonu niesie tylko użyte elementy; import do innego projektu je dodaje', () => {
     const { p, szablon } = projektZElementami();
     // Trzeci, nieużywany element nie trafia do pliku szablonu.
-    const z3 = dodajElementDoBiblioteki(p, 'Nieuzywany', nowy()).projekt;
+    const z3 = dodajElement(p, 'Nieuzywany', nowy()).projekt;
     const { bajty } = eksportujSzablon(z3, zasoby, szablon.id);
     const paczka = importujSzablon(bajty);
     expect(paczka.biblioteka!.map((e) => e.id).sort()).toEqual(['wl:Gwiazdka', 'wl:Rog']);
@@ -163,8 +153,8 @@ describe('eksport i import z elementami', () => {
     const { p, szablon } = projektZElementami();
     const paczka = importujSzablon(eksportujSzablon(p, zasoby, szablon.id).bajty);
     // Projekt docelowy ma już „wl:Rog” – ale innego (kształt zamiast narożnika) i identyczną gwiazdkę.
-    let cel = dodajElementDoBiblioteki(baza, 'Gwiazdka.svg', nowy('ksztalt')).projekt;
-    cel = dodajElementDoBiblioteki(
+    let cel = dodajElement(baza, 'Gwiazdka.svg', nowy('ksztalt')).projekt;
+    cel = dodajElement(
       cel,
       'Rog',
       importujSvg('<svg viewBox="0 0 5 5"><rect width="5" height="5"/></svg>', {
@@ -230,7 +220,10 @@ describe('walidacja i migracja (schemat 13)', () => {
 
   it('ostrzega o elemencie użytym w szablonie, którego nie ma w bibliotece', () => {
     const { p } = projektZElementami();
-    const bez = usunElementZBiblioteki(p, 'wl:Rog');
+    const bez: Projekt = {
+      ...p,
+      biblioteka: { ozdobniki: elementyProjektu(p).filter((e) => e.id !== 'wl:Rog') },
+    };
     const o = ostrzezeniaProjektu(bez).filter((x) => x.includes('wl:Rog'));
     expect(o).toHaveLength(1);
     expect(ostrzezeniaProjektu(p).filter((x) => x.includes('wl:'))).toEqual([]);
@@ -316,7 +309,7 @@ describe('poprawki po przeglądzie (paczka, limity, walidacja)', () => {
     const id = noweIdElementu(dluga, baza);
     expect(id.length).toBeLessThanOrEqual(103);
     // Kolizje nie wydłużają id ponad limit i dają poprawny element.
-    const p1 = dodajElementDoBiblioteki(baza, dluga, nowy());
+    const p1 = dodajElement(baza, dluga, nowy());
     const kopie = dolaczElementy(p1.projekt, [
       { ...p1.projekt.biblioteka!.ozdobniki[0]!, nazwa: 'inny' },
     ]);
@@ -365,11 +358,11 @@ describe('poprawki po przeglądzie (paczka, limity, walidacja)', () => {
       szer: 0.5,
       wys: 0.01,
     });
-    const a = dodajElementDoBiblioteki(baza, 'G', nowy());
-    const p = zmienElementBiblioteki(a.projekt, a.id, {
+    const a = dodajElement(baza, 'G', nowy());
+    const e = zmienionyElement(a.projekt.biblioteka!.ozdobniki[0]!, {
       tresc: { x: 0.9, y: 0.9, szer: 0.5, wys: 0.5 },
     });
-    expect(() => przygotujProjekt(p)).not.toThrow();
+    expect(() => przygotujProjekt({ ...a.projekt, biblioteka: { ozdobniki: [e] } })).not.toThrow();
   });
 });
 
@@ -439,7 +432,7 @@ describe('wzór tła z biblioteki SVG (schemat 30, N9)', () => {
   });
 
   it('karta trzyma tylko id grafiki: eksport szablonu zabiera element, import przepisuje id', () => {
-    const { projekt: z, id } = dodajElementDoBiblioteki(baza, 'Kafel.svg', nowy('naroznik'));
+    const { projekt: z, id } = dodajElement(baza, 'Kafel.svg', nowy('naroznik'));
     const wzor = {
       rodzaj: 'svg' as const,
       grubosc: 0.2,

@@ -14,15 +14,11 @@ import {
   walidujUrlSzablonu,
   type FunkcjaPobieraniaGalerii,
 } from './galeriaOnline';
-import { BladDanych, przygotujProjekt } from './schemat';
+import { BladDanych } from './schemat';
 import { danePodgladu } from './szablon';
-import { nowyProjektWlasny } from './wlasneKarty';
 
 const KATALOG_GALERII = resolve('public/galeria');
 const KATALOG_CZCIONEK = resolve('public/czcionki');
-
-const wczytajCzcionkeZPliku = async (plik: string) =>
-  new Uint8Array(readFileSync(resolve(KATALOG_CZCIONEK, plik)));
 
 function rejestrTestowyGalerii(): RejestrCzcionek {
   const r = new RejestrCzcionek();
@@ -61,9 +57,6 @@ describe('kuratorowana galeria szablonów online i import z URL (M5-3)', () => {
       const wym = wymiaryKarty(paczka.szablon);
       expect(wym.szer, `szerokość ${wpis.id}`).toBe(wpis.format.szerokosc);
       expect(wym.wys, `wysokość ${wpis.id}`).toBe(wpis.format.wysokosc);
-
-      const { projekt } = await nowyProjektWlasny(paczka, wczytajCzcionkeZPliku);
-      expect(() => przygotujProjekt(projekt), `schemat projektu dla ${wpis.id}`).not.toThrow();
 
       // Renderowanie awersu i ewentualnego rewersu w silniku bez ostrzeżeń i z glifami tekstu.
       const ctx = {

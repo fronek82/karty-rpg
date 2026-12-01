@@ -13,12 +13,10 @@ import {
   type UstawieniaArkusza,
 } from '../model/arkusz';
 import { pt, type Mm } from '../model/jednostki';
-import type { DaneZasobow, Projekt } from '../model/projekt';
+import type { Projekt } from '../model/projekt';
 import { wymiaryKarty, type Szablon } from '../model/szablon';
 import type { Pakiet, TypKarty } from '../pakiety/typy';
-import { projektZPakietu } from './pakiet';
-import { dodajSzablon, type PaczkaSzablonu } from './archiwum';
-import { dodajKarteWSlocie, dodajKartke } from './kartka';
+import { dodajKartke } from './kartka';
 
 /**
  * Projekty „własnych kart” (bez pakietu gry): typy kart w menu kartki pochodzą z szablonów
@@ -142,105 +140,6 @@ export function opisRozmiaruSzablonu(s: Szablon): string {
   const z = (x: number) => formatujLiczbe(x, 1);
   const { szer, wys } = wymiaryKarty(s);
   return t('rozmiar.mm', { szer: z(szer), wys: z(wys) });
-}
-
-/**
- * Dodaje szablon z paczki do projektu; gdy żadna kartka nie ma jego rozmiaru – dokłada kartkę
- * dla niego (nazwa = nazwa szablonu, papier jak pierwsza kartka). Projekt bez pakietu staje się
- * projektem własnych kart. Brakujące role czcionek dostają czcionkę domyślną.
- */
-export function dodajSzablonZKartka(
-  projekt: Projekt,
-  zasoby: DaneZasobow,
-  paczka: PaczkaSzablonu,
-): {
-  projekt: Projekt;
-  zasoby: DaneZasobow;
-  szablonId: string;
-  ostrzezenia: string[];
-  nowaKartka: boolean;
-} {
-  const w = dodajSzablon(projekt, zasoby, paczka);
-  const s = w.projekt.szablony.find((x) => x.id === w.szablonId)!;
-  const p: Projekt = {
-    ...w.projekt,
-    pakiet: pakietProjektu(projekt) ?? PAKIET_WLASNY,
-    role: czyProjektWlasny(projekt)
-      ? { tytul: RODZINA_DOMYSLNA, tresc: RODZINA_DOMYSLNA, ...w.projekt.role }
-      : w.projekt.role,
-  };
-  if (!czyProjektWlasny(p)) {
-    const { projekt } = kartkaDlaSzablonu(p, s.id);
-    return { ...w, projekt, nowaKartka: true };
-  }
-  const szablony = new Map(p.szablony.map((x) => [x.id, x]));
-  const talia = (a: Projekt['arkusze'][number]) => p.talie.find((x) => x.id === a.taliaId);
-  if (
-    p.arkusze.some((a) =>
-      pasujeDoSlotu(s, slotKartki(a, talia(a), szablony), a.ustawienia.dopasowanie),
-    )
-  )
-    return { ...w, projekt: p, nowaKartka: false };
-  const wzor = p.arkusze[0]?.ustawienia;
-  const { projekt: zKartka } = dodajKartke(
-    p,
-    { nazwa: s.nazwa, ustawienia: ustawieniaKartkiDla(s, wzor?.papier, wzor?.wymiaryPapieru) },
-    s.nazwa,
-    false,
-  );
-  return { ...w, projekt: zKartka, nowaKartka: true };
-}
-
-/**
- * Nowy projekt własnych kart z zaimportowanego szablonu: czcionki domyślne (role szablonu mają
- * pierwszeństwo), szablon (z jego czcionkami i obrazami) i pusta kartka dopasowana do karty.
- */
-export async function nowyProjektWlasny(
-  paczka: PaczkaSzablonu,
-  pobierzCzcionke: (plik: string) => Promise<Uint8Array>,
-  id: string = crypto.randomUUID(),
-): Promise<{ projekt: Projekt; zasoby: DaneZasobow; ostrzezenia: string[] }> {
-  const pusty = await projektZPakietu(
-    pakietWlasny([]),
-    pobierzCzcionke,
-    () => Promise.reject(new Error('brak obrazów')),
-    id,
-  );
-  // Bez ról – role z szablonu wchodzą bez konfliktu, brakujące uzupełnia dodajSzablonZKartka.
-  const w = dodajSzablonZKartka(
-    { ...pusty.projekt, nazwa: paczka.szablon.nazwa, pakiet: PAKIET_WLASNY, role: {} },
-    pusty.zasoby,
-    paczka,
-  );
-  return { projekt: w.projekt, zasoby: w.zasoby, ostrzezenia: w.ostrzezenia };
-}
-
-/**
- * Nowy projekt własnych kart z przykładowego szablonu: szablon, kartka dopasowana do rozmiaru
- * karty (jak przy imporcie szablonu) i jedna karta z danymi przykładowymi w pierwszym slocie.
- */
-export async function nowyProjektZPrzykladu(
-  przyklad: { szablon: Szablon; dane: Record<string, string> },
-  pobierzCzcionke: (plik: string) => Promise<Uint8Array>,
-  id: string = crypto.randomUUID(),
-): Promise<{ projekt: Projekt; zasoby: DaneZasobow }> {
-  const { projekt, zasoby } = await nowyProjektWlasny(
-    { szablon: przyklad.szablon, role: {}, zasoby: [], dane: new Map() },
-    pobierzCzcionke,
-    id,
-  );
-  const szablon = projekt.szablony[0]!;
-  const arkusz = projekt.arkusze[0]!;
-  const { kolumny, rzedy } = slotyNaStronie(arkusz.ustawienia, slotSzablonu(szablon));
-  const w = dodajKarteWSlocie(
-    projekt,
-    arkusz.id,
-    { strona: 0, kolumna: 0, rzad: 0 },
-    { szablonId: szablon.id, rozmiary: [{ kolumny: 1, rzedy: 1 }], dane: przyklad.dane },
-    { szablony: new Map([[szablon.id, szablon]]), siatka: { kolumny, rzedy } },
-  );
-  if ('blad' in w) throw new Error(`Karta przykładowa nie mieści się na kartce (${w.blad}).`);
-  return { projekt: w.projekt, zasoby };
 }
 
 /**

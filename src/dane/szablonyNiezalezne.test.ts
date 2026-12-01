@@ -6,20 +6,18 @@ import type { DaneZasobow, Projekt } from '../model/projekt';
 import type { Rewers } from '../model/szablon';
 import { pakietMausritter } from '../pakiety/mausritter';
 import {
-  dodajRewersZPaczki,
   dodajSzablon,
   eksportujRewers,
   eksportujSzablon,
-  importujRewers,
   importujSzablon,
-  kluczTresciRewersuWPaczce,
   nazwyWpisowArchiwum,
+  odczytajPlikSzablonu,
   PLIK_REWERSU_DAWNY,
   PLIK_SZABLONU,
+  rewersZSzablonu,
 } from './archiwum';
 import { BazaDexie, BazaProjektow, kluczMiniaturySzablonu } from './baza';
 import { projektZPakietu } from './pakiet';
-import { nowyRewers, unikalnaNazwa } from './rewers';
 
 const czcionka = async (plik: string) => new Uint8Array(readFileSync(`public/czcionki/${plik}`));
 const obraz = async () =>
@@ -73,14 +71,6 @@ describe('Moje szablony: rozróżnianie po id i treści', () => {
     expect(
       awersy.filter((a) => a.szablonNazwa !== sz.nazwa).every((a) => a.projektId === 'a1'),
     ).toBe(true);
-  });
-
-  it('klucz treści nie zależy od id ani kolejności pól', () => {
-    const a = rewers('x', 'Tył');
-    const b: Rewers = { korzen: a.korzen, tlo: a.tlo, rozmiar: a.rozmiar, nazwa: ' tył ', id: 'y' };
-    const bajtyA = eksportujRewers(wlasny('k1', { rewersy: [a] }), zasoby, 'x');
-    const bajtyB = eksportujRewers(wlasny('k2', { rewersy: [b] }), zasoby, 'y');
-    expect(kluczTresciRewersuWPaczce(bajtyA)).toBe(kluczTresciRewersuWPaczce(bajtyB));
   });
 });
 
@@ -152,7 +142,7 @@ describe('wspólny plik szablonu awersu i rewersu', () => {
     const bajty = eksportujRewers(p, zasoby, 'r1');
     expect(nazwyWpisowArchiwum(bajty)).toEqual([PLIK_SZABLONU]);
 
-    expect(importujRewers(bajty).rewers).toEqual(r);
+    expect(odczytajPlikSzablonu(bajty).rewers).toEqual(r);
     const jakoAwers = importujSzablon(bajty);
     expect(jakoAwers.rewers).toBeUndefined();
     expect(jakoAwers.szablon).toMatchObject({
@@ -169,37 +159,12 @@ describe('wspólny plik szablonu awersu i rewersu', () => {
   it('plik awersu wczytuje się jako rewers (rozmiar w mm, korzeń swobodny)', () => {
     const p = wlasny('f3');
     const sz = niepusty();
-    const paczka = importujRewers(eksportujSzablon(p, zasoby, sz.id).bajty);
-    expect(paczka.rewers.nazwa).toBe(sz.nazwa);
-    expect(paczka.rewers.rozmiar.tryb).toBe('mm');
-    expect(paczka.rewers.korzen.typ).toBe('swobodny');
-    expect(JSON.stringify(paczka.rewers)).not.toContain('grupaStyluId');
-    const dodany = dodajRewersZPaczki(wlasny('f4'), new Map(zasoby), paczka);
-    expect(dodany.projekt.rewersy?.map((x) => x.nazwa)).toContain(sz.nazwa);
-  });
-
-  it('plik awersu z rewersem wczytany jako rewers nie wnosi zasobów pominiętego rewersu', () => {
-    const sz = niepusty();
-    const obrazRewersu = bazowy.zasoby.find((z) => z.rodzaj === 'obraz')!;
-    const p = wlasny('f5', {
-      rewersy: [{ ...rewers('rt', 'Tył z teksturą'), teksturaTla: obrazRewersu.id }],
-      szablony: bazowy.szablony.map((s) =>
-        s.id === sz.id ? { ...s, rewersId: 'rt', teksturaTla: undefined } : s,
-      ),
-    });
-    const plik = eksportujSzablon(p, zasoby, sz.id).bajty;
-    // Wczytany jako awers – z rewersem i jego teksturą.
-    expect(importujSzablon(plik).zasoby.some((z) => z.id === obrazRewersu.id)).toBe(true);
-    const paczka = importujRewers(plik);
-    const json = JSON.stringify(paczka.rewers);
-    // Tylko zasoby, do których odwołuje się powstały rewers (obrazy po id, czcionki przez role).
-    for (const z of paczka.zasoby) {
-      if (z.rodzaj === 'obraz') expect(json).toContain(`"${z.id}"`);
-      expect(paczka.dane.has(z.id)).toBe(true);
-    }
-    expect([...paczka.dane.keys()].sort()).toEqual(paczka.zasoby.map((z) => z.id).sort());
-    expect(json).not.toContain(`"${obrazRewersu.id}"`);
-    expect(paczka.zasoby.some((z) => z.id === obrazRewersu.id)).toBe(false);
+    const { szablon } = odczytajPlikSzablonu(eksportujSzablon(p, zasoby, sz.id).bajty);
+    const r = rewersZSzablonu(szablon!);
+    expect(r.nazwa).toBe(sz.nazwa);
+    expect(r.rozmiar.tryb).toBe('mm');
+    expect(r.korzen.typ).toBe('swobodny');
+    expect(JSON.stringify(r)).not.toContain('grupaStyluId');
   });
 
   it('dawny plik .kartyrpg-rewers (rewers.json) nadal się importuje', () => {
@@ -212,9 +177,8 @@ describe('wspólny plik szablonu awersu i rewersu', () => {
       },
       { level: 0 },
     );
-    expect(importujRewers(bajty).rewers).toEqual(r);
+    expect(odczytajPlikSzablonu(bajty).rewers).toEqual(r);
     expect(importujSzablon(bajty).szablon.nazwa).toBe('Stary tył');
-    expect(kluczTresciRewersuWPaczce(bajty)).toBeDefined();
   });
 
   it('plik bez awersu i rewersu jest odrzucany', () => {
@@ -223,15 +187,6 @@ describe('wspólny plik szablonu awersu i rewersu', () => {
       { level: 0 },
     );
     expect(() => importujSzablon(bajty)).toThrow(/ani przodu, ani tyłu/);
-  });
-});
-
-describe('domyślna nazwa nowego rewersu', () => {
-  it('pochodzi z i18n i jest unikalna (także względem nazw spoza projektu)', () => {
-    const p = wlasny('n1', { rewersy: [rewers('r1', 'Tył')] });
-    expect(nowyRewers(p).projekt.rewersy?.at(-1)?.nazwa).toBe('Tył 2');
-    expect(nowyRewers(p, { zajeteNazwy: ['tył 2'] }).projekt.rewersy?.at(-1)?.nazwa).toBe('Tył 3');
-    expect(unikalnaNazwa('Tył', [])).toBe('Tył');
   });
 });
 

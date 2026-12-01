@@ -3,32 +3,29 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WERSJA_SCHEMATU, type DaneZasobow, type OpisObrazu, type Projekt } from '../model/projekt';
 import type { Szablon } from '../model/szablon';
-import { importujSvg } from '../ozdobniki';
+import { importujSvg, type ElementOzdobny } from '../ozdobniki';
 import { pakietMausritter } from '../pakiety/mausritter';
 import {
-  dodajOzdobnikZPaczki,
   dodajSzablon,
-  eksportujOzdobnik,
   eksportujProjekt,
   eksportujSzablon,
   importujProjekt,
   importujOzdobnik,
   importujSzablon,
+  spakujOzdobnik,
 } from './archiwum';
 import {
-  dodajElementDoBiblioteki,
-  dodajRamke9ZObrazu,
-  usunElementZBiblioteki,
   elementyProjektu,
   ramka9Domyslna,
   zasobyObrazowSzablonu,
-  zmienElementBiblioteki,
+  zmienionyElement,
 } from './biblioteka';
 import { dodajZasoby } from './edycja';
 import { obrazyCzarnoBialych } from '../ui/szareObrazy';
 import type { ZasobyPakietu } from '../ui/zasoby';
 import { projektZPakietu } from './pakiet';
 import { migruj, ostrzezeniaProjektu, przygotujProjekt } from './schemat';
+import { dodajElement } from './__testy__/pomoc';
 
 const czcionka = async (plik: string) => new Uint8Array(readFileSync(`public/czcionki/${plik}`));
 const obraz = async () =>
@@ -49,14 +46,23 @@ beforeAll(async () => {
   ({ projekt: baza, zasoby } = await projektZPakietu(pakietMausritter, czcionka, obraz, 'p1'));
 });
 
+/** Element ramki 9-slice z obrazu PNG (bez konturów; wymiary w pikselach obrazu). */
+const ramkaZObrazu = (o: OpisObrazu): Omit<ElementOzdobny, 'id' | 'nazwa'> => ({
+  rodzaj: 'ramka9',
+  szer: o.szerokosc,
+  wys: o.wysokosc,
+  kontury: [],
+  ramka9: ramka9Domyslna({ typ: 'obraz', zasob: o.id }, o.szerokosc, o.wysokosc),
+});
+
 /** Projekt z PNG w zasobach, ramką 9-slice z PNG i drugą z SVG oraz szablonem, który ich używa. */
 function projektZRamkami(): { p: Projekt; d: DaneZasobow; szablon: Szablon } {
   const w = dodajZasoby(baza, zasoby, [{ opis: opisPng('ramka-testowa'), dane: PNG }]);
-  let p = dodajRamke9ZObrazu(w.projekt, 'Ramka PNG', opisPng('ramka-testowa')).projekt;
+  let p = dodajElement(w.projekt, 'Ramka PNG', ramkaZObrazu(opisPng('ramka-testowa'))).projekt;
   const svg = importujSvg(readFileSync('testy/zasoby/gwiazdka.svg', 'utf8'), {
     rodzaj: 'ramka9',
   }).element;
-  p = dodajElementDoBiblioteki(p, 'Ramka SVG', {
+  p = dodajElement(p, 'Ramka SVG', {
     ...svg,
     rodzaj: 'ramka9',
     ramka9: ramka9Domyslna({ typ: 'svg' }, svg.szer, svg.wys),
@@ -88,36 +94,15 @@ function projektZRamkami(): { p: Projekt; d: DaneZasobow; szablon: Szablon } {
 }
 
 describe('niezależna paczka ozdobnika', () => {
-  it('przenosi dokładnie wskazaną ramkę i jej obraz, również przy kolizji identyfikatora', () => {
-    const { p, d } = projektZRamkami();
-    const bajty = eksportujOzdobnik(p, d, 'wl:Ramka-PNG');
-    const paczka = importujOzdobnik(bajty);
-    expect(Array.from(paczka.dane.keys())).toEqual(['ramka-testowa']);
-    const kolizja = {
-      ...baza,
-      zasoby: [...baza.zasoby, { ...opisPng('ramka-testowa'), nazwa: 'Inny obraz' }],
-    };
-    const stareDane = new Map([...zasoby, ['ramka-testowa', PNG]]);
-    const wynik = dodajOzdobnikZPaczki(kolizja, stareDane, bajty);
-    const zrodlo = elementyProjektu(wynik.projekt)[0]!.ramka9!.zrodlo;
-    expect(zrodlo.typ).toBe('obraz');
-    if (zrodlo.typ !== 'obraz') throw new Error();
-    expect(zrodlo.zasob).not.toBe('ramka-testowa');
-    expect(wynik.dane.get(zrodlo.zasob)).toEqual(PNG);
-    expect(wynik.projekt.zasoby.find((z) => z.id === 'ramka-testowa')?.nazwa).toBe('Inny obraz');
-    expect(kolizja.biblioteka).toBeUndefined();
-    expect(importujOzdobnik(eksportujOzdobnik(p, d, 'wl:Ramka-SVG')).dane.size).toBe(0);
-  });
-
-  it('odrzuca uszkodzony plik, brak obrazu i nierozpoznaną wersję przed zmianą projektu', () => {
-    const { p, d } = projektZRamkami();
-    const pliki = unzipSync(eksportujOzdobnik(p, d, 'wl:Ramka-PNG'));
+  it('odrzuca uszkodzony plik, brak obrazu i nierozpoznaną wersję', () => {
+    const opis = opisPng('ramka-testowa');
+    const element: ElementOzdobny = { ...ramkaZObrazu(opis), id: 'wl:Ramka', nazwa: 'Ramka' };
+    const pliki = unzipSync(spakujOzdobnik(element, { opis, dane: PNG }));
+    expect(Array.from(importujOzdobnik(zipSync(pliki)).dane.keys())).toEqual(['ramka-testowa']);
     const wadliwa = { ...pliki };
     const obraz = Object.keys(wadliwa).find((n) => n.startsWith('zasoby/'))!;
     delete wadliwa[obraz];
-    const przed = structuredClone(baza);
-    expect(() => dodajOzdobnikZPaczki(baza, zasoby, zipSync(wadliwa))).toThrow();
-    expect(baza).toEqual(przed);
+    expect(() => importujOzdobnik(zipSync(wadliwa))).toThrow();
     expect(() => importujOzdobnik(zipSync({ ...pliki, [obraz]: PNG.subarray(0, 20) }))).toThrow();
     const inneWymiary = PNG.slice();
     new DataView(inneWymiary.buffer).setUint32(16, 121);
@@ -129,20 +114,6 @@ describe('niezależna paczka ozdobnika', () => {
     json.wersja = 2;
     pliki['ozdobnik.json'] = strToU8(JSON.stringify(json));
     expect(() => importujOzdobnik(zipSync(pliki))).toThrow();
-  });
-
-  it('zachowuje bajty potrzebne historii cofania, także przy kolizji 100-znakowego id', () => {
-    const id = 'a'.repeat(100);
-    const opis = opisPng(id);
-    const wynik = dodajRamke9ZObrazu({ ...baza, zasoby: [...baza.zasoby, opis] }, 'Nowa', opis);
-    const plik = eksportujOzdobnik(wynik.projekt, new Map([...zasoby, [id, PNG]]), wynik.id);
-    const starszeBajty = Uint8Array.of(3, 1, 4);
-    // Ten zasób zniknął z dokumentu, ale jego bajty są nadal dostępne dla Cofnij.
-    const d = new Map([...zasoby, [id, starszeBajty]]);
-    const odczyt = dodajOzdobnikZPaczki(baza, d, plik);
-    const zrodlo = elementyProjektu(odczyt.projekt)[0]!.ramka9!.zrodlo;
-    expect(zrodlo).toEqual({ typ: 'obraz', zasob: `${'a'.repeat(98)}-2` });
-    expect(odczyt.dane.get(id)).toEqual(starszeBajty);
   });
 });
 
@@ -196,30 +167,30 @@ describe('schemat 14 i ramka 9-slice', () => {
   });
 
   it('zmiana rodzaju SVG na ramkę dodaje wcięcia; z powrotem je usuwa; ramka z PNG zostaje ramką', () => {
-    let p = dodajElementDoBiblioteki(
+    const { projekt, id } = dodajElement(
       baza,
       'G',
       importujSvg(readFileSync('testy/zasoby/gwiazdka.svg', 'utf8')).element,
-    ).projekt;
-    p = zmienElementBiblioteki(p, 'wl:G', { rodzaj: 'ramka9' });
-    expect(elementyProjektu(p)[0]!.ramka9).toMatchObject({ zrodlo: { typ: 'svg' } });
-    expect(() => przygotujProjekt(structuredClone(p))).not.toThrow();
-    p = zmienElementBiblioteki(p, 'wl:G', { rodzaj: 'motyw' });
-    expect(elementyProjektu(p)[0]!.ramka9).toBeUndefined();
+    );
+    const e = elementyProjektu(projekt).find((x) => x.id === id)!;
+    const ramka = zmienionyElement(e, { rodzaj: 'ramka9' });
+    expect(ramka.ramka9).toMatchObject({ zrodlo: { typ: 'svg' } });
+    expect(() =>
+      przygotujProjekt(structuredClone({ ...projekt, biblioteka: { ozdobniki: [ramka] } })),
+    ).not.toThrow();
+    expect(zmienionyElement(ramka, { rodzaj: 'motyw' }).ramka9).toBeUndefined();
     const { p: z } = projektZRamkami();
-    const po = zmienElementBiblioteki(z, 'wl:Ramka-PNG', { rodzaj: 'motyw' });
-    expect(elementyProjektu(po).find((e) => e.id === 'wl:Ramka-PNG')!.rodzaj).toBe('ramka9');
+    const png = elementyProjektu(z).find((x) => x.id === 'wl:Ramka-PNG')!;
+    expect(zmienionyElement(png, { rodzaj: 'motyw' }).rodzaj).toBe('ramka9');
   });
 
   it('wcięcia zapisane przy zmianie są przycinane do źródła', () => {
     const { p } = projektZRamkami();
-    const po = zmienElementBiblioteki(p, 'wl:Ramka-PNG', {
-      ramka9: {
-        ...elementyProjektu(p)[0]!.ramka9!,
-        wciecia: { gora: 100, prawo: 90, dol: 90, lewo: 90 },
-      },
+    const png = elementyProjektu(p)[0]!;
+    const po = zmienionyElement(png, {
+      ramka9: { ...png.ramka9!, wciecia: { gora: 100, prawo: 90, dol: 90, lewo: 90 } },
     });
-    expect(elementyProjektu(po)[0]!.ramka9!.wciecia).toEqual({
+    expect(po.ramka9!.wciecia).toEqual({
       gora: 100,
       prawo: 30,
       dol: 20,
@@ -315,16 +286,6 @@ describe('ramka 9-slice: czarno-biały, usuwanie, walidacja', () => {
       obrazyCzarnoBialych({ arkusze: [arkusz], talie }, { ...z, elementy: [] } as ZasobyPakietu)
         .size,
     ).toBe(0);
-  });
-
-  it('usunięcie elementu zostawia obraz w zasobach (decyzja B86), projekt dalej się waliduje', () => {
-    const { p } = projektZRamkami();
-    const po = usunElementZBiblioteki(p, 'wl:Ramka-PNG');
-    expect(po.zasoby.some((z) => z.id === 'ramka-testowa')).toBe(true);
-    expect(elementyProjektu(po).map((e) => e.id)).toEqual(['wl:Ramka-SVG']);
-    expect(() => przygotujProjekt(structuredClone(po))).not.toThrow();
-    // Odwołanie w szablonie zostaje – ostrzeżenie o nieznanym elemencie.
-    expect(ostrzezeniaProjektu(po).some((o) => o.includes('wl:Ramka-PNG'))).toBe(true);
   });
 
   it('zod: ramka z obrazu nie może mieć konturów', () => {
