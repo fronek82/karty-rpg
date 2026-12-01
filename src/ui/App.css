@@ -39,12 +39,6 @@ a:hover {
   padding: 1.5rem 1rem;
 }
 
-/* Ekran startowy jest szerszy: trzy kolumny. */
-.tresc.tresc-start {
-  max-width: 90rem;
-  padding: 0.5rem 2.5rem 1.5rem;
-}
-
 .uwaga {
   padding: 0.75rem 1rem;
   border: 1px solid var(--obramowanie);
@@ -207,7 +201,6 @@ a.przycisk.glowny {
 /* Wyłączone wypełnione przyciski (po regułach wypełnienia, żeby je przebić): bez wypełnienia,
    przygaszony napis i widoczny obrys przerywany – różnią się od aktywnych kolorem, tłem i obrysem. */
 button.glowny:disabled,
-button.pasek-menu.pasek-menu:disabled,
 button.kafelek-podgladu:disabled {
   background: transparent;
   color: var(--tekst-przygaszony);
@@ -250,83 +243,6 @@ textarea:focus-visible {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--tekst-przygaszony);
-}
-
-/* Menu z kolorowych pasków. */
-.start-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
-.start-menu .etykieta-sekcji {
-  margin-bottom: 0;
-}
-
-.start-menu .etykieta-sekcji-odstep {
-  margin-top: 0.75rem;
-}
-
-a.pasek-menu {
-  display: block;
-  padding: 0.85rem 1rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  text-decoration: none;
-  box-shadow: var(--cien);
-  transition: transform 0.12s;
-}
-
-a.pasek-menu b {
-  display: block;
-  font-size: 1rem;
-}
-
-a.pasek-menu span {
-  display: block;
-  margin-top: 0.15rem;
-  font-size: 0.82rem;
-}
-
-.pasek-menu.pasek-wlasne-4 {
-  --krok-tlo: var(--krok-wlasne-4);
-  background: var(--krok-tlo);
-  color: var(--krok-tekst);
-}
-
-/* Przyciemnienie wyłącznie tła (bez filter), dzięki czemu napis zachowuje czytelność. */
-:is(a, button).pasek-menu:not(.pasek-neutralny):hover:not(:disabled) {
-  background: color-mix(in srgb, black 12%, var(--krok-tlo));
-  border-color: transparent;
-}
-
-:is(a, button).pasek-menu:not(.pasek-neutralny):active:not(:disabled) {
-  background: color-mix(in srgb, black 22%, var(--krok-tlo));
-  border-color: transparent;
-  transform: translateY(1px);
-}
-
-.pasek-menu.pasek-neutralny {
-  background: var(--tlo);
-  color: var(--tekst);
-  border: 1px solid var(--obramowanie-pola);
-  box-shadow: none;
-}
-
-.pasek-menu.pasek-neutralny:hover:not(:disabled) {
-  background: var(--tlo-panelu);
-  border-color: var(--obramowanie-pola);
-}
-
-.pasek-menu.pasek-neutralny:active:not(:disabled) {
-  background: var(--tlo-panelu);
-  border-color: var(--obramowanie-pola);
-  transform: translateY(1px);
-}
-
-:is(a, button).pasek-menu:focus-visible {
-  outline: 3px solid var(--zaznaczenie);
-  outline-offset: 3px;
 }
 
 /* Panel importu. */
@@ -417,50 +333,6 @@ button.glowny:active:not(:disabled) {
 .lista-projektow h2 {
   font-size: 1.25rem;
   margin: 0;
-}
-
-/* Skróty w lewym menu to przyciski (nie linki) – ten sam wygląd co paski startu. */
-button.pasek-menu {
-  display: block;
-  width: 100%;
-  padding: 0.85rem 1rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  text-align: left;
-  box-shadow: var(--cien);
-  cursor: pointer;
-  transition: transform 0.12s;
-}
-
-button.pasek-menu b {
-  display: block;
-  font-size: 1rem;
-}
-
-button.pasek-menu span {
-  display: block;
-  margin-top: 0.15rem;
-  font-size: 0.82rem;
-}
-
-/* Aktywna grupa: ramka w kolorze tła strony i obrys tekstu (jak na makiecie). */
-button.pasek-menu[aria-current='true'] {
-  box-shadow:
-    0 0 0 3px var(--tlo),
-    0 0 0 5px var(--tekst);
-}
-
-button.pasek-menu[aria-current='true']:focus-visible {
-  outline-offset: 6px;
-}
-
-@media (forced-colors: active) {
-  button.pasek-menu[aria-current='true'] {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-    border: 2px solid HighlightText;
-  }
 }
 
 .grupy-podgladow {
@@ -727,13 +599,8 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
     animation: none;
   }
 
-  button.pasek-menu,
   button.kafelek-podgladu {
     transition: none;
-  }
-
-  button.pasek-menu:active:not(:disabled) {
-    transform: none;
   }
 }
 
@@ -1761,49 +1628,6 @@ label.pole-panelu.wybor input[type='checkbox'] {
   gap: 0.4rem;
   align-items: center;
 }
-
-/* --- Kreator szablonu i AI --- */
-.tresc.kreator-w-projekcie {
-  padding-top: 1.5rem;
-}
-.kreator {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-.kreator-formularz h1 {
-  margin-top: 0;
-}
-@media (min-width: 900px) {
-  .kreator {
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 2rem;
-  }
-  .kreator > .start-menu {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    position: sticky;
-    top: 1rem;
-    padding-top: 1.5rem;
-  }
-  .kreator > .kreator-formularz {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .kreator > .kreator-podglad {
-    grid-column: 2;
-  }
-}
-@media (min-width: 1160px) {
-  .kreator {
-    grid-template-columns: 260px minmax(0, 1fr) 18rem;
-  }
-  .kreator > .kreator-podglad {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
 .formaty,
 .uklady {
   display: grid;
@@ -1850,54 +1674,6 @@ label.pole-panelu.wybor input[type='checkbox'] {
 .uklad:focus-within {
   outline: 3px solid var(--zaznaczenie);
   outline-offset: 3px;
-}
-.format-ksztalt {
-  border: 1.5px solid var(--tekst-przygaszony);
-  border-radius: 3px;
-  background: var(--pole);
-}
-.uklad-miniatura {
-  width: 4.2rem;
-  height: 5.8rem;
-  border: 1px solid var(--tekst-przygaszony);
-  border-radius: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 4px;
-}
-.uklad-miniatura i {
-  display: block;
-  background: color-mix(in srgb, var(--papier) 85%, transparent);
-  border: 1px solid var(--obramowanie);
-  border-radius: 2px;
-}
-.uklad-miniatura .m-tytul {
-  height: 9px;
-}
-.uklad-miniatura .m-siatka {
-  height: 18px;
-}
-.uklad-miniatura .m-opis {
-  flex: 1;
-}
-.uklad-miniatura .m-stopka {
-  height: 6px;
-}
-.kreator-podglad {
-  align-self: start;
-  background: var(--tlo-panelu);
-  border: 1px solid var(--obramowanie);
-  border-radius: 0.75rem;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.kreator-karta {
-  border: 1px solid var(--tekst-przygaszony);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
-  margin: 0.5rem 0;
 }
 input[type='color'] {
   width: 3.2rem;
@@ -1983,45 +1759,6 @@ button.maly {
 .pole-koloru .wiersz-pola {
   justify-content: flex-start;
 }
-
-/* N11: kolory projektu przy polach koloru. */
-.pole-koloru .przycisk-kolorow-projektu {
-  align-self: center;
-  line-height: 1;
-}
-.kolory-projektu {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.35rem;
-  padding: 0.45rem 0.5rem;
-  border: 1px solid var(--obramowanie);
-  border-radius: 0.4rem;
-  background: var(--pole);
-}
-.kolory-projektu button.maly {
-  align-self: flex-start;
-}
-.kolory-projektu-grupa {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.kolory-projektu-grupa > small:first-child {
-  color: var(--tekst-przygaszony);
-}
-.probki-kolorow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.probki-kolorow li {
-  display: flex;
-  align-items: center;
-}
 .probka-koloru {
   width: 1.5rem;
   height: 1.5rem;
@@ -2034,16 +1771,6 @@ button.maly {
 .probka-koloru.wybrana {
   outline: 2px solid var(--zaznaczenie);
   outline-offset: 1px;
-}
-.usun-probke {
-  min-width: 0;
-  padding: 0 0.15rem;
-  border: none;
-  background: none;
-  color: var(--tekst-przygaszony);
-  font-size: 0.85rem;
-  line-height: 1;
-  cursor: pointer;
 }
 
 /* M2-6: menu „Pobierz”, układ arkusza. */
@@ -2354,27 +2081,6 @@ button.maly {
 .uklad-swobodny i {
   position: absolute;
 }
-.uklad-miniatura.uklad-swobodny {
-  position: relative;
-}
-.uklad-swobodny .m-s1 {
-  left: 6px;
-  top: 6px;
-  width: 22px;
-  height: 14px;
-}
-.uklad-swobodny .m-s2 {
-  right: 6px;
-  top: 26px;
-  width: 10px;
-  height: 24px;
-}
-.uklad-swobodny .m-s3 {
-  left: 12px;
-  bottom: 6px;
-  width: 26px;
-  height: 12px;
-}
 
 /* Kreator tyłu: miniatury gotowych układów i „Rozmiar jak w szablonie”. */
 .uklad-tylu-logo,
@@ -2382,23 +2088,12 @@ button.maly {
   align-items: center;
   justify-content: center;
 }
-.uklad-tylu-logo .m-logo {
-  width: 55%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
 .uklad-tylu-wzor {
   background-image: repeating-linear-gradient(
     45deg,
     color-mix(in srgb, var(--tekst-przygaszony) 45%, transparent) 0 1px,
     transparent 1px 6px
   ) !important;
-}
-.uklad-tylu-ornament .m-ramka {
-  align-self: stretch;
-  flex: 1;
-  background: transparent;
-  border: 2px double var(--tekst-przygaszony);
 }
 .ostrzezenie-drzewa {
   margin-left: 0.35rem;
@@ -2412,16 +2107,6 @@ button.maly {
 }
 .wybor-dopasowania label {
   display: block;
-}
-.okno-zmiany-rozmiaru .wiersz-przyciskow {
-  flex-wrap: wrap;
-  margin-top: 0.75rem;
-}
-.kreator-kopia {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 /* M2b-9: nakładka nad podglądem karty (tylko w edytorze) i podkład ze wzoru. */

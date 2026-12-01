@@ -18,9 +18,7 @@ import {
   type StylTekstu,
   type Szablon,
   type Wezel,
-  wszystkieWezly,
 } from '../../model/szablon';
-import { kluczPolaPrzodu } from '../../silnik/karta';
 import { PanelOdmian } from './PanelOdmian';
 import { nazwaWezla } from './DrzewoSzablonu';
 import { Liczba, Lista, Przelacznik, Sekcja } from './Kontrolki';
@@ -64,7 +62,6 @@ export function PanelWezla({
   mozeNaSwobodny = true,
   bezDanych = false,
   korzenSwobodnyTylko = false,
-  przodTylu,
 }: {
   szablon: Szablon;
   wezel: Wezel;
@@ -96,7 +93,6 @@ export function PanelWezla({
   /** Korzeń musi pozostać kontenerem swobodnym (np. w edytorze rewersu). */
   korzenSwobodnyTylko?: boolean;
   /** Tył: przód, z którego pola o tej samej nazwie biorą dane kart. */
-  przodTylu?: PrzodTylu;
 }) {
   const id = wezel.id;
   const korzen = wezel.id === szablon.korzen.id;
@@ -204,7 +200,6 @@ export function PanelWezla({
           {bezDanych && (pole.typ === 'tekst' || pole.typ === 'wartosc') && (
             <PrzykladTylu
               pole={pole}
-              przod={przodTylu}
               przyklad={szablon.przyklad?.[pole.id] ?? ''}
               zmienPrzyklad={(v, grupuj) =>
                 zmienSzablon(
@@ -650,77 +645,34 @@ export function PanelWezla({
   );
 }
 
-/** Przód powiązany z edytowanym tyłem i zmiana jego wartości przykładowych. */
-export interface PrzodTylu {
-  szablon: Szablon;
-  zmienPrzyklad: (klucz: string, wartosc: string, grupuj: boolean) => void;
-}
-
 /**
- * „Wartość przykładowa” pola tekstowego tyłu (tylko podgląd). Pole o nazwie pola przodu z danymi
- * pokazuje i zmienia przykład przodu (na kartach – wartość karty); inne – własny przykład tyłu
- * (`Rewers.przyklad`, na kartach – stały tekst) i podpowiedź, jak powiązać pole z przodem.
+ * „Wartość przykładowa” pola tekstowego tyłu (tylko podgląd): własny przykład tyłu
+ * (`Rewers.przyklad`, na kartach – stały tekst albo wartość pola przodu o tej samej nazwie).
  */
 function PrzykladTylu({
   pole,
-  przod,
   przyklad,
   zmienPrzyklad,
 }: {
   pole: PoleTekst | PoleWartosc;
-  przod: PrzodTylu | undefined;
   przyklad: string;
   zmienPrzyklad: (wartosc: string, grupuj: boolean) => void;
 }) {
-  const klucz = przod && kluczPolaPrzodu(przod.szablon, pole);
-  const nazwy = przod
-    ? [
-        ...new Set(
-          wszystkieWezly(przod.szablon)
-            .filter(
-              (w): w is PoleTekst | PoleWartosc =>
-                w.typ === pole.typ && !!(w as PoleTekst | PoleWartosc).klucz,
-            )
-            .map((w) => w.nazwa || w.klucz!),
-        ),
-      ]
-    : [];
-  const [etykieta, wartosc, zmien, opis] =
-    przod && klucz
-      ? [
-          t('rewers.przykladZPrzodu', { szablon: przod.szablon.nazwa }),
-          przod.szablon.przyklad?.[klucz] ?? '',
-          (v: string, grupuj: boolean) => przod.zmienPrzyklad(klucz, v, grupuj),
-          t('rewers.przykladZPrzoduOpis', { pole: pole.nazwa ?? '' }),
-        ]
-      : [
-          t('szablon.przyklad'),
-          przyklad,
-          zmienPrzyklad,
-          [
-            t('rewers.przykladWlasnyOpis'),
-            !przod
-              ? t('rewers.poleBezPrzodu')
-              : nazwy.length
-                ? t('rewers.poleNazwyPrzodu', { nazwy: nazwy.map((n) => `„${n}”`).join(', ') })
-                : '',
-          ]
-            .filter(Boolean)
-            .join(' '),
-        ];
   const id = `przyklad-tylu-${pole.id}`;
   return (
     <div className="pole-panelu">
-      <label htmlFor={id}>{etykieta}</label>
+      <label htmlFor={id}>{t('szablon.przyklad')}</label>
       <PoleWielowierszowe
         kluczRozmiaru={`szablon:przyklad:${pole.typ === 'tekst' ? 'tekst' : 'krotki'}`}
         id={id}
         rows={pole.typ === 'tekst' ? 3 : 1}
-        value={wartosc}
-        onChange={(e) => zmien(e.target.value, !czyWklejanieWToku())}
-        onPaste={(e) => obsluzWklejenieZPdf(e, (v) => zmien(v, false))}
+        value={przyklad}
+        onChange={(e) => zmienPrzyklad(e.target.value, !czyWklejanieWToku())}
+        onPaste={(e) => obsluzWklejenieZPdf(e, (v) => zmienPrzyklad(v, false))}
       />
-      <p className="podpis">{opis}</p>
+      <p className="podpis">
+        {t('rewers.przykladWlasnyOpis')} {t('rewers.poleBezPrzodu')}
+      </p>
     </div>
   );
 }

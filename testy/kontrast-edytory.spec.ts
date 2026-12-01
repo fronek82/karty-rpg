@@ -3,7 +3,6 @@ import { kontrastObrysu, kontrastTekstu, pomiarFokusu, trybKlawiatury } from './
 import { gotowyUklad, karta, nowaPustaKartka, otworzDruk } from './pomoc';
 import {
   doBibliotekiOzdobnikow,
-  doKreatoraWProjekcie,
   dodaj,
   drzewo,
   kreatorSzablonu,
@@ -280,86 +279,4 @@ for (const motyw of MOTYWY) {
     await obrys(nazwa, 'obrys pola nazwy');
     await fokus(page, nazwa, 'fokus w polu nazwy');
   });
-
-  test(`kreator szablonu (${motyw}): pola, kafelki, przycisk wyłączony i fokus`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: motyw });
-    // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie (ten sam komponent co dawny ekran).
-    await doKreatoraWProjekcie(page);
-    const dalej = page.getByRole('button', { name: /Dalej: układ pól/ });
-    await page.getByLabel('Nazwa szablonu').fill('');
-    // Bez nazwy przycisk jest wyłączony – musi się różnić od aktywnego (tło, kolor, obrys).
-    await expect(dalej).toBeDisabled();
-    const styl = (l: Locator) =>
-      l.evaluate((e) => {
-        const cs = getComputedStyle(e);
-        return `${cs.backgroundColor}|${cs.color}|${cs.borderTopStyle}|${cs.borderTopColor}`;
-      });
-    const wylaczonyStyl = await styl(dalej);
-    await tekst(dalej, 'przycisk „Dalej” wyłączony');
-    await obrys(dalej, 'obrys przycisku „Dalej” wyłączonego');
-    await page.getByLabel('Nazwa szablonu').fill('Test');
-    await expect(dalej).toBeEnabled();
-    const aktywnyStyl = await styl(dalej);
-    expect(aktywnyStyl, 'wyłączony różni się od aktywnego').not.toBe(wylaczonyStyl);
-    expect(aktywnyStyl.split('|')[2]).toBe('solid');
-    expect(wylaczonyStyl.split('|')[2]).toBe('dashed');
-    // W motywie jasnym przycisk kroku ma świadomie wybrany biały napis na pastelowej terakocie; w ciemnym trzyma AA.
-    if (motyw === 'dark') await tekst(dalej, 'przycisk „Dalej” aktywny');
-
-    const pole = page.getByLabel('Nazwa szablonu');
-    await tekst(pole, 'tekst w polu nazwy');
-    await obrys(pole, 'obrys pola nazwy');
-    await tekst(page.locator('.formaty legend'), 'legenda formatów');
-    await tekst(page.locator('label.format').first(), 'kafelek formatu');
-    await tekst(page.locator('label.format.wybrany'), 'kafelek formatu wybrany');
-    await tekst(
-      page.locator('.kreator-podglad .podpis, .kreator-podglad p').first(),
-      'opis podglądu',
-    );
-
-    // Fokus kafelka: pełny obrys 3 px >= 3:1, a wybrany bez fokusu ma cieńszy obrys przy krawędzi.
-    const wybrany = page.locator('label.format.wybrany');
-    const bezFokusu = await wybrany.evaluate((e) => {
-      const cs = getComputedStyle(e);
-      return { szer: parseFloat(cs.outlineWidth), odstep: parseFloat(cs.outlineOffset) };
-    });
-    await trybKlawiatury(page);
-    await wybrany.locator('input').focus();
-    const f = await pomiarFokusu(wybrany);
-    expect(f.styl).toBe('solid');
-    expect(f.szerokosc).toBe(3);
-    expect(f.kontrast, `fokus kafelka: ${f.tekst} na ${f.tlo}`).toBeGreaterThanOrEqual(3);
-    const zFokusem = await wybrany.evaluate((e) => parseFloat(getComputedStyle(e).outlineOffset));
-    expect(zFokusem, 'fokus odróżnia się od zaznaczenia odstępem').toBeGreaterThan(
-      bezFokusu.odstep,
-    );
-    expect(bezFokusu.szer).toBeLessThan(f.szerokosc);
-    // Kafelek wybrany: obrys zaznaczenia >= 3:1.
-    await page.locator('label.format:not(.wybrany)').first().locator('input').focus();
-    const w = await pomiarFokusu(wybrany);
-    expect(w.kontrast, `obrys wybranego kafelka: ${w.tekst} na ${w.tlo}`).toBeGreaterThanOrEqual(3);
-  });
 }
-
-test('tryb wysokiego kontrastu (forced-colors): zaznaczenie widać bez własnych teł', async ({
-  page,
-}) => {
-  await page.emulateMedia({ forcedColors: 'active' });
-  // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie.
-  await doKreatoraWProjekcie(page);
-  const wybrany = page.locator('label.format.wybrany');
-  const obrys = await wybrany.evaluate((e) => {
-    const cs = getComputedStyle(e);
-    return { styl: cs.outlineStyle, szer: parseFloat(cs.outlineWidth) };
-  });
-  expect(obrys.styl).toBe('solid');
-  expect(obrys.szer).toBeGreaterThanOrEqual(3);
-  // Przycisk segmentowy zaznaczony: tło systemowe Highlight różni się od niezaznaczonego.
-  const seg = page.locator('.przelacznik-segmentowy').first();
-  const tlo = (l: Locator) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(await tlo(seg.locator('button[aria-pressed="true"]'))).not.toBe(
-    await tlo(seg.locator('button[aria-pressed="false"]').first()),
-  );
-});

@@ -1,5 +1,4 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { doKreatoraWProjekcie } from './szablonUI';
 
 /**
  * Etap 1 przebudowy UI:
@@ -83,19 +82,3 @@ for (const motyw of ['light', 'dark'] as const) {
     }
   });
 }
-
-test('kreator: na mobile formularz jest nad przyciskami, a Enter zatwierdza formularz', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 420, height: 900 });
-  // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie (okno „Nowy szablon” nie ma Entera).
-  await doKreatoraWProjekcie(page);
-  const form = (await page.locator('.kreator-formularz').boundingBox())!;
-  const dalej = (await page.getByRole('button', { name: /Dalej: układ pól/ }).boundingBox())!;
-  expect(dalej.y).toBeGreaterThan(form.y);
-
-  const nazwa = page.getByLabel('Nazwa szablonu');
-  await nazwa.fill('Karta z Entera');
-  await nazwa.press('Enter');
-  await expect(page.getByRole('tree', { name: 'Struktura karty' })).toBeVisible({ timeout: 15000 });
-});

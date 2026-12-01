@@ -3,11 +3,8 @@ import { czyProjektRewersowy } from '../../dane/baza';
 import { roleSzablonu } from '../../dane/bibliotekaSzablonow';
 import {
   czcionkiSzablonu,
-  dodajRewersZPaczki,
   eksportujRewers,
   eksportujSzablon,
-  importujRewers,
-  importujSzablon,
   ROZSZERZENIE_SZABLONU,
 } from '../../dane/archiwum';
 import { ustawStalyObraz } from '../../dane/edycja';
@@ -15,12 +12,10 @@ import { opisObrazu } from '../../dane/obrazy';
 import { ustawPodklad, usunPodklad } from '../../dane/podklad';
 import {
   duplikujRewersWProjekcie,
-  przypiszRewers,
   rewersJakoSzablon,
   przodRewersu,
   rewersZPrzykladami,
   szablonDoRewersu,
-  unikalnaNazwa,
   ustawStalyObrazRewersu,
   ustawTekstureRewersu,
   zmienRewers,
@@ -32,16 +27,11 @@ import {
   zmienSzablon,
   znajdzWezel,
 } from '../../dane/szablon';
-import {
-  czyProjektWlasny,
-  dodajSzablonZKartka,
-  kartkaDlaSzablonu,
-  zmienRozmiarSzablonu,
-} from '../../dane/wlasneKarty';
+import { czyProjektWlasny, kartkaDlaSzablonu, zmienRozmiarSzablonu } from '../../dane/wlasneKarty';
 import { t } from '../../i18n';
 import type { DaneZasobow, Projekt } from '../../model/projekt';
 import { wymiaryKarty, type Rewers, type Szablon } from '../../model/szablon';
-import { dopasujZawartosc, opisRozmiaru, powiazania, type Powiazanie } from '../../dane/zgodnosc';
+import { dopasujZawartosc } from '../../dane/zgodnosc';
 import { renderujKarte, renderujRewers } from '../../silnik/karta';
 import { RODZAJE_REWERSU } from './PozycjeMenuDodaj';
 import { baza } from '../bazaUI';
@@ -49,7 +39,6 @@ import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { przygotujPlikObrazu } from '../obrazyUI';
 import { nazwaPliku } from '../pliki';
 import type { ProjektWEdycji } from '../useProjekt';
-import { DostawcaKolorowProjektu } from './koloryProjektu';
 import {
   EdytorDrzewa,
   type PlikSzablonuEdytora,
@@ -59,7 +48,7 @@ import {
 } from './EdytorDrzewa';
 import { DodatkiTeksturyTylu, WgrywanieTekstury } from './TeksturaTylu';
 import { PanelKarty, type StronaKarty, type WymiaryKarty } from './PanelKarty';
-import { OknoZmianyRozmiaru, useDopasowanieZawartosci, WyborDopasowania } from './ZmianaRozmiaru';
+import { useDopasowanieZawartosci, WyborDopasowania } from './ZmianaRozmiaru';
 
 type Obraz = { dane: Uint8Array; szerokosc: number; wysokosc: number };
 type WynikZZasobami = { projekt: Projekt; dane: DaneZasobow };
@@ -113,12 +102,6 @@ interface KonfiguracjaStrony {
     d: DaneZasobow,
     id: string,
   ) => { bajty: Uint8Array; ostrzezenia: string[] };
-  /** Plik szablonu (przód lub tył) wczytany jako nowa karta tej strony. */
-  importuj: (
-    p: Projekt,
-    d: DaneZasobow,
-    bajty: Uint8Array,
-  ) => WynikZZasobami & { id: string; ostrzezenia: string[] };
   ustawStalyObraz: (
     p: Projekt,
     d: DaneZasobow,
@@ -136,7 +119,6 @@ interface KonfiguracjaStrony {
   adresPowrotu: (p: Projekt, id: string) => string;
   teksty: () => UstawieniaEdytoraDrzewa['teksty'] & {
     otworzKopie: (nazwa: string) => string;
-    zaimportowano: (nazwa: string) => string;
     tytulPanelu: string;
     opisPanelu: string;
   };
@@ -173,16 +155,6 @@ export const STRONY: Record<StronaKarty, KonfiguracjaStrony> = {
       };
     },
     eksportuj: eksportujSzablon,
-    importuj: (p, d, bajty) => {
-      // Każdy plik szablonu (także sam tył) wczytuje się jako nowy przód projektu.
-      const w = dodajSzablonZKartka(p, d, importujSzablon(bajty));
-      return {
-        projekt: w.projekt,
-        dane: w.zasoby,
-        id: w.szablonId,
-        ostrzezenia: [...(w.nowaKartka ? [t('szablony.dodanoKartke')] : []), ...w.ostrzezenia],
-      };
-    },
     ustawStalyObraz,
     // Zależy tylko od tego, co widać na karcie – zmiana nazwy nie rysuje karty od nowa.
     // Podkład ze wzoru nie bierze udziału w rysunku (jest tylko pod podglądem w edytorze);
@@ -209,7 +181,6 @@ export const STRONY: Record<StronaKarty, KonfiguracjaStrony> = {
       podglad: t('szablon.podglad'),
       pomocPodgladu: t('szablon.pomocPodgladu'),
       otworzKopie: (nazwa) => t('szablony.otworzKopie', { nazwa }),
-      zaimportowano: (nazwa) => t('szablon.zaimportowano', { nazwa }),
       tytulPanelu: t('szablon.karta'),
       opisPanelu: t('szablon.kartaOpis'),
     }),
@@ -232,11 +203,6 @@ export const STRONY: Record<StronaKarty, KonfiguracjaStrony> = {
       }),
     duplikuj: duplikujRewersWProjekcie,
     eksportuj: (p, d, id) => ({ bajty: eksportujRewers(p, d, id), ostrzezenia: [] }),
-    importuj: (p, d, bajty) => {
-      // Każdy plik szablonu (także przód) wczytuje się jako nowy tył projektu.
-      const w = dodajRewersZPaczki(p, d, importujRewers(bajty));
-      return { projekt: w.projekt, dane: w.dane, id: w.rewersId, ostrzezenia: [] };
-    },
     ustawStalyObraz: ustawStalyObrazRewersu,
     kluczRysunku: (p, id, w) => {
       const r = p.rewersy?.find((x) => x.id === id);
@@ -281,7 +247,6 @@ export const STRONY: Record<StronaKarty, KonfiguracjaStrony> = {
       podglad: t('rewers.podgladEtykieta'),
       pomocPodgladu: t('rewers.pomocPodgladu'),
       otworzKopie: (nazwa) => t('rewers.otworzKopie', { nazwa }),
-      zaimportowano: (nazwa) => t('rewers.zaimportowano', { nazwa }),
       tytulPanelu: t('rewers.tloIRamka'),
       opisPanelu: t('rewers.rozmiarOpis'),
     }),
@@ -314,10 +279,6 @@ export function EdytorKarty({
   const { projekt, zmien } = edycja;
   const szablon = useMemo(() => k.znajdz(projekt, id), [k, projekt, id]);
   const rewers = strona === 'tyl' ? projekt.rewersy?.find((r) => r.id === id) : undefined;
-  const przodTylu = useMemo(
-    () => (rewers ? przodRewersu(projekt, id) : undefined),
-    [rewers, projekt, id],
-  );
   useSynchronizacjaProjektuTylu(edycja, id, strona === 'tyl' && !!rewers && !trybBiblioteki);
   const [idKopii, ustawIdKopii] = useState('');
   const kopia = idKopii ? k.znajdz(projekt, idKopii) : undefined;
@@ -330,49 +291,21 @@ export function EdytorKarty({
   const zmienSz = (f: (s: Szablon) => Szablon, klucz?: string) =>
     zmien((p) => k.zmienSzablon(p, id, f), klucz ? { klucz: `${k.segment}:${klucz}` } : {});
 
-  // Zmiana rozmiaru, orientacji lub rogów: z dopasowaniem zawartości; szablon powiązany z innymi
-  // (tył przypisany do przodów, przód z tyłem) – najpierw okno z wyborem kopii.
+  // Zmiana rozmiaru, orientacji lub rogów: z dopasowaniem zawartości.
   const [dopasowanie, ustawDopasowanie] = useDopasowanieZawartosci();
-  const [pytanie, ustawPytanie] = useState<{ nowe: WymiaryKarty; powiazane: Powiazanie[] }>();
   const zastosujWymiary = (p: Projekt, celId: string, w: WymiaryKarty) => {
     const s = k.znajdz(p, celId);
     const q = s && k.zmienWymiary(p, celId, w);
     if (!s || !q || q === p) return p;
     return k.zmienSzablon(q, celId, (x) => dopasujZawartosc(x, wymiaryKarty(s), w, dopasowanie));
   };
-  const zmienOryginal = (w: WymiaryKarty) => {
-    // Karta, która nie zmieści się na stronie kartki – odrzucona (komunikat w panelu).
-    const odrzucony = k.zmienWymiary(projekt, id, w) === projekt;
-    ustawBladRozmiaru(odrzucony && !!szablon && !teSameWymiary(szablon, w));
-    if (!odrzucony)
-      zmien((p) => zastosujWymiary(p, id, w), { klucz: `${k.segment}:rozmiar-karty` });
-  };
-  const utworzKopieWRozmiarze = (w: WymiaryKarty) => {
-    if (!szablon) return;
-    let noweId = '';
-    zmien((p) => {
-      const d = k.duplikuj(p, id, sufiksKopii);
-      noweId = d.id;
-      const nazwa = unikalnaNazwa(
-        t('zmianaRozmiaru.nazwaKopii', { nazwa: szablon.nazwa, rozmiar: opisRozmiaru(w) }),
-        k.nazwy(p),
-      );
-      let q = k.zmienSzablon(d.projekt, noweId, (x) => ({ ...x, nazwa }));
-      // Kopia nie jest przypisana do żadnych szablonów (kopia tyłu nie ma przypisań z założenia).
-      if (strona === 'przod') q = przypiszRewers(q, { rodzaj: 'szablon', id: noweId }, undefined);
-      return zastosujWymiary(q, noweId, w);
-    });
-    if (noweId) window.location.hash = adres(noweId);
-  };
   const zmienWymiary = (w: WymiaryKarty) => {
     if (!szablon || teSameWymiary(szablon, w)) return;
-    const powiazane = powiazania(projekt, strona, id);
-    if (powiazane.length > 0) ustawPytanie({ nowe: w, powiazane });
-    else zmienOryginal(w);
-  };
-  const stareWymiary: WymiaryKarty | undefined = szablon && {
-    ...wymiaryKarty(szablon),
-    promien: szablon.promienRogow ?? 0,
+    // Karta, która nie zmieści się na stronie kartki – odrzucona (komunikat w panelu).
+    const odrzucony = k.zmienWymiary(projekt, id, w) === projekt;
+    ustawBladRozmiaru(odrzucony);
+    if (!odrzucony)
+      zmien((p) => zastosujWymiary(p, id, w), { klucz: `${k.segment}:rozmiar-karty` });
   };
 
   const wgrajStalyObraz = async (poleId: string, plik: File, sygnal: AbortSignal) => {
@@ -393,19 +326,6 @@ export function EdytorKarty({
       ...k.eksportuj(projekt, edycja.dane, id),
       nazwa: nazwaPliku(szablon?.nazwa ?? '', ROZSZERZENIE_SZABLONU),
     }),
-    importuj: async (bajty) => {
-      let w: ReturnType<KonfiguracjaStrony['importuj']> | undefined;
-      await edycja.zmienZZasobami((p, d) => {
-        w = k.importuj(p, d, bajty);
-        return { projekt: w.projekt, dane: w.dane };
-      });
-      const nowy = k.znajdz(w!.projekt, w!.id);
-      return {
-        adres: adres(w!.id),
-        tekst: teksty.zaimportowano(nowy?.nazwa ?? ''),
-        ostrzezenia: w!.ostrzezenia,
-      };
-    },
   };
 
   // Projekt własny: krok Karty. Projekt gry: przód dokłada kartkę dla szablonu, tył – Edytor kart.
@@ -452,22 +372,7 @@ export function EdytorKarty({
   const podklad = strona === 'przod' ? szablon?.podklad : undefined;
 
   return (
-    <DostawcaKolorowProjektu edycja={edycja}>
-      {pytanie && stareWymiary && (
-        <OknoZmianyRozmiaru
-          strona={strona}
-          powiazane={pytanie.powiazane}
-          stare={stareWymiary}
-          nowe={pytanie.nowe}
-          dopasowanie={dopasowanie}
-          zmienDopasowanie={ustawDopasowanie}
-          zdecyduj={(d) => {
-            ustawPytanie(undefined);
-            if (d === 'kopia') utworzKopieWRozmiarze(pytanie.nowe);
-            else if (d === 'mimo') zmienOryginal(pytanie.nowe);
-          }}
-        />
-      )}
+    <>
       <EdytorDrzewa
         edycja={edycja}
         strona={strona}
@@ -512,25 +417,6 @@ export function EdytorKarty({
           </button>
         }
         wgrajStalyObraz={wgrajStalyObraz}
-        przodTylu={
-          przodTylu && {
-            szablon: przodTylu,
-            zmienPrzyklad: (klucz, wartosc, grupuj) =>
-              zmien(
-                (p) =>
-                  STRONY.przod.zmienSzablon(p, przodTylu.id, (s) => {
-                    // Pusta wartość – bez wpisu (podgląd wraca do nazwy pola).
-                    const { [klucz]: _stara, ...przyklad } = s.przyklad ?? {};
-                    void _stara;
-                    return {
-                      ...s,
-                      przyklad: wartosc ? { ...przyklad, [klucz]: wartosc } : przyklad,
-                    };
-                  }),
-                grupuj ? { klucz: `rewers:przyklad-przodu:${klucz}` } : {},
-              ),
-          }
-        }
         podklad={
           strona === 'przod' && szablon
             ? {
@@ -572,7 +458,7 @@ export function EdytorKarty({
           />
         )}
       />
-    </DostawcaKolorowProjektu>
+    </>
   );
 }
 
