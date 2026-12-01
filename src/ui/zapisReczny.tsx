@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { t } from '../i18n';
 import { OknoModalne } from './OknoModalne';
-import { tekstZapisu, type ProjektWEdycji } from './useProjekt';
+import type { ProjektWEdycji } from './useProjekt';
 import { ustawStrazTrasy } from './useTrasa';
 
 /**
@@ -22,30 +22,6 @@ export function useSkrotZapisu(zapiszTeraz: () => Promise<void>) {
     window.addEventListener('keydown', naZapis);
     return () => window.removeEventListener('keydown', naZapis);
   }, [zapiszTeraz]);
-}
-
-/** Przycisk „Zapisz” (wyróżniony, gdy są niezapisane zmiany) i komunikat stanu zapisu. */
-export function PrzyciskZapisu({ edycja }: { edycja: ProjektWEdycji }) {
-  return (
-    <>
-      <button
-        type="button"
-        className={edycja.niezapisane ? 'glowny przycisk-zapisz' : 'przycisk-zapisz'}
-        disabled={!edycja.niezapisane || edycja.zapis.stan === 'zapisywanie'}
-        title={t('projekt.zapiszPodpowiedz')}
-        onClick={() => void edycja.zapiszTeraz().catch(() => undefined)}
-      >
-        {t('projekt.zapisz')}
-      </button>
-      <span
-        role="status"
-        aria-live="polite"
-        className={`status-zapisu ${edycja.zapis.stan === 'blad' ? 'blad' : ''}`}
-      >
-        {tekstZapisu(edycja.zapis)}
-      </span>
-    </>
-  );
 }
 
 /** Czy adres (`#/…`) prowadzi do projektu `wProjekcie` (`#/projekt/<id>`) albo jego podstrony. */

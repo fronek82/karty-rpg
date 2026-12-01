@@ -66,12 +66,8 @@ for (const [jezyk, motyw] of JEZYKI_ZRZUTOW.flatMap((j) => motywy.map((m) => [j,
         await zapiszUi2.click();
         await expect(page.locator('header.ui2-naglowek .ui2-stan-zapisu')).toBeVisible();
       }
-      const przyciskZapisu = page.locator('.przycisk-zapisz').first();
-      if (await przyciskZapisu.isVisible().catch(() => false)) {
-        if (await przyciskZapisu.isEnabled().catch(() => false)) await przyciskZapisu.click();
-      }
-      const status = page.locator('.status-zapisu');
-      if (await status.count()) await expect(status).toHaveText(t('projekt.zapisano'));
+      const status = page.locator('.ui2-stan-zapisu');
+      if (await status.count()) await expect(status).toHaveText(t('ui2.stan.zapisano'));
       // Bez numeru wersji w podtytule i stopce (zrzut nie zmienia się przy zmianie wersji).
       const podtytul = page.locator('.riso-podtytul');
       if (await podtytul.count()) {

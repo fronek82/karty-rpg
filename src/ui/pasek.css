@@ -27,8 +27,7 @@
   text-decoration: none;
 }
 
-.naglowek a.logo,
-.pasek-gorny a.logo {
+.naglowek a.logo {
   color: var(--pasek-tekst);
 }
 
@@ -40,24 +39,11 @@
   margin-left: auto;
 }
 
-/* Grupa przycisków paska górnego: mniejszy odstęp w grupie, większy między grupami. */
-.pasek-gorny > .grupa-paska {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pasek-odstep);
-}
-
-.pasek-gorny > :is(.grupa-paska, .narzedzia-paska) + :is(.grupa-paska, .narzedzia-paska) {
-  margin-left: calc(var(--pasek-odstep-grupy) - var(--pasek-odstep));
-}
-
 .przycisk-kontur {
   position: relative;
 }
 
-.przycisk-kontur,
-:is(.pasek-gorny, .grupa-paska) > :is(button, a.przycisk),
-.pasek-gorny .menu-pobierz > button {
+.przycisk-kontur {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -71,34 +57,10 @@
   border-radius: var(--pasek-promien);
 }
 
-.przycisk-kontur:hover,
-:is(.pasek-gorny, .grupa-paska) > :is(button, a.przycisk):hover:not(:disabled),
-.pasek-gorny .menu-pobierz > button:hover:not(:disabled) {
+.przycisk-kontur:hover {
   background: color-mix(in srgb, black 22%, var(--pasek));
   border-color: var(--pasek-tekst);
   color: var(--pasek-tekst);
-}
-
-:is(.pasek-gorny, .grupa-paska) > :is(button, a.przycisk)[aria-pressed='true'],
-.pasek-gorny .menu-pobierz > button[aria-expanded='true'] {
-  background: color-mix(in srgb, black 32%, var(--pasek));
-}
-
-/* Przycisk główny na pasku (także przycisk menu „Pobierz”): pełne białe tło, tekst w kolorze paska. */
-:is(.pasek-gorny, .grupa-paska) > :is(button, a.przycisk).glowny,
-.pasek-gorny .menu-pobierz > button.glowny {
-  background: var(--pasek-tekst);
-  border-color: var(--pasek-tekst);
-  color: var(--pasek);
-  font-weight: 600;
-}
-
-:is(.pasek-gorny, .grupa-paska) > :is(button, a.przycisk).glowny:hover:not(:disabled),
-.pasek-gorny .menu-pobierz > button.glowny:hover:not(:disabled),
-.pasek-gorny .menu-pobierz > button.glowny[aria-expanded='true'] {
-  background: var(--pasek-tekst);
-  border-color: var(--pasek-tekst);
-  color: color-mix(in srgb, black 22%, var(--pasek));
 }
 
 .seg {
@@ -136,16 +98,6 @@
   color: var(--pasek);
 }
 
-/* Wyłączone na pasku: pełny biały napis (kontrast), stan pokazuje przerywany obrys. */
-:is(.pasek-gorny, .grupa-paska) > :is(button, a.przycisk):disabled,
-.pasek-gorny .menu-pobierz > button:disabled {
-  color: var(--pasek-tekst);
-  background: transparent;
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--pasek-tekst) 70%, var(--pasek));
-  cursor: not-allowed;
-}
-
 .seg button:disabled {
   color: var(--pasek-tekst);
   cursor: not-allowed;
@@ -158,10 +110,7 @@
 }
 
 /* Fokus na pasku: biały obrys, widoczny w obu motywach. */
-.naglowek :is(a, button):focus-visible,
-:is(.pasek-gorny, .grupa-paska) > :is(a, button, input):focus-visible,
-.pasek-gorny .menu-pobierz > button:focus-visible,
-.pasek-gorny .przycisk-menu-ustawien:focus-visible {
+.naglowek :is(a, button):focus-visible {
   outline: 3px solid var(--pasek-tekst);
   outline-offset: 2px;
 }
@@ -175,8 +124,7 @@
   position: relative;
 }
 
-.przycisk-menu-ustawien,
-.pasek-gorny .menu-pobierz > button {
+.przycisk-menu-ustawien {
   gap: 0.35rem;
 }
 
@@ -287,8 +235,7 @@
   color: var(--tekst);
 }
 
-.naglowek .menu-ustawien-panel :is(a, button):focus-visible,
-.pasek-gorny .menu-ustawien-panel :is(a, button):focus-visible {
+.naglowek .menu-ustawien-panel :is(a, button):focus-visible {
   outline: 2px solid var(--zaznaczenie);
   outline-offset: -2px;
 }

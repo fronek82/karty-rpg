@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { utils, write } from 'xlsx';
-import {
-  doStaregoEdytoraKart,
-  kartaWKrokuKart,
-  kreatorSzablonu,
-  zrobKarty,
-  dodaj as dodajPole,
-} from './szablonUI';
+import { kartaWKrokuKart, kreatorSzablonu, zrobKarty, dodaj as dodajPole } from './szablonUI';
 import { nowaPustaKartka, zapisano } from './pomoc';
 
 test('CSV: ręczne mapowanie, blokada błędnej partii i cofnięcie w jednym kroku', async ({
@@ -105,34 +99,6 @@ test('projekt Mausrittera nie oferuje importu CSV/XLSX', async ({ page }) => {
   await expect(kartki.first().locator('[data-karta]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Importuj CSV lub XLSX' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Import z CSV / Excela' })).toHaveCount(0);
-});
-
-test('Pierwsza karta z „Przód dla wszystkich kart” da się zaznaczyć i usunąć także po imporcie CSV', async ({
-  page,
-}) => {
-  await kreatorSzablonu(page, {
-    nazwa: 'Wyprawa',
-    format: 'Standard / Poker',
-    uklad: 'Tytuł i opis',
-  });
-  // TYLKO STARY EDYTOR KART (A3): „Przód dla wszystkich kart” i usuwanie z kartki.
-  await doStaregoEdytoraKart(page);
-  await page.getByLabel('Przód dla wszystkich kart').selectOption({ label: 'Wyprawa' });
-  const karty = page.locator('.strona-kartki [data-karta]');
-  await expect(karty).toHaveCount(1);
-  await page.getByRole('button', { name: 'Importuj CSV lub XLSX' }).click();
-  const okno = page.getByRole('dialog');
-  await okno.getByLabel('Plik CSV lub XLSX').setInputFiles({
-    name: 'karty.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from('Tytuł;Opis\nA;a\nB;b'),
-  });
-  await okno.getByRole('button', { name: 'Dodaj karty' }).click();
-  await expect(karty).toHaveCount(3);
-  await karty.first().click();
-  await expect(page.locator('.menu-typu')).toHaveCount(0);
-  await page.locator('.pasek-karty').getByRole('button', { name: 'Usuń' }).click();
-  await expect(karty).toHaveCount(2);
 });
 
 test('Import CSV z opcją „Złącz łamane wiersze” łączy złamane wiersze', async ({ page }) => {

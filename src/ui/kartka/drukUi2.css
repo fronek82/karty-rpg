@@ -482,24 +482,3 @@
 .druk-ui2-podglad-linii.ciemne {
   background: var(--tekst);
 }
-
-/* Zachowana wysokość starego paska górnego (tylko tryb edycji bez UI2) */
-.edytor-kartki > .pasek-gorny {
-  height: 3.486328125rem;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-}
-
-.edytor-kartki > .pasek-gorny .ui2-kroki {
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.edytor-kartki > .pasek-gorny .ui2-krok {
-  height: 26px;
-  padding: 0 8px;
-  font-size: 12px;
-  gap: 5px;
-}

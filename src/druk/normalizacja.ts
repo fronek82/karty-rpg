@@ -31,6 +31,18 @@ function kartkaBezSiatki(a: Arkusz): boolean {
   return a.ustawienia.rozmiary === 'mieszane' || (!!d?.wlaczony && d.uklad === 'pojedyncza');
 }
 
+/**
+ * Kartki projektu własnego (krok Karty → Druk) bez normalizacji: każda talia ma dokładnie jedną
+ * kartkę. Karty zostają z ilościami (bez rozbijania ×2 na dwie ×1 i bez przypięć do slotów) –
+ * wydruk rozwija ilości sam (`egzemplarze` w `zbudujArkusz`). A3: koniec dawnego Edytora kart.
+ */
+export function kartkiBezNormalizacji(p: Projekt): boolean {
+  return (
+    p.arkusze.every((a) => p.talie.some((t) => t.id === a.taliaId)) &&
+    p.talie.every((t) => p.arkusze.filter((a) => a.taliaId === t.id).length === 1)
+  );
+}
+
 /** Czy projekt jest już w modelu kartki (nie trzeba normalizować). */
 export function czyKartkaZnormalizowana(p: Projekt): boolean {
   const uzycia = new Map<string, number>();

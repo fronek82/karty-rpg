@@ -7,7 +7,12 @@ import {
 } from '../dane/bibliotekaUzytkownika';
 import { BladDanych, ostrzezeniaProjektu } from '../dane/schemat';
 import { rejestrZProjektu } from '../dane/pakiet';
-import { czyKartkaZnormalizowana, normalizujKartki } from '../druk/normalizacja';
+import { czyProjektWlasny } from '../dane/wlasneKarty';
+import {
+  czyKartkaZnormalizowana,
+  kartkiBezNormalizacji,
+  normalizujKartki,
+} from '../druk/normalizacja';
 import { t } from '../i18n';
 import type { DaneZasobow, Projekt } from '../model/projekt';
 import { baza } from './bazaUI';
@@ -199,9 +204,11 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
           // Projekt sprzed edytora kartki – normalizacja (wydruk bez zmian) i zapis.
           let projekt: Projekt;
           try {
-            projekt = czyKartkaZnormalizowana(wczytany)
-              ? wczytany
-              : normalizujWczytany(wczytany, dane);
+            projekt =
+              czyKartkaZnormalizowana(wczytany) ||
+              (czyProjektWlasny(wczytany) && kartkiBezNormalizacji(wczytany))
+                ? wczytany
+                : normalizujWczytany(wczytany, dane);
           } catch (e) {
             ustawWidok({ id, blad: t('kartka.bladNormalizacji', { szczegoly: komunikat(e) }) });
             return;
@@ -405,12 +412,3 @@ export function useProjekt(id: string, opcje: { autozapis?: boolean } = {}): Sta
     wersja,
   };
 }
-
-export const tekstZapisu = (z: StanZapisu): string =>
-  z.stan === 'zapisano'
-    ? t('projekt.zapisano')
-    : z.stan === 'niezapisane'
-      ? t('projekt.niezapisane')
-      : z.stan === 'zapisywanie'
-        ? t('projekt.zapisywanie')
-        : t('projekt.bladZapisu', { komunikat: z.komunikat });

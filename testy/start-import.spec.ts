@@ -6,7 +6,7 @@ import { projektZPakietu } from '../src/dane/pakiet';
 import { pakietWlasny } from '../src/dane/wlasneKarty';
 import { plikSzablonu } from './kartkaUI';
 import { plikProjektu, SZABLONY } from './mieszaneUI';
-import { otworzEdytorArkusza } from './pomoc';
+import { otworzDrukProjektu } from './pomoc';
 
 /** Ekran startowy (UI-3): układ kolumn, czcionka tytułu, „Importuj pliki…” i strefa upuszczania. */
 
@@ -471,7 +471,7 @@ test.describe('zrzuty UI-3', () => {
     await page.getByTestId('plik-importu').setInputFiles(await plikProjektu());
     await expect(kafelki(page)).toHaveCount(1);
     // Otwarcie projektu zapisuje miniaturę – lista pokazuje wtedy prawdziwy podgląd.
-    await otworzEdytorArkusza(page, 'Mieszane');
+    await otworzDrukProjektu(page, 'Mieszane');
     await expect(page.locator('[data-karta]')).toHaveCount(10, { timeout: 15000 });
     await page.waitForTimeout(1800);
     await page.getByRole('link', { name: 'Karty', exact: true }).click();

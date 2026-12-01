@@ -5,7 +5,7 @@ import { projektZPakietu } from '../src/dane/pakiet';
 import { PAKIET_WLASNY, pakietWlasny, ustawieniaKartkiDla } from '../src/dane/wlasneKarty';
 import type { Arkusz } from '../src/model/arkusz';
 import type { Szablon, Talia } from '../src/model/szablon';
-import { otworzEdytorArkusza } from './pomoc';
+import { otworzDrukProjektu } from './pomoc';
 
 /** Wspólne dane i kroki testów kartki z mieszanymi rozmiarami (M2b-2): E(1) i test mieszanych. */
 
@@ -115,7 +115,7 @@ export async function otworzProjekt(page: Page) {
   await page.getByTestId('plik-importu').setInputFiles(await plikProjektu());
   await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await otworzEdytorArkusza(page, 'Mieszane');
+  await otworzDrukProjektu(page, 'Mieszane');
   await expect(page.locator('[data-karta]')).toHaveCount(10, { timeout: 15000 });
 }
 

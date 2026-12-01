@@ -1,12 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { projektZPakietu } from '../src/dane/pakiet';
-import {
-  dodajSzablonZKartka,
-  nowyProjektWlasny,
-  PAKIET_WLASNY,
-  pakietWlasny,
-} from '../src/dane/wlasneKarty';
+import { PAKIET_WLASNY, pakietWlasny } from '../src/dane/wlasneKarty';
 import { eksportujProjekt } from '../src/dane/archiwum';
 import { zbudujArkusz } from '../src/druk/arkusz';
 import { scenyDoPdf } from '../src/druk/pdf';
@@ -16,15 +11,13 @@ import { konturNaD, scenaDoSvg } from '../src/silnik/svg';
 import { rejestrTestowy } from '../src/silnik/__testy__/pomoc';
 import { porownaj, przygotujStrone } from './pdfSvg';
 import {
-  otworzEdytorArkusza,
+  otworzDrukProjektu,
   kliknijPobierzPdf,
   otworzDruk,
   panelDruku,
   przeciagnij,
   rozwinSekcje,
-  slot,
   srodek,
-  zapisano,
 } from './pomoc';
 import {
   SZABLONY,
@@ -76,138 +69,6 @@ test('PDF wygląda jak SVG: mieszane rozmiary, także z obróconą kartą', asyn
     expect(Math.abs(w.ciemnePdf - w.ciemneSvg) / w.ciemneSvg).toBeLessThan(0.05);
     expect(w.rozne / w.wszystkie).toBeLessThan(0.001);
   }
-});
-
-test('przeciąganie zmienia kolejność, „Dodaj w to miejsce” wstawia kartę w wolne miejsce', async ({
-  page,
-}) => {
-  await otworzProjekt(page);
-  const karta = (id: string) => page.locator(`.strona-kartki [data-karta="${id}"]`).first();
-
-  // Przeciągnięcie czaru 3 na lewą połowę czaru 1: nowa kolejność (przełącza na „własna”).
-  const czar1 = (await karta('czar-1').boundingBox())!;
-  await przeciagnij(page, await srodek(page, karta('czar-3')), {
-    x: czar1.x + czar1.width * 0.2,
-    y: czar1.y + czar1.height / 2,
-  });
-  await expect(page.getByRole('status').filter({ hasText: 'Kolejność własna' })).toBeVisible();
-  let p = await polozenia(page);
-  bliskie(p['czar-3']!, [10, 130, 63, 88]);
-  bliskie(p['czar-1']!, [73, 130, 63, 88]);
-  // Karty się nie nakładają i nic nie zniknęło.
-  await expect(page.locator('[data-karta]')).toHaveCount(10);
-  // Cofnij przywraca poprzedni układ.
-  await page.keyboard.press('Control+z');
-  p = await polozenia(page);
-  bliskie(p['czar-3']!, [136, 130, 63, 88]);
-
-  // „Później” przy zaznaczonej karcie (alternatywa dla przeciągania): czar 1 za czarem 2.
-  await karta('czar-1').click();
-  await page.getByRole('button', { name: /Później/ }).click();
-  p = await polozenia(page);
-  bliskie(p['czar-2']!, [10, 130, 63, 88]);
-  bliskie(p['czar-1']!, [73, 130, 63, 88]);
-  await page.keyboard.press('Control+z');
-
-  // Wolne miejsce pod przedmiotem 1 (44×52): menu ze wszystkimi szablonami, część „nie zmieści się tu”.
-  await page.getByRole('button', { name: /Wolne miejsce 44×52 mm/ }).click();
-  const menu = page.getByRole('menu');
-  await expect(menu).toContainText('Dodaj kartę w to miejsce (wolne 44×52 mm)');
-  await expect(menu.getByRole('menuitem', { name: /Arkana/ })).toContainText('nie zmieści się tu');
-  await expect(menu.getByRole('menuitem', { name: /Czar/ })).toContainText('nie zmieści się tu');
-  await expect(menu.getByRole('menuitem', { name: /Żeton/ })).not.toContainText('nie zmieści');
-  if (process.env.ZRZUTY) {
-    await otworzDruk(page);
-    await zapisano(page);
-    await page.screenshot({ path: 'docs/obrazy/m2b-2-mieszane-rozmiary.png' });
-    await page.getByRole('link', { name: '← Powrót' }).click();
-    await page.getByRole('button', { name: /Wolne miejsce 44×52 mm/ }).click();
-  }
-  // Żeton 40×40 trafia dokładnie w to wolne miejsce.
-  await menu.getByRole('menuitem', { name: /Żeton/ }).click();
-  await expect(page.locator('[data-karta]')).toHaveCount(11);
-  const wszystkie = await polozenia(page);
-  const zeton = Object.entries(wszystkie).find(([id]) => id.startsWith('karta'))!;
-  bliskie(zeton[1], [150, 78, 40, 40]);
-  await expect(page.getByRole('complementary', { name: 'Zaznaczone karty' })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'Zaznaczone karty' })).toContainText(
-    'Żeton',
-  );
-});
-
-test('przełącznik w opcjach druku: jeden rozmiar ↔ mieszane, własny układ zablokowany', async ({
-  page,
-}) => {
-  const { projekt: p1, zasoby: z1 } = await nowyProjektWlasny(
-    { szablon: SZABLONY[0]!, role: {}, zasoby: [], dane: new Map() },
-    async (f) => new Uint8Array(await readFile(`public/czcionki/${f}`)),
-    'dwa-szablony',
-  );
-  const { projekt, zasoby } = dodajSzablonZKartka(p1, z1, {
-    szablon: SZABLONY[1]!,
-    role: {},
-    zasoby: [],
-    dane: new Map(),
-  });
-  await page.goto('./#/');
-  await page.getByRole('button', { name: 'Kopia i import' }).click();
-  await page.getByTestId('plik-importu').setInputFiles({
-    name: 'dwa-szablony.kartyrpg',
-    mimeType: 'application/zip',
-    buffer: Buffer.from(eksportujProjekt({ ...projekt, nazwa: 'Dwa szablony' }, zasoby)),
-  });
-  await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  await otworzEdytorArkusza(page, 'Dwa szablony');
-  await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
-  // Karta 70×120 w slocie (A4: 2 × 2 sloty).
-  await slot(page, 1, 1, 1).first().click();
-  await page.getByRole('menuitem', { name: /Arkana/ }).click();
-  const ust = await otworzDruk(page);
-  await ust.getByLabel('Arkusz do ustawień').selectOption({ index: 0 });
-  const rozmiary = ust.getByLabel('Rozmiary kart na kartce');
-  const uklad = ust.getByLabel('Układ kart na kartce');
-  await expect(rozmiary).toHaveValue('jeden');
-  await expect(uklad.locator('option[value="wlasny"]')).toBeEnabled();
-
-  await rozmiary.selectOption('mieszane');
-  await expect(rozmiary).toHaveValue('mieszane');
-  // Własny układ zablokowany, ostrzeżenie o ignorowanych przypięciach.
-  await expect(uklad.locator('option[value="wlasny"]')).toBeDisabled();
-  await expect(ust.getByRole('note')).toContainText('działa tylko z jednym rozmiarem');
-  await expect(ust.getByRole('note')).toContainText('Przypięcia kart w slotach');
-  await expect(ust.getByText('Arkana · 70×120 · 1 szt.')).toBeVisible();
-
-  // Opcje: kolejność własna, obracanie, odstęp.
-  const kolejnosc = ust.getByLabel('Kolejność rozmieszczania');
-  await kolejnosc.selectOption('wlasna');
-  await expect(kolejnosc).toHaveValue('wlasna');
-  await ust.getByLabel('Obracaj karty o 90°, gdy oszczędza to papier').check();
-  await ust.getByLabel('Odstęp między kartami (mm)').fill('2');
-
-  // Powrót do Edytora kart: karta innego rozmiaru na tej samej kartce (wolne miejsce → Czar 63×88).
-  await page.goBack();
-  const kartka = page.locator('.kartka').first();
-  await kartka
-    .getByRole('button', { name: /Wolne miejsce/ })
-    .last()
-    .click();
-  await page.getByRole('menuitem', { name: /Czar/ }).click();
-  await expect(kartka.locator('[data-karta]')).toHaveCount(2);
-
-  // Wracamy do opcji druku i sprawdzamy listę oraz powrót do siatki.
-  const ustPo = await otworzDruk(page);
-  await ustPo.getByLabel('Arkusz do ustawień').selectOption({ index: 0 });
-  await expect(ustPo.getByText('Czar · 63×88 · 1 szt.')).toBeVisible();
-
-  // Powrót do siatki: karty znowu w slotach, własny układ znów dostępny.
-  await ustPo.getByLabel('Rozmiary kart na kartce').selectOption('jeden');
-  await expect(
-    ustPo.getByLabel('Układ kart na kartce').locator('option[value="wlasny"]'),
-  ).toBeEnabled();
-  await page.goBack();
-  await expect(kartka.locator('.slot')).not.toHaveCount(0);
-  await expect(kartka.locator('[data-karta]')).toHaveCount(2);
 });
 
 test('MaxRects jest opcjonalny, zachowuje wszystkie karty i trafia do wydruku', async ({
@@ -281,7 +142,7 @@ test('na mieszanej kartce 1×1, 1×2 i 2×1 kalibracja chroni początki linii', 
   });
   await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await otworzEdytorArkusza(page, nazwa);
+  await otworzDrukProjektu(page, nazwa);
   const svg = page.locator('svg.svg-strony');
   const d = konturNaD(konturIkony('nozyczki', -2.75, -2.75, 5.5));
   const ikony = svg.locator(`path[d="${d}"]`);

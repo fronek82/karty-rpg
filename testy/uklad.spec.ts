@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { unzipSync } from 'fflate';
 import { kartkaCzaru } from './kartkaUI';
-import { nowaPustaKartka, otworzDruk, panelDruku, rozwinSekcje, slot, zapisano } from './pomoc';
+import { nowaPustaKartka, otworzDruk, panelDruku, rozwinSekcje, zapisano } from './pomoc';
 
 /** M2-6: własny układ arkusza, „Moje układy”, kalibracja, wydruk testowy, eksport obrazów. */
 
@@ -72,16 +71,6 @@ test('diagram wymiarów pokazuje całą siatkę i prowadzi do edycji pola', asyn
     await podglad.screenshot({ path: 'docs/obrazy/m2c-2-podglad-wymiarow.png' });
   }
 
-  await page.goBack();
-  await slot(page, 1, 3, 1).click();
-  await page.getByRole('menuitem', { name: /Czar \(test\)/ }).click();
-  await otworzDruk(page);
-  await ust.getByText('Podgląd wymiarów', { exact: true }).click();
-  await ust.getByLabel('Kolumny').fill('2');
-  await expect(ust.getByText(/Po tej zmianie karty nie zmieściłyby się/)).toBeVisible();
-  await expect(podglad).toContainText('Siatka 3 × 3 · 199 × 272 mm');
-  await expect(wymiar('Margines prawy')).toContainText('6 mm');
-
   await ust.locator('[data-papier="wlasny"]').click();
   await ust.getByRole('button', { name: 'poziomo', exact: true }).click();
   await podglad
@@ -138,16 +127,6 @@ test('własny układ: siatka z odstępami, wynik pod formularzem, poza papierem,
   await ust.getByLabel('Odstęp poziomy (mm)').fill('4');
   await ust.getByLabel('Odstęp pionowy (mm)').fill('3');
   await expect(ust).toContainText('Kart na stronie: 9 · prawy margines 5 mm · dolny 15 mm');
-  // Slot (2, 1) w Edytorze kart przesunięty o kartę i odstęp: (8 + 63 + 4) / 210.
-  await page.goBack();
-  const s21 = slot(page, 1, 2, 1);
-  const s11 = page.locator('[data-karta]');
-  const [a, b] = [await s11.boundingBox(), await s21.boundingBox()];
-  const strona = (await page.locator('.strona-kartki').first().boundingBox())!;
-  expect((b!.x - strona.x) / strona.width).toBeCloseTo(75 / 210, 2);
-  expect((b!.x - a!.x - a!.width) / strona.width).toBeCloseTo(4 / 210, 2);
-  await expect(page.locator('.ostrzezenia-projektu')).toHaveCount(0);
-
   // Powrót do opcji druku: za dużo kolumn – ostrzeżenie pod formularzem i w projekcie.
   await otworzDruk(page);
   await ust.getByLabel('Kolumny').fill('4');
@@ -215,21 +194,6 @@ test('kalibracja zapamiętana w przeglądarce, wydruk testowy, eksport PNG/JPG 3
   const png = await pobierz('Obrazy stron – PNG, 300 dpi');
   expect(png.suggestedFilename()).toMatch(/\.png$/);
   expect(wymiaryPng(readFileSync(await png.path()))).toEqual([2480, 3508]);
-
-  // Karty osobno: powrót do Edytora kart, druga karta → ZIP z dwoma JPG.
-  await page.goBack();
-  await slot(page, 1, 2, 1).click();
-  await page.getByRole('menuitem', { name: /Czar \(test\)/ }).click();
-  await page
-    .getByRole('complementary', { name: 'Zaznaczone karty' })
-    .getByLabel('Nazwa', { exact: true })
-    .fill('Tarcza');
-  const zip = await pobierz('Karty osobno – ZIP z JPG, 300 dpi');
-  expect(zip.suggestedFilename()).toMatch(/\.zip$/);
-  const pliki = unzipSync(readFileSync(await zip.path()));
-  expect(Object.keys(pliki).sort()).toEqual(['1-ognista-kula.jpg', '2-tarcza.jpg']);
-  // JPG: znacznik SOI.
-  expect([...pliki['1-ognista-kula.jpg']!.subarray(0, 2)]).toEqual([0xff, 0xd8]);
 });
 
 test('luz karty w slocie (M2b-1): 63×88 w slocie 63,5×89 bez ostrzeżeń, luz w presecie', async ({

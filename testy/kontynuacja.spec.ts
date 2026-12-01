@@ -38,13 +38,6 @@ test('dalsze części opisu pojawiają się na arkuszu i w pobraniu kart', async
   expect(pliki.filter((s) => s.includes('ciag-dalszy'))).toHaveLength(liczba - 1);
   await page.getByLabel('Rozmiary kart na kartce').selectOption('mieszane');
   await zapisano(page);
-
-  // TYLKO STARY EDYTOR KART (do decyzji w A3): dalsze karty jako osobne karty na kartce
-  // (przyciski), także w układzie mieszanym. Druk i krok Karty nie pokazują ich osobno.
-  await page.goto(page.url().replace(/\/drukuj$/, ''));
-  const dalsze = page.getByRole('button', { name: /Północna droga – Ciąg dalszy \d/ });
-  await expect(dalsze).toHaveCount(liczba - 1, { timeout: 15000 });
-  await expect(page.locator('.ostrzezenia-karty')).toHaveCount(0);
 });
 
 test('„Utwórz ciąg dalszy” w kroku Karty dzieli przepełniony tekst na kolejne karty', async ({

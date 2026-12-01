@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { WERSJA_SCHEMATU } from '../src/model/projekt';
 import type { Szablon } from '../src/model/szablon';
-import { dodajKarte, otworzDruk, zapisano } from './pomoc';
-import { doStaregoEdytoraKart, importujSzablon, kartaNaPierwszejStronie } from './szablonUI';
+import { otworzDruk, zapisano } from './pomoc';
+import { importujSzablon, kartaWKrokuKart } from './szablonUI';
 
 const NAZWA = 'Karta geometryczna';
 const NAZWA_PLIKU = 'karta-geometryczna';
@@ -90,12 +90,6 @@ for (const format of ['png', 'jpg'] as const) {
       mimeType: 'application/zip',
       buffer: Buffer.from(zipSync({ 'szablon.json': strToU8(JSON.stringify(json)) })),
     });
-    // TYLKO STARY EDYTOR KART (A3): obraz w polu karty i karty na kartce.
-    await doStaregoEdytoraKart(page);
-    await otworzDruk(page);
-    await page.getByRole('button', { name: 'pionowo', exact: true }).click();
-    await page.goBack();
-
     const piksele = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 64;
@@ -104,23 +98,22 @@ for (const format of ['png', 'jpg'] as const) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       return canvas.toDataURL().split(',')[1]!;
     });
-    const dodajZObrazem = async (strona: number) => {
-      if (strona === 1) await kartaNaPierwszejStronie(page, NAZWA);
-      else await dodajKarte(page, strona, 1, 1, NAZWA);
-      await page.getByTestId('plik-obrazu').setInputFiles({
+    // Krok Karty: karta z obrazem w polu (A3: bez dawnego Edytora kart).
+    const kartaZObrazem = async () => {
+      const panel = await kartaWKrokuKart(page, NAZWA, {});
+      await panel.getByTestId('plik-obrazu').setInputFiles({
         name: 'czerwony-kwadrat.png',
         mimeType: 'image/png',
         buffer: Buffer.from(piksele, 'base64'),
       });
-      await expect(page.locator('.strona-kartki .svg-strony image')).toHaveCount(strona);
       await zapisano(page);
     };
-    await dodajZObrazem(1);
-    await page.reload();
+    await kartaZObrazem();
+    await otworzDruk(page);
+    await page.getByRole('button', { name: 'pionowo', exact: true }).click();
     await expect(page.locator('.strona-kartki .svg-strony image')).toHaveCount(1);
 
     if (process.env.ZRZUTY && format === 'png') {
-      await otworzDruk(page);
       await page.getByRole('button', { name: 'Pobierz', exact: true }).click();
       await page.screenshot({ path: `docs/obrazy/m2c-3-eksport-${test.info().project.name}.png` });
       await page.keyboard.press('Escape');
@@ -133,22 +126,16 @@ for (const format of ['png', 'jpg'] as const) {
     expect(jednaKarta.nazwa).toBe(`1-${NAZWA_PLIKU}.${format}`);
     await sprawdzObraz(page, format, jednaKarta.bajty, karta);
 
-    await page.goBack();
-    await page.getByRole('button', { name: /Dodaj stronę/ }).click();
-    await dodajZObrazem(2);
-    for (const [rodzaj, docelowyRozmiar] of [
-      ['strony', stronaA4],
-      ['karty', karta],
-    ] as const) {
-      const zip = await pobierz(page, rodzaj, format);
-      expect(zip.nazwa).toBe(`${NAZWA_PLIKU}-${rodzaj}.zip`);
-      const pliki = Object.entries(unzipSync(zip.bajty));
-      expect(pliki.map(([nazwa]) => nazwa).sort()).toEqual(
-        [1, 2].map(
-          (n) => `${rodzaj === 'strony' ? `${NAZWA_PLIKU}-${n}` : `${n}-${NAZWA_PLIKU}`}.${format}`,
-        ),
-      );
-      for (const [, bajty] of pliki) await sprawdzObraz(page, format, bajty, docelowyRozmiar);
-    }
+    // Druga karta z obrazem – karty w ZIP-ie.
+    await page.goto(page.url().replace(/\/drukuj.*$/, '/karty'));
+    await kartaZObrazem();
+    await otworzDruk(page);
+    const zip = await pobierz(page, 'karty', format);
+    expect(zip.nazwa).toBe(`${NAZWA_PLIKU}-karty.zip`);
+    const pliki = Object.entries(unzipSync(zip.bajty));
+    expect(pliki.map(([nazwa]) => nazwa).sort()).toEqual(
+      [1, 2].map((n) => `${n}-${NAZWA_PLIKU}.${format}`),
+    );
+    for (const [, bajty] of pliki) await sprawdzObraz(page, format, bajty, karta);
   });
 }

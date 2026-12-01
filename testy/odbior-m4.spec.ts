@@ -1,7 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
-import { otworzEdytorArkusza, kliknijPobierzPdf } from './pomoc';
+import { otworzDrukProjektu, kliknijPobierzPdf } from './pomoc';
 import { eksportujProjekt } from '../src/dane/archiwum';
 import { projektZPakietu } from '../src/dane/pakiet';
 import { PAKIET_WLASNY, pakietWlasny, ustawieniaKartkiDla } from '../src/dane/wlasneKarty';
@@ -331,20 +331,10 @@ for (const en of [false, true]) {
       });
       await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
       await page.keyboard.press('Escape');
-      await otworzEdytorArkusza(page, nazwa);
+      await otworzDrukProjektu(page, nazwa);
 
       await expect(page.locator('html')).toHaveAttribute('lang', jezyk);
       await expect(page.locator('html')).toHaveAttribute('data-theme', motyw);
-      await expect(
-        page.getByRole('button', { name: en ? /^Spring Pass/ : /^Przełęcz Źródlana/ }),
-      ).toHaveCount(2);
-      await expect(
-        page.getByRole('button', { name: en ? /^Watchtower Hill/ : /^Wzgórze Strażnicze/ }),
-      ).toHaveCount(1);
-      await expect(
-        page.getByRole('button', { name: en ? /^Blank Field Note/ : /^Karta robocza/ }),
-      ).toHaveCount(1);
-
       // Widok par przód + tył z trybem drukarni (2 strony SVG na ekranie: przód i lustrzany tył).
       const stronySvg = page.locator('.strona-kartki .svg-strony');
       await expect(stronySvg).toHaveCount(2);

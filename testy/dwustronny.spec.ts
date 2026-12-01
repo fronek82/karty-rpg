@@ -175,26 +175,6 @@ test('druk dwustronny E2E: podgląd pary, zmiana krawędzi, korekta X/Y, PDF i w
   await expect(dwu.getByText('Oś odbicia: pozioma (jak kalendarz).')).toBeVisible();
   await expect(stronaRewersu.locator('svg g[transform*="rotate(180)"]')).toHaveCount(1);
 
-  // Regresja: przeciągnięcie karty nad sąsiedni podgląd rewersu w Edytorze kart nie psuje liczby stron (brak NaN).
-  // TYLKO STARY EDYTOR KART (A3): przeciąganie kart na kartce – druk i krok Karty tego nie mają.
-  await zapisano(page);
-  await page.goto(urlProjektu.replace(/\/karty$/, ''));
-  const paraEdycja = page.locator('.para-stron').first();
-  const kartaEl = paraEdycja.locator('.karta-na-kartce').first();
-  const stronaRewersuEdycja = paraEdycja.locator('[data-strona-rewersu="0"]');
-  const boxKarty = await kartaEl.boundingBox();
-  const boxTylu = await stronaRewersuEdycja.boundingBox();
-  expect(boxKarty).toBeTruthy();
-  expect(boxTylu).toBeTruthy();
-  await page.mouse.move(boxKarty!.x + boxKarty!.width / 2, boxKarty!.y + boxKarty!.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(boxTylu!.x + boxTylu!.width / 2, boxTylu!.y + boxTylu!.height / 2, {
-    steps: 5,
-  });
-  await page.mouse.up();
-  await expect(page.locator('.para-stron')).toHaveCount(1);
-  await expect(page.locator('.strona-kartki[data-strona="0"] .karta-na-kartce')).toHaveCount(1);
-
   // Wróć do opcji druku i ustaw lokalną korektę rewersu X/Y.
   const panelDruk = await otworzDruk(page);
   const dwu2 = await rozwinSekcje(panelDruk, 'Druk dwustronny');

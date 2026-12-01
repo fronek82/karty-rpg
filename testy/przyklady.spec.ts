@@ -683,7 +683,7 @@ test('E(1): A4 z 2× 70×120, 3× 63×88, 5× 44×68 na jednej stronie – pasy,
   expect(oczekiwane.length).toBeGreaterThan(10);
   expect(liniePrzerywane).toHaveLength(oczekiwane.length);
 
-  // Wzorzec wizualny strony (z wolnymi miejscami jak w edytorze).
+  // Wzorzec wizualny strony w kroku Druk.
   await page.mouse.move(5, 5);
   await expect(page.locator('.strona-kartki').first()).toHaveScreenshot(
     'przyklad-e1-mieszane-strona.png',
@@ -707,13 +707,11 @@ test('E(2). własny układ 3×3: slot 63,5×89, karty 63×88, luz 1,5 mm, tło d
 }) => {
   await page.setViewportSize({ width: 1644, height: 1800 });
   await kartkaCzaru(page);
-  // Cała siatka 3×3: w Edytorze kart karta i osiem kopii.
-  await page.goBack();
-  await page.locator('[data-karta]').first().click();
-  const dane = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  await dane.getByLabel('Liczba kopii').fill('9');
-  await dane.getByLabel('Liczba kopii').press('Enter');
-  await expect(page.locator('[data-karta]')).toHaveCount(9);
+  // Cała siatka 3×3: w kroku Karty karta z 9 kopiami (A3: bez dawnego Edytora kart).
+  await page.goto(page.url().replace(/\/drukuj.*$/, '/karty'));
+  await page.getByTestId('kafelek-karty').first().click();
+  for (let i = 1; i < 9; i++) await page.getByTestId('kopie-plus').click();
+  await expect(page.getByTestId('kopie-wartosc')).toHaveText('9');
   const ust = await otworzDruk(page);
 
   await ust.getByLabel('Układ kart na kartce').selectOption('wlasny');
