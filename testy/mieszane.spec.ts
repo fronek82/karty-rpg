@@ -32,6 +32,7 @@ import {
   arkuszMieszany,
   bliskie,
   otworzProjekt,
+  plikProjektu,
   polozenia,
   szablonProstokata,
 } from './mieszaneUI';
@@ -338,4 +339,50 @@ test('na mieszanej kartce 1×1, 1×2 i 2×1 kalibracja chroni początki linii', 
   const wynik = await porownaj(page, przesuniety, bajty, { x: 5, y: 20, szer: 6, wys: 8 });
   expect(wynik.ciemneSvg).toBeGreaterThan(100);
   expect(Math.abs(wynik.ciemnePdf - wynik.ciemneSvg) / wynik.ciemneSvg).toBeLessThan(0.08);
+});
+
+test('krok Druk: przeciąganie i „Wcześniej” / „Później” zmieniają kolejność kart, bez usuwania', async ({
+  page,
+}) => {
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'Kopia i import' }).click();
+  await page.getByTestId('plik-importu').setInputFiles(await plikProjektu());
+  await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  const adres = await page
+    .getByRole('link', { name: 'Mieszane', exact: true })
+    .first()
+    .getAttribute('href');
+  await page.goto(adres!.replace(/\/karty$/, '/drukuj'));
+  await expect(panelDruku(page)).toBeVisible({ timeout: 15000 });
+  const karta = (id: string) => page.locator(`.strona-kartki [data-karta="${id}"]`).first();
+  await expect(page.locator('.strona-kartki [data-karta]')).toHaveCount(10, { timeout: 15000 });
+
+  const czar1 = (await karta('czar-1').boundingBox())!;
+  await przeciagnij(page, await srodek(page, karta('czar-3')), {
+    x: czar1.x + czar1.width * 0.2,
+    y: czar1.y + czar1.height / 2,
+  });
+  await expect(page.getByRole('status').filter({ hasText: 'Kolejność własna' })).toBeVisible();
+  let p = await polozenia(page);
+  bliskie(p['czar-3']!, [10, 130, 63, 88]);
+  bliskie(p['czar-1']!, [73, 130, 63, 88]);
+  await page.keyboard.press('Control+z');
+  p = await polozenia(page);
+  bliskie(p['czar-3']!, [136, 130, 63, 88]);
+
+  // Pasek zaznaczonej karty w Druku: tylko kolejność, bez „Duplikuj” i „Usuń”.
+  await karta('czar-1').click();
+  const pasek = page.locator('.pasek-karty');
+  await expect(pasek.getByRole('button', { name: /Usuń/ })).toHaveCount(0);
+  await expect(pasek.getByRole('button', { name: /Duplikuj/ })).toHaveCount(0);
+  await pasek.getByRole('button', { name: /Później/ }).click();
+  p = await polozenia(page);
+  bliskie(p['czar-2']!, [10, 130, 63, 88]);
+  bliskie(p['czar-1']!, [73, 130, 63, 88]);
+  // Delete w Druku nic nie usuwa.
+  await page.keyboard.press('Delete');
+  await expect(page.locator('.strona-kartki [data-karta]')).toHaveCount(10);
+  // Brak wolnych miejsc „Dodaj tutaj”.
+  await expect(page.locator('.strona-kartki [data-wolne]')).toHaveCount(0);
 });

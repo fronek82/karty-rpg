@@ -558,6 +558,20 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     );
   };
 
+  // „Zaznacz wszystkie” (przycisk i Ctrl+A poza polami) – widoczne karty, np. do „Przenieś na szablon…”.
+  const zaznaczWszystkie = () => ustawZaznaczone(widoczneWpisy.map((w) => w.karta.id));
+  useEffect(() => {
+    const klawisz = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a') return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      e.preventDefault();
+      ustawZaznaczone(widoczneWpisy.map((w) => w.karta.id));
+    };
+    window.addEventListener('keydown', klawisz);
+    return () => window.removeEventListener('keydown', klawisz);
+  }, [widoczneWpisy]);
+
   const wybierzKarte = (
     id: string,
     e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean },
@@ -1027,6 +1041,16 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
               value={szukaj}
               onChange={(e) => ustawSzukaj(e.target.value)}
             />
+
+            <button
+              type="button"
+              className="karty-ui2-zaznacz-wszystkie"
+              disabled={widoczneWpisy.length === 0}
+              onClick={zaznaczWszystkie}
+              title={t('karty.zaznaczWszystkieSkrot')}
+            >
+              {t('lista.zaznaczWszystkie')}
+            </button>
 
             {projekt.szablony.length > 1 && (
               <select

@@ -77,6 +77,22 @@
   font-size: 12px;
 }
 
+.karty-ui2-zaznacz-wszystkie {
+  height: 28px;
+  padding: 0 8px;
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  border: 1.5px solid var(--tekst);
+  border-radius: 0;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.karty-ui2-zaznacz-wszystkie:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .karty-ui2-filtr {
   height: 28px;
   padding: 0 8px;

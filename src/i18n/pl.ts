@@ -1768,6 +1768,7 @@ export const pl = {
   'karty.stronaTyl': 'Tył',
   'karty.stronaObie': 'Obie',
   'karty.szukaj': 'Szukaj kart…',
+  'karty.zaznaczWszystkieSkrot': 'Zaznacz wszystkie widoczne karty (Ctrl+A)',
   'karty.wszystkieSzablony': 'Wszystkie szablony',
   'karty.przeciagnijSzablon': 'Przeciągnij tu szablon lub kliknij szablon po lewej',
   'karty.brakKart':

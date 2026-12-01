@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { kliknijPobierzPdf, otworzDruk, rozwinSekcje, zapisano } from './pomoc';
 import {
   dodaj,
@@ -97,6 +97,18 @@ async function zmienSzerokosc(page: Page, szer: string) {
   await page.keyboard.press('Escape');
   await page.locator('#karta-szer').fill(szer);
   await page.locator('#karta-szer').press('Enter');
+}
+
+/**
+ * Zmiana szerokości, po której ma się pokazać okno pytania. Zaraz po wejściu do edytora tyłu
+ * pole bywa jeszcze przerysowane z modelu (wpisana wartość wraca do starej przed Enter) i okno
+ * się nie pokazuje – wtedy powtarzamy wpisanie (niestabilny test w CI).
+ */
+async function zmienSzerokoscZPytaniem(page: Page, szer: string, okno: Locator) {
+  await expect(async () => {
+    await zmienSzerokosc(page, szer);
+    await expect(okno).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10000 });
 }
 
 test('nowy tył przez kreator → nowy przód z rozmiarem tego tyłu (pola zablokowane, tył przypisany)', async ({
@@ -249,8 +261,8 @@ test('przypisanie tyłu o innym rozmiarze: ostrzeżenie z różnicą, „Anuluj�
 
 test('zmiana rozmiaru podpiętego tyłu → „Utwórz kopię w nowym rozmiarze”', async ({ page }) => {
   const adresTylu = await powiazanyTyl(page);
-  await zmienSzerokosc(page, '57');
   const okno = page.getByRole('dialog', { name: 'Zmiana rozmiaru powiązanego szablonu' });
+  await zmienSzerokoscZPytaniem(page, '57', okno);
   await expect(okno).toContainText('Ten tył jest używany przez 1 przód (63×88 mm): Talia A.');
   await expect(okno).toContainText('Po zmianie na 57×88 mm przestaną do siebie pasować.');
   await expect(okno.getByRole('button', { name: 'Utwórz kopię w nowym rozmiarze' })).toBeFocused();
@@ -267,8 +279,7 @@ test('zmiana rozmiaru podpiętego tyłu → „Utwórz kopię w nowym rozmiarze�
   // Oryginał bez zmian i dalej przypisany (znów pyta).
   await page.goto(adresTylu);
   await expect(page.locator('#karta-szer')).toHaveValue('63');
-  await zmienSzerokosc(page, '50');
-  await expect(okno).toBeVisible();
+  await zmienSzerokoscZPytaniem(page, '50', okno);
 });
 
 test('zmiana rozmiaru podpiętego tyłu → „Anuluj” i „Zmień mimo to”; skalowanie albo elementy poza kartą', async ({
