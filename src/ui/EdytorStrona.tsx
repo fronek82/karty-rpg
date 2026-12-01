@@ -1,19 +1,17 @@
+import { useEffect } from 'react';
 import { dekodujCzescTrasy } from './useTrasa';
-import { przypiszRewers } from '../dane/rewers';
-import { czyProjektWlasny, dodajSzablonZKartka } from '../dane/wlasneKarty';
+import { czyProjektRewersowy } from '../dane/baza';
+import { czyProjektWlasny } from '../dane/wlasneKarty';
 import { t } from '../i18n';
-import { dolaczTyl, paczkaTyluZProjektu } from './bazaUI';
 import { EdytorKartki } from './kartka/EdytorKartki';
 import { EkranKart } from './karty/EkranKart';
 import { EdytorKarty } from './szablon/EdytorKarty';
-import { Kreator } from './szablon/Kreator';
-import { szablonZKreatora } from './szablon/nowySzablonUI';
 import { useProjekt } from './useProjekt';
 
 /**
  * Strona projektu: edytor kart (domyślnie), widok kart UI2 (`karty`), widok drukowania (`drukuj`),
- * edytor szablonu (`szablon/<id>`), edytor rewersu (`rewers/<id>`) albo kreator nowego szablonu
- * w projekcie (`nowy-szablon`). Projekt wczytany raz – przejścia nie przeładowują.
+ * edytor własnego szablonu kartki Mausrittera (`szablon/<id>`) albo tyłu projektu samego tyłu
+ * (`rewers/<id>`). Projekt wczytany raz – przejścia nie przeładowują.
  */
 export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: string }) {
   const czyEdytorKart =
@@ -42,16 +40,19 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
   const zGry = !czyProjektWlasny(stan.projekt);
 
   const zawartosc = (() => {
+    // A3: edytory szablonu i tyłu w projekcie zostały tylko dla projektów gry (Mausritter: własna kartka
+    // `Arkusz.wlasnySzablonId` i jej tył) oraz dawnych projektów samego tyłu (link „Edytuj tył” w kroku
+    // Karty). Pozostałe adresy prowadzą do kroku Karty.
     const rewersDop = /^rewers\/(.+)$/.exec(podtrasa)?.[1];
-    if (rewersDop) {
+    if (rewersDop && (zGry || czyProjektRewersowy(stan.projekt))) {
       const rewersId = dekodujCzescTrasy(rewersDop);
       return <EdytorKarty key={`tyl:${rewersId}`} edycja={stan} strona="tyl" id={rewersId} />;
     }
     const identyfikator = /^szablon\/(.+)$/.exec(podtrasa)?.[1];
     const szablon = identyfikator && dekodujCzescTrasy(identyfikator);
-    const szablonWlasny =
-      szablon && stan.projekt.arkusze.some((a) => a.wlasnySzablonId === szablon);
-    if (zGry && (podtrasa === 'nowy-szablon' || (szablon && !szablonWlasny)))
+    if (szablon && zGry) {
+      if (stan.projekt.arkusze.some((a) => a.wlasnySzablonId === szablon))
+        return <EdytorKarty key={`przod:${szablon}`} edycja={stan} strona="przod" id={szablon} />;
       // Projekt gry (np. Mausritter): szablony z pakietu nie są edytowane w edytorze od zera.
       return (
         <section className="tresc">
@@ -61,47 +62,9 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
           <a href={sciezka}>{t('szablon.wrocDoKartek')}</a>
         </section>
       );
-    if (szablon)
-      return <EdytorKarty key={`przod:${szablon}`} edycja={stan} strona="przod" id={szablon} />;
-    if (podtrasa === 'nowy-szablon')
-      return (
-        <div className="tresc tresc-start kreator-w-projekcie">
-          <Kreator
-            anuluj={() => (window.location.hash = sciezka)}
-            utworz={async (u) => {
-              // Nowy szablon bez zasobów – zwykła zmiana projektu (zapis w tle, jak każda edycja);
-              // id szablonu z wyniku (dodajSzablon nadaje unikalne). Tył z innego projektu
-              // trafia do tego projektu jako kopia i jest przypisany do nowego szablonu.
-              const zrodlo = u.przypiszTyl;
-              const paczka =
-                zrodlo && zrodlo.projektId !== stan.projekt.id
-                  ? await paczkaTyluZProjektu(zrodlo)
-                  : undefined;
-              let szablonId = '';
-              await stan.zmienZZasobami((p, d) => {
-                const w = dodajSzablonZKartka(p, d, {
-                  szablon: szablonZKreatora(u),
-                  role: {},
-                  zasoby: [],
-                  dane: new Map(),
-                });
-                szablonId = w.szablonId;
-                const przypisz = (q: typeof p, rewersId: string) =>
-                  przypiszRewers(q, { rodzaj: 'szablon', id: w.szablonId }, rewersId);
-                if (paczka) {
-                  const z = dolaczTyl(w.projekt, w.zasoby, paczka, przypisz);
-                  return { projekt: z.projekt, dane: z.zasoby };
-                }
-                return {
-                  projekt: zrodlo ? przypisz(w.projekt, zrodlo.rewersId) : w.projekt,
-                  dane: w.zasoby,
-                };
-              });
-              window.location.hash = `${sciezka}/szablon/${encodeURIComponent(szablonId)}`;
-            }}
-          />
-        </div>
-      );
+    }
+    if (rewersDop || szablon || podtrasa === 'nowy-szablon')
+      return <Przekierowanie adres={zGry ? sciezka : `${sciezka}/karty`} />;
     if (podtrasa === 'karty') return <EkranKart edycja={stan} />;
     if (podtrasa === 'drukuj') return <EdytorKartki edycja={stan} tryb="drukuj" />;
     const drukujKartka = /^drukuj\/(.+)$/.exec(podtrasa)?.[1];
@@ -121,4 +84,12 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
   })();
 
   return zawartosc;
+}
+
+/** Przekierowanie (bez wpisu w historii) z adresu usuniętego ekranu. */
+function Przekierowanie({ adres }: { adres: string }) {
+  useEffect(() => {
+    window.location.replace(adres);
+  }, [adres]);
+  return null;
 }

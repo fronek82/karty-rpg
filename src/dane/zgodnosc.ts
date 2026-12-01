@@ -59,42 +59,6 @@ const liczba = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
 export const opisRozmiaru = (w: Pick<WymiaryStrony, 'szer' | 'wys'>) =>
   `${liczba(w.szer)}×${liczba(w.wys)}`;
 
-/** Szablon powiązany z edytowanym: tył przypisany do przodu albo przód korzystający z tyłu. */
-export interface Powiazanie {
-  strona: 'przod' | 'tyl';
-  id: string;
-  nazwa: string;
-  wymiary: WymiaryStrony;
-}
-
-/**
- * Tyły używane przez przód `szablonId` (przypisanie szablonu i karty z tym szablonem,
- * także przez talię) albo przody, które korzystają z tyłu `rewersId`. Pusty przód projektu
- * samego tyłu (bez kart i bez przypisania) się nie liczy.
- */
-export function powiazania(p: Projekt, strona: 'przod' | 'tyl', id: string): Powiazanie[] {
-  const rewersy = new Map((p.rewersy ?? []).map((r) => [r.id, r] as const));
-  const pary: [Szablon, Rewers][] = [];
-  for (const s of p.szablony)
-    if (typeof s.rewersId === 'string' && rewersy.has(s.rewersId))
-      pary.push([s, rewersy.get(s.rewersId)!]);
-  const szablony = new Map(p.szablony.map((s) => [s.id, s] as const));
-  for (const talia of p.talie)
-    for (const k of talia.karty) {
-      const s = szablony.get(k.szablonId);
-      const r = s && rewersKarty(rewersy, k, s, talia);
-      if (s && r) pary.push([s, r]);
-    }
-  const wynik = new Map<string, Powiazanie>();
-  for (const [s, r] of pary) {
-    if (strona === 'przod' && s.id === id)
-      wynik.set(r.id, { strona: 'tyl', id: r.id, nazwa: r.nazwa, wymiary: wymiaryTylu(r) });
-    if (strona === 'tyl' && r.id === id)
-      wynik.set(s.id, { strona: 'przod', id: s.id, nazwa: s.nazwa, wymiary: wymiaryPrzodu(s) });
-  }
-  return [...wynik.values()];
-}
-
 /** Sposób dopasowania zawartości karty przy zmianie jej rozmiaru. */
 export type DopasowanieZawartosci = 'skaluj' | 'zostaw';
 export const DOPASOWANIA_ZAWARTOSCI: readonly DopasowanieZawartosci[] = ['skaluj', 'zostaw'];

@@ -126,26 +126,6 @@ export async function kreatorSzablonu(
   return adres;
 }
 
-/**
- * TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie (`#/projekt/<id>/nowy-szablon`) – ten sam
- * komponent co dawny ekran `#/wlasne/nowy/awers`. Projekt z pustego szablonu „Moich szablonów”
- * („Zrób karty…”, zapis Ctrl+S – kreator czyta projekty z bazy). Zwraca id projektu.
- */
-export async function doKreatoraWProjekcie(page: Page) {
-  await nowySzablon(page, { nazwa: 'Szablon startowy' });
-  await zrobKarty(page);
-  await expect(page.getByRole('navigation', { name: /^(Dodaj karty|Add cards)$/ })).toBeVisible();
-  await zapisano(page);
-  const id = /#\/projekt\/([^/]+)\//.exec(page.url())![1]!;
-  await page.goto(`./#/projekt/${id}/nowy-szablon`);
-  await expect(
-    page.getByRole('button', { name: /Dalej: układ pól|Next: field layout/ }),
-  ).toBeVisible({
-    timeout: 15000,
-  });
-  return id;
-}
-
 /** „Zrób karty z tego szablonu →” (albo „…z tym tyłem →”): nowy projekt, krok Karty. */
 export async function zrobKarty(page: Page) {
   await page.getByTestId('zrob-karty-z-szablonu').click();

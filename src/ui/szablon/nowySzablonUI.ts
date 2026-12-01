@@ -1,7 +1,17 @@
-import { nowySzablon, type NazwyStartowe } from '../../dane/szablon';
+import { nowySzablon, type NazwyStartowe, type UkladStartowy } from '../../dane/szablon';
 import { t } from '../../i18n';
+import type { Mm } from '../../model/jednostki';
 import type { Szablon } from '../../model/szablon';
-import type { UstawieniaNowegoSzablonu } from './Kreator';
+
+/** Ustawienia nowego szablonu przodu (okno „Nowy szablon”). */
+export interface UstawieniaNowegoSzablonu {
+  nazwa: string;
+  szer: Mm;
+  wys: Mm;
+  promien: Mm;
+  tlo: string;
+  uklad: UkladStartowy;
+}
 
 /** Nazwy elementów neutralnych układów startowych (z i18n). */
 export const nazwyStartowe = (): NazwyStartowe => ({
@@ -16,7 +26,7 @@ export const nazwyStartowe = (): NazwyStartowe => ({
   stopkaPrawa: t('start.uklad.stopkaPrawa'),
 });
 
-/** Szablon z ustawień kreatora (id unikalne nadaje dodawanie szablonu do projektu). */
+/** Szablon z ustawień okna „Nowy szablon” (id unikalne nadaje dodawanie szablonu do biblioteki). */
 export function szablonZKreatora(u: UstawieniaNowegoSzablonu): Szablon {
   return nowySzablon('szablon', u, nazwyStartowe());
 }

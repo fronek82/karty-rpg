@@ -57,7 +57,7 @@ import { zasobyElementow } from '../../dane/biblioteka';
 import { elementyPozaKarta } from '../../dane/zgodnosc';
 import { Liczba, Sekcja } from './Kontrolki';
 import { NakladkaSwobodna } from './NakladkaSwobodna';
-import { PanelWezla, type PrzodTylu } from './PanelWezla';
+import { PanelWezla } from './PanelWezla';
 import { PanelWyrownania } from './PanelWyrownania';
 import { GRUPY_ELEMENTOW, IKONY_RODZAJOW, PozycjeMenuDodaj, RODZAJE } from './PozycjeMenuDodaj';
 import {
@@ -139,8 +139,11 @@ export interface PodkladEdytora {
 export interface PlikSzablonuEdytora {
   /** Bajty pliku, nazwa pliku i ostrzeżenia (np. licencje czcionek). */
   eksportuj: () => { bajty: Uint8Array; nazwa: string; ostrzezenia: string[] };
-  /** Dodaje szablon z pliku do projektu; zwraca link do niego i ostrzeżenia. */
-  importuj: (bajty: Uint8Array) => Promise<{ adres: string; tekst: string; ostrzezenia: string[] }>;
+  /** Dodaje szablon z pliku do „Moich szablonów”; zwraca link do niego i ostrzeżenia. Brak – bez
+   * importu (edytor w projekcie gry; import wprost do projektu usunięty w A3). */
+  importuj?: (
+    bajty: Uint8Array,
+  ) => Promise<{ adres: string; tekst: string; ostrzezenia: string[] }>;
 }
 
 export interface UstawieniaEdytoraDrzewa {
@@ -185,8 +188,6 @@ export interface UstawieniaEdytoraDrzewa {
   plikSzablonu: PlikSzablonuEdytora;
   wgrajStalyObraz: (poleId: string, plik: File, sygnal: AbortSignal) => Promise<void>;
   podklad?: PodkladEdytora | undefined;
-  /** Tył: przód, z którego pola o tej samej nazwie biorą dane kart (wartość przykładowa w panelu). */
-  przodTylu?: PrzodTylu | undefined;
   panelKarty: (k: KontekstPaneluKarty) => ReactNode;
   /** Tryb edytora szablonu w „Moich szablonach” (poza projektem, Plan S S4). */
   trybBiblioteki?: TrybBibliotekiEdytora | undefined;
@@ -418,9 +419,11 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
     }
   };
   const importujPlik = async (plik: File) => {
+    const importuj = u.plikSzablonu.importuj;
+    if (!importuj) return;
     ustawKomunikatPliku(undefined);
     try {
-      const w = await u.plikSzablonu.importuj(new Uint8Array(await plik.arrayBuffer()));
+      const w = await importuj(new Uint8Array(await plik.arrayBuffer()));
       ustawKomunikatPliku({ tekst: w.ostrzezenia.join(' '), link: w });
     } catch (e) {
       ustawKomunikatPliku({
@@ -894,7 +897,7 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
   const rewersyProjektu = projekt.rewersy ?? [];
   const maRewers = rewersyProjektu.length > 0;
   const adresPrzod = `#/projekt/${idProjektu}/szablon/${encodeURIComponent(
-    u.przodTylu?.szablon.id ?? projekt.szablony[0]?.id ?? id,
+    projekt.szablony.find((s) => s.rewersId === id)?.id ?? projekt.szablony[0]?.id ?? id,
   )}`;
   const przypisanyRewersId =
     stronaAktywna === 'przod'
@@ -1150,18 +1153,18 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
                     >
                       {t('edytor.menuSzablon.eksport')}
                     </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        ustawMenuSzablonOtwarte(false);
-                        plikImportu.current?.click();
-                      }}
-                    >
-                      {u.trybBiblioteki
-                        ? t('edytor.menuSzablon.importNowy')
-                        : t('edytor.menuSzablon.import')}
-                    </button>
+                    {u.plikSzablonu.importuj && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          ustawMenuSzablonOtwarte(false);
+                          plikImportu.current?.click();
+                        }}
+                      >
+                        {t('edytor.menuSzablon.importNowy')}
+                      </button>
+                    )}
                     <button
                       type="button"
                       role="menuitem"
@@ -1752,7 +1755,6 @@ export function EdytorDrzewa(u: UstawieniaEdytoraDrzewa) {
                               : {})}
                             zajeteKlucze={zajeteKlucze}
                             {...(bezDanych ? { bezDanych: true } : {})}
-                            {...(u.przodTylu ? { przodTylu: u.przodTylu } : {})}
                             {...(rodzicSw ? { rodzicSwobodny: rodzicSw } : {})}
                             rozmiaryKotwicy={rozmiaryKotwicy}
                             {...(wyrownanie ? { wyrownanie } : {})}

@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Projekt } from '../model/projekt';
-import type { Rewers, Szablon } from '../model/szablon';
-import {
-  dopasujZawartosc,
-  elementyPozaKarta,
-  niezgodnosc,
-  opisRozmiaru,
-  powiazania,
-} from './zgodnosc';
+import type { Szablon } from '../model/szablon';
+import { dopasujZawartosc, elementyPozaKarta, niezgodnosc, opisRozmiaru } from './zgodnosc';
 
 const przod = (id: string, szer = 63, wys = 88, zmiany: Partial<Szablon> = {}): Szablon => ({
   id,
@@ -16,13 +9,6 @@ const przod = (id: string, szer = 63, wys = 88, zmiany: Partial<Szablon> = {}): 
   korzen: { id: `${id}-k`, typ: 'swobodny', dzieci: [] },
   ...zmiany,
 });
-const tyl = (id: string, szer = 63, wys = 88): Rewers => ({
-  id,
-  nazwa: id,
-  rozmiar: { tryb: 'mm', szerokosc: szer, wysokosc: wys },
-  korzen: { id: `${id}-k`, typ: 'swobodny', dzieci: [] },
-});
-
 describe('niezgodnosc', () => {
   it('rozmiar, orientacja i rogi; tył bez rogów pasuje do dowolnych', () => {
     expect(niezgodnosc({ szer: 63, wys: 88, promien: 3 }, { szer: 63, wys: 88 })).toBeUndefined();
@@ -36,32 +22,6 @@ describe('niezgodnosc', () => {
       niezgodnosc({ szer: 63, wys: 88, promien: 3 }, { szer: 63, wys: 88, promien: 0 })?.rogi,
     ).toBe(true);
     expect(opisRozmiaru({ szer: 63.5, wys: 88 })).toBe('63,5×88');
-  });
-});
-
-describe('powiazania', () => {
-  it('tył używany przez przody: przypisanie szablonu i kart (także przez talię)', () => {
-    const p = {
-      szablony: [przod('A', 63, 88, { rewersId: 'T' }), przod('B'), przod('C'), przod('pusty')],
-      rewersy: [tyl('T'), tyl('U')],
-      talie: [
-        {
-          id: 't1',
-          nazwa: 't1',
-          rewersId: 'T',
-          karty: [{ id: 'k1', szablonId: 'B', dane: {}, ilosc: 1 }],
-        },
-        {
-          id: 't2',
-          nazwa: 't2',
-          karty: [{ id: 'k2', szablonId: 'C', dane: {}, ilosc: 1, rewersId: 'U' }],
-        },
-      ],
-    } as unknown as Projekt;
-    expect(powiazania(p, 'tyl', 'T').map((x) => x.id)).toEqual(['A', 'B']);
-    expect(powiazania(p, 'tyl', 'U').map((x) => x.id)).toEqual(['C']);
-    expect(powiazania(p, 'przod', 'A').map((x) => x.id)).toEqual(['T']);
-    expect(powiazania(p, 'przod', 'pusty')).toEqual([]);
   });
 });
 

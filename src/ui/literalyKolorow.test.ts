@@ -18,7 +18,6 @@ const DOZWOLONE: Record<string, string[]> = {
   'eksportObrazow.ts': ['#ffffff'], // tło eksportowanego obrazu
   'szablon/PanelKarty.tsx': ['#ffffff'], // domyślne tło karty
   'szablon/Kontrolki.tsx': ['#000000'], // domyślny kolor pola wyboru koloru
-  'szablon/Kreator.tsx': ['#ffffff'], // tło nowego szablonu
   'szablon/PanelSeparatora.tsx': ['#000000'],
   'szablon/PanelStylu.tsx': ['#000000', '#ffffff'],
   'szablon/PanelTypu.tsx': ['#000000', '#eeeeee'],

@@ -16,7 +16,9 @@ import {
 import { znajdzElement } from '../ozdobniki/katalog';
 import { LIMITY_SVG } from '../ozdobniki/svgImport';
 import { MAKS_ELEMENTOW_BIBLIOTEKI, odwolaniaDoElementow } from './biblioteka';
-import { MAKS_KOLOROW_PALETY } from './koloryProjektu';
+
+/** Maksymalna liczba kolorów `Projekt.paleta` (dawne „Kolory projektu” – pole zostaje w danych). */
+const MAKS_KOLOROW_PALETY = 64;
 
 /** Błąd wczytywania danych z komunikatem po polsku, gotowym do pokazania użytkownikowi. */
 export class BladDanych extends Error {

@@ -1,5 +1,4 @@
 import { BazaProjektow } from '../dane/baza';
-import { dodajRewersZPaczki } from '../dane/archiwum';
 import { BladDanych } from '../dane/schemat';
 import type { UkladTylu } from '../dane/rewers';
 import type { UkladStartowy } from '../dane/szablon';
@@ -62,38 +61,6 @@ export async function nowyProjektZPakietu(
     uklad ? { uklad } : {},
   );
   return zapiszNowyProjekt(projekt, zasoby);
-}
-
-/** Paczka tyłu (rewersu) z projektu w bazie – do skopiowania do innego projektu. */
-export async function paczkaTyluZProjektu(zrodlo: {
-  projektId: string;
-  rewersId: string;
-}): Promise<import('../dane/archiwum').PaczkaRewersu> {
-  const { eksportujRewers, importujRewers } = await import('../dane/archiwum');
-  const { projekt, zasoby } = await baza().wczytaj(zrodlo.projektId);
-  const paczka = importujRewers(eksportujRewers(projekt, zasoby, zrodlo.rewersId), {
-    bezLimituPikseli: true,
-  });
-  // Kopia zna rekord w „Moich szablonach” oryginału (plik eksportu go nie niesie).
-  const zMoich = projekt.rewersy?.find((r) => r.id === zrodlo.rewersId)?.zrodlo;
-  return zMoich ? { ...paczka, rewers: { ...paczka.rewers, zrodlo: zMoich } } : paczka;
-}
-
-/** Dołącza kopię tyłu z paczki do projektu (z rolami czcionek) i przypisuje ją funkcją `przypisz`. */
-export function dolaczTyl(
-  p: import('../model/projekt').Projekt,
-  d: import('../model/projekt').DaneZasobow,
-  paczka: import('../dane/archiwum').PaczkaRewersu,
-  przypisz: (
-    p: import('../model/projekt').Projekt,
-    rewersId: string,
-  ) => import('../model/projekt').Projekt,
-): { projekt: import('../model/projekt').Projekt; zasoby: import('../model/projekt').DaneZasobow } {
-  const w = dodajRewersZPaczki(p, d, paczka);
-  return {
-    projekt: przypisz({ ...w.projekt, role: { ...paczka.role, ...w.projekt.role } }, w.rewersId),
-    zasoby: w.dane,
-  };
 }
 
 /**

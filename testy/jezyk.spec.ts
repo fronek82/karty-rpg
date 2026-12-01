@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 import { otworzDruk, otworzUstawieniaAplikacji, rozwinSekcje } from './pomoc';
-import { doKreatoraWProjekcie } from './szablonUI';
 
 /** Język interfejsu PL | EN (UI-2): domyślny z przeglądarki, przełączanie bez przeładowania, pamięć. */
 
@@ -149,22 +148,6 @@ test('ekran Mausrittera i nazwy gotowych układów po angielsku', async ({ page 
   await expect(okno.getByTestId('start-pusty-arkusz')).toContainText('Empty A4 sheet');
   for (const u of ['Weapons and armor', 'Gear', 'Conditions', 'All three'])
     await expect(okno.getByRole('button', { name: new RegExp(`^${u}`) })).toBeVisible();
-});
-
-test('kreator szablonu: napisy po angielsku', async ({ page }) => {
-  // TYLKO STARY EDYTOR (A3): kreator szablonu w projekcie nie ma menu Ustawienia, więc język
-  // przełączamy wcześniej (dawny ekran `#/wlasne/nowy/awers` pozwalał to zrobić w trakcie,
-  // z zachowaniem wpisanych wartości – ta część zniknęła razem z ekranem).
-  const id = await doKreatoraWProjekcie(page);
-  await page.goto('./');
-  await wybierz(page, 'EN');
-  await page.goto(`./#/projekt/${id}/nowy-szablon`);
-  const nazwa = page.getByLabel('Template name');
-  await nazwa.fill('Moja karta testowa');
-  await expect(nazwa).toHaveValue('Moja karta testowa');
-  await expect(page.getByText('Card format')).toBeVisible();
-  await expect(page.getByLabel('Corner radius (mm)')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Next: field layout/ })).toBeVisible();
 });
 
 test.describe('edytor kartki po angielsku', () => {

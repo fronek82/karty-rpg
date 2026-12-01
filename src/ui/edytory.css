@@ -106,7 +106,7 @@
 
 /* Przycisk zwykły w panelu: obrys wyraźniejszy niż linia podziału. */
 :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
-  :is(.panel-edytora, .panel-drzewa, .panel-biblioteki, .kreator-formularz)
+  :is(.panel-edytora, .panel-drzewa, .panel-biblioteki)
   :is(button, a.przycisk):not(.glowny, .niebezpieczny, :disabled) {
   border-color: var(--obramowanie-pola);
 }
