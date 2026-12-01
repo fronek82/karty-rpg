@@ -106,7 +106,7 @@ model  →  ozdobniki / silnik  →  druk  →  dane  →  ui
   drzewa węzłów (`wszystkieWezly`, `wezlyDrzewa`…), geometria i zaokrąglanie (`geometria.ts`),
   przekształcenia nazw (`nazwy.ts`).
 - `src/silnik/` – układ szablonu (`uklad.ts`), tekst i łamanie (`tekst.ts`, fontkit), czcionki,
-  budowa **sceny** karty (`karta.ts`) i SVG; figury wartości (`ksztaltyWartosci.ts`). Scena (lista elementów w mm) to jedno źródło dla
+  budowa **sceny** karty (`karta/`, wejście `karta/index.ts`) i SVG; figury wartości (`ksztaltyWartosci.ts`). Scena (lista elementów w mm) to jedno źródło dla
   podglądu SVG i PDF.
 - `src/ozdobniki/` – ramki, narożniki, separatory, motywy, ramki 9-slice, import SVG.
 - `src/druk/` – rozmieszczanie kart na arkuszu (`arkusz.ts`, `rozmieszczanie.ts`, `maxrects.ts`),
