@@ -734,6 +734,32 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     window.location.hash = `#/szablon/${encodeURIComponent(dodany.id)}?powrot=${powrotKarty}`;
   };
 
+  /**
+   * „Edytuj tył” w dawnym projekcie samego tyłu (A3): otwiera oryginał w „Moich szablonach”
+   * (po źródle kopii), a gdy go nie ma – najpierw zapisuje tam kopię tyłu. Zmiany wracają
+   * do projektu przez „Aktualizuj karty”.
+   */
+  const otworzTylWMoichSzablonach = async (r: Rewers) => {
+    if (r.zrodlo?.id && wpisyPoId.has(r.zrodlo.id)) {
+      window.location.hash = `#/szablon/${encodeURIComponent(r.zrodlo.id)}?powrot=${powrotKarty}`;
+      return;
+    }
+    const byloNiezapisane = edycja.niezapisane;
+    const dodany = await baza().dodajRewersDoBiblioteki(r, projekt.role);
+    const wpis = await baza().szablonBiblioteki(dodany.id);
+    if (wpis) await zapiszMiniatureWpisuSzablonu(wpis).catch(() => undefined);
+    zmien((p) => ({
+      ...p,
+      rewersy: (p.rewersy ?? []).map((x) =>
+        x.id === r.id ? { ...x, zrodlo: { id: dodany.id, hash: dodany.hash } } : x,
+      ),
+    }));
+    if (!byloNiezapisane) {
+      await edycja.zapiszTeraz().catch(() => undefined);
+    }
+    window.location.hash = `#/szablon/${encodeURIComponent(dodany.id)}?powrot=${powrotKarty}`;
+  };
+
   const grupyPaska: GrupaPaskaBocznego[] = [
     {
       id: 'w-projekcie',
@@ -1173,11 +1199,14 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                   {tylSamodzielny && (
                     <p data-testid="tyl-samodzielny">
                       {t('karty.tylkoTyl', { nazwa: tylSamodzielny.nazwa })}{' '}
-                      <a
-                        href={`#/projekt/${idProjektu}/rewers/${encodeURIComponent(tylSamodzielny.id)}`}
+                      <button
+                        type="button"
+                        className="karty-ui2-szablon-link"
+                        data-testid="edytuj-tyl-samodzielny"
+                        onClick={() => void otworzTylWMoichSzablonach(tylSamodzielny)}
                       >
                         {t('karty.edytujTyl')}
-                      </a>
+                      </button>
                     </p>
                   )}
                 </div>

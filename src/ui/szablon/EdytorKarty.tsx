@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { czyProjektRewersowy } from '../../dane/baza';
-import { roleSzablonu } from '../../dane/bibliotekaSzablonow';
+import { useMemo, useState } from 'react';
 import {
   czcionkiSzablonu,
   eksportujRewers,
@@ -34,8 +32,6 @@ import { wymiaryKarty, type Rewers, type Szablon } from '../../model/szablon';
 import { dopasujZawartosc } from '../../dane/zgodnosc';
 import { renderujKarte, renderujRewers } from '../../silnik/karta';
 import { RODZAJE_REWERSU } from './PozycjeMenuDodaj';
-import { baza } from '../bazaUI';
-import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import { przygotujPlikObrazu } from '../obrazyUI';
 import { nazwaPliku } from '../pliki';
 import type { ProjektWEdycji } from '../useProjekt';
@@ -279,7 +275,6 @@ export function EdytorKarty({
   const { projekt, zmien } = edycja;
   const szablon = useMemo(() => k.znajdz(projekt, id), [k, projekt, id]);
   const rewers = strona === 'tyl' ? projekt.rewersy?.find((r) => r.id === id) : undefined;
-  useSynchronizacjaProjektuTylu(edycja, id, strona === 'tyl' && !!rewers && !trybBiblioteki);
   const [idKopii, ustawIdKopii] = useState('');
   const kopia = idKopii ? k.znajdz(projekt, idKopii) : undefined;
   const [bladRozmiaru, ustawBladRozmiaru] = useState(false);
@@ -467,44 +462,3 @@ const teSameWymiary = (s: Szablon, w: WymiaryKarty) =>
   s.rozmiar.szerokosc === w.szer &&
   s.rozmiar.wysokosc === w.wys &&
   (s.promienRogow ?? 0) === w.promien;
-
-/** Aktualizuje rekord tyłu w „Moich szablonach” (`zrodlo`) treścią tyłu z projektu samego tyłu. */
-async function synchronizujTyl(projekt: Projekt, rewersId: string): Promise<void> {
-  if (!czyProjektRewersowy(projekt)) return;
-  const r = projekt.rewersy?.find((x) => x.id === rewersId);
-  const idWpisu = r?.zrodlo?.id;
-  if (!r || !idWpisu) return;
-  const wpis = await baza().szablonBiblioteki(idWpisu);
-  if (wpis?.rodzaj !== 'rewers') return;
-  const zapisany = await baza().zapiszSzablonWBibliotece({
-    ...wpis,
-    nazwa: r.nazwa,
-    rewers: r,
-    role: roleSzablonu(r, projekt.role),
-  });
-  await zapiszMiniatureWpisuSzablonu(zapisany);
-}
-
-/**
- * Projekt samego tyłu (dawny projektant tyłu z kreatora): zapisany tył aktualizuje swój rekord
- * w „Moich szablonach” – po zapisie i przy wyjściu z edytora (wtedy stan ostatnio zapisany).
- * Zwykłe kopie tyłów w projektach się nie synchronizują (Plan S).
- */
-function useSynchronizacjaProjektuTylu(edycja: ProjektWEdycji, rewersId: string, aktywny: boolean) {
-  const { projekt, dane, niezapisane, zapis, wersja } = edycja;
-  const zapisany = useRef<Projekt | undefined>(undefined);
-  useEffect(() => {
-    zapisany.current = aktywny && !niezapisane ? projekt : undefined;
-  }, [projekt, niezapisane, aktywny]);
-  useEffect(() => {
-    if (!aktywny || zapis.stan !== 'zapisano') return;
-    void synchronizujTyl(projekt, rewersId).catch(() => undefined);
-  }, [aktywny, zapis.stan, wersja, dane, projekt, rewersId]);
-  useEffect(
-    () => () => {
-      const p = zapisany.current;
-      if (p) void synchronizujTyl(p, rewersId).catch(() => undefined);
-    },
-    [rewersId],
-  );
-}

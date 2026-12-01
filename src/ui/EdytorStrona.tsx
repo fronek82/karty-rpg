@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { dekodujCzescTrasy } from './useTrasa';
-import { czyProjektRewersowy } from '../dane/baza';
 import { czyProjektWlasny } from '../dane/wlasneKarty';
 import { t } from '../i18n';
 import { EdytorKartki } from './kartka/EdytorKartki';
@@ -10,8 +9,7 @@ import { useProjekt } from './useProjekt';
 
 /**
  * Strona projektu: edytor kart (domyślnie), widok kart UI2 (`karty`), widok drukowania (`drukuj`),
- * edytor własnego szablonu kartki Mausrittera (`szablon/<id>`) albo tyłu projektu samego tyłu
- * (`rewers/<id>`). Projekt wczytany raz – przejścia nie przeładowują.
+ * edytor własnego szablonu kartki Mausrittera (`szablon/<id>`) albo jej tyłu (`rewers/<id>`). Projekt wczytany raz – przejścia nie przeładowują.
  */
 export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: string }) {
   const czyEdytorKart =
@@ -41,10 +39,10 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
 
   const zawartosc = (() => {
     // A3: edytory szablonu i tyłu w projekcie zostały tylko dla projektów gry (Mausritter: własna kartka
-    // `Arkusz.wlasnySzablonId` i jej tył) oraz dawnych projektów samego tyłu (link „Edytuj tył” w kroku
-    // Karty). Pozostałe adresy prowadzą do kroku Karty.
+    // `Arkusz.wlasnySzablonId` i jej tył). Dawny projekt samego tyłu edytuje tył w „Moich szablonach”
+    // (link „Edytuj tył” w kroku Karty). Pozostałe adresy prowadzą do kroku Karty.
     const rewersDop = /^rewers\/(.+)$/.exec(podtrasa)?.[1];
-    if (rewersDop && (zGry || czyProjektRewersowy(stan.projekt))) {
+    if (rewersDop && zGry) {
       const rewersId = dekodujCzescTrasy(rewersDop);
       return <EdytorKarty key={`tyl:${rewersId}`} edycja={stan} strona="tyl" id={rewersId} />;
     }
