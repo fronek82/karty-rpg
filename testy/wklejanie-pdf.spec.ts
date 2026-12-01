@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { otworzUstawieniaAplikacji, zapisano } from './pomoc';
-import { dodaj, kartaWStarymEdytorze, kreatorSzablonu } from './szablonUI';
+import { dodaj, kartaWKrokuKart, kreatorSzablonu } from './szablonUI';
 
 /**
  * M5-1: automatyczne czyszczenie tekstu wklejanego z PDF w polach tekstowych
@@ -71,10 +71,9 @@ test('wklejanie tekstu z PDF czyści złamania w edytorze szablonu i na karcie, 
   await panelWlasciwosci.getByLabel('Treść', { exact: true }).selectOption('dane');
 
   // 3) Pole opisu na karcie: wklejanie z PDF + Ctrl+Z z fokusem w polu + przycisk Cofnij.
-  // TYLKO STARY EDYTOR KART (A3): czyszczenie tekstu wklejonego z PDF w polach karty – krok
-  // Karty go nie ma.
-  const panelKarty = await kartaWStarymEdytorze(page, 'Karta opisu', {});
-  const poleOpisu = panelKarty.getByLabel('Opis');
+  // Krok Karty: czyszczenie tekstu wklejonego z PDF w polach karty.
+  const panelKarty = await kartaWKrokuKart(page, 'Karta opisu', {});
+  const poleOpisu = panelKarty.getByRole('textbox', { name: 'Opis', exact: true });
   await poleOpisu.fill('Wstęp: ');
   await wklejTekst(poleOpisu, TEKST_Z_PDF);
   await expect(poleOpisu).toHaveValue(`Wstęp: ${OCZEKIWANY_TEKST}`);
@@ -94,8 +93,8 @@ test('wklejanie tekstu z PDF czyści złamania w edytorze szablonu i na karcie, 
     .getByRole('button', { name: 'EN', exact: true })
     .click();
   await page.keyboard.press('Escape');
-  const panelEn = page.getByRole('complementary', { name: 'Selected cards' });
-  const poleEn = panelEn.getByLabel('Opis');
+  const panelEn = page.getByRole('complementary', { name: 'Card', exact: true });
+  const poleEn = panelEn.getByRole('textbox', { name: 'Opis', exact: true });
   await poleEn.fill('A [X] B');
   await poleEn.focus();
   await poleEn.evaluate((el) => (el as HTMLTextAreaElement).setSelectionRange(2, 5));

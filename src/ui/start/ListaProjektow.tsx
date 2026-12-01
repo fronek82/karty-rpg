@@ -428,7 +428,9 @@ export function ListaProjektow({
       const a = Math.min(szer, wys);
       const b = Math.max(szer, wys);
       if (a === 63 && b === 88) return 'POKER';
-      if (a === 44 && b === 67) return 'MINI EURO';
+      if (a === 57 && b === 89) return 'BRIDGE';
+      // 44×67 – starsze projekty z okna „Nowy projekt”; obecnie 44×68 jak w `FORMATY_KART`.
+      if (a === 44 && (b === 67 || b === 68)) return 'MINI EURO';
       if (a === 41 && b === 63) return 'MINI US';
       if (a === 70 && b === 120) return 'TAROT';
     }

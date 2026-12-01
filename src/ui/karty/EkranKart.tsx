@@ -9,14 +9,17 @@ import {
   type NowaWersjaSzablonu,
 } from '../../dane/aktualizacjaSzablonu';
 import { czyProjektRewersowy } from '../../dane/baza';
+import { podzielNaCiagDalszy } from '../../dane/ciagDalszy';
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import { kolumnySzablonu, ustawDane, type KolumnaDanych } from '../../dane/edycja';
 import { szablonCsv, type WartosciImportu } from '../../dane/importTabeli';
 import { przypiszRewers, rewersKarty, type CelRewersu } from '../../dane/rewers';
 import { nazwaKarty } from '../../dane/szablon';
+import { poleKontynuacji } from '../../silnik/kontynuacja';
 import { t } from '../../i18n';
 import {
   korzenieSzablonu,
+  normalizujOdmiane,
   polaDrzewa,
   type Karta,
   type PoleObraz,
@@ -47,6 +50,7 @@ import { NaglowekProjektu, type DefinicjaKroku, type StanZapisuUi2 } from '../ui
 import { PasekBoczny, type GrupaPaskaBocznego } from '../ui2/PasekBoczny';
 import type { ProjektWEdycji } from '../useProjekt';
 import { useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
+import { czyWklejanieWToku, obsluzWklejenieZPdf } from '../wklejaniePdfUI';
 import { useZgodnoscTylu } from '../zgodnoscTylu';
 import { OknoAktualizacjiSzablonu } from './OknoAktualizacjiSzablonu';
 import { OknoPrzeniesieniaKart } from './OknoPrzeniesieniaKart';
@@ -375,6 +379,55 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     if (noweIds.length > 0) ustawZaznaczone(noweIds);
   };
 
+  /** „Ciąg dalszy”: reszta tekstu przepełnionego pola trafia na nowe karty tuż za kartą. */
+  const utworzCiagDalszy = (wpis: WpisKarty, klucz: string) => {
+    if (!wpis.szablon) return;
+    const podzial = podzielNaCiagDalszy(wpis.szablon, wpis.karta, klucz, ctxRenderu);
+    if (!podzial) {
+      pokazKomunikat({ tekst: t('karty.ciagDalszyNiemozliwy') });
+      return;
+    }
+    const { czesci } = podzial;
+    const noweIds: string[] = [];
+    zmien((p) => {
+      noweIds.length = 0;
+      let talie = p.talie;
+      const kopie: Karta[] = czesci.slice(1).map((tekst) => {
+        const id = unikalneIdKarty(talie);
+        noweIds.push(id);
+        const kopia: Karta = {
+          ...structuredClone(wpis.karta),
+          id,
+          dane: { ...wpis.karta.dane, [klucz]: tekst },
+        };
+        // Kolejne id muszą być unikalne także względem dodanych już kopii.
+        talie = talie.map((tl) =>
+          tl.id === wpis.talia.id ? { ...tl, karty: [...tl.karty, kopia] } : tl,
+        );
+        return kopia;
+      });
+      return {
+        ...p,
+        talie: p.talie.map((tl) => {
+          if (tl.id !== wpis.talia.id) return tl;
+          const karty = tl.karty.flatMap((k) =>
+            k.id === wpis.karta.id
+              ? [{ ...k, dane: { ...k.dane, [klucz]: czesci[0]! } }, ...kopie]
+              : [k],
+          );
+          return { ...tl, karty };
+        }),
+      };
+    });
+    if (noweIds.length > 0) ustawZaznaczone([noweIds[0]!]);
+    pokazKomunikat({
+      tekst:
+        t('karty.ciagDalszyUtworzono', { n: noweIds.length }) +
+        (podzial.resztaNieMiesci ? ` ${t('karty.ciagDalszyResztaNieMiesci')}` : ''),
+      akcja: { etykieta: t('pasek.cofnij'), wykonaj: edycja.cofnij },
+    });
+  };
+
   const usunWybrane = () => {
     if (aktywneIds.length === 0) return;
     const doUsuniecia = new Set(aktywneIds);
@@ -389,9 +442,11 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   };
 
   const zmienPoleKarty = (wpis: WpisKarty, klucz: string, wartosc: string) => {
-    zmien((p) => ustawDane(p, wpis.talia.id, wpis.karta.id, klucz, wartosc), {
-      klucz: `karty:${wpis.karta.id}:${klucz}`,
-    });
+    // Wklejenie tekstu z PDF to osobny krok historii (bez łączenia z pisaniem).
+    zmien(
+      (p) => ustawDane(p, wpis.talia.id, wpis.karta.id, klucz, wartosc),
+      czyWklejanieWToku() ? undefined : { klucz: `karty:${wpis.karta.id}:${klucz}` },
+    );
   };
 
   const zmienKopie = (wpis: WpisKarty, nowaIlosc: number) => {
@@ -447,8 +502,10 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
 
   const zmienTyl = (cel: CelRewersu, wartosc: string) => {
     const wpisBiblioteki = wartosc.startsWith('bib:') ? wpisyPoId.get(wartosc.slice(4)) : undefined;
-    const id: PrzypisanieRewersu | undefined =
+    let id: PrzypisanieRewersu | undefined =
       wartosc === '__domyslny__' ? undefined : wartosc === '__brak__' ? null : wartosc;
+    // Talia jest ostatnim poziomem: „brak tyłu” to po prostu brak przypisania.
+    if (cel.rodzaj === 'talia' && id === null) id = undefined;
     const rewers = wpisBiblioteki?.rewers ?? projekt.rewersy?.find((r) => r.id === id);
     if (typeof id === 'string' && !rewers) return;
 
@@ -458,12 +515,23 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
         const dodany = dodajKopieRewersuDoProjektu(p, wpisBiblioteki);
         return przypiszRewers(dodany.projekt, cel, dodany.rewersId);
       });
-    if (cel.rodzaj === 'wszystkieKarty' && rewers) {
-      const przody = new Set(wszystkieWpisy.map((w) => w.szablon));
-      void potwierdz(
-        projekt.szablony.filter((s) => przody.has(s)),
-        rewers,
-      ).then((tak) => {
+    if (cel.rodzaj !== 'karta' && rewers) {
+      // Kontrola zgodności rozmiarów dla przodów, których dotyczy przypisanie. Tył talii
+      // dotyczy tylko kart bez własnego tyłu i szablonów bez własnego tyłu.
+      const dotyczy = (w: WpisKarty) =>
+        cel.rodzaj === 'szablon'
+          ? w.szablon?.id === cel.id
+          : cel.rodzaj === 'talia'
+            ? w.talia.id === cel.id &&
+              w.karta.rewersId === undefined &&
+              w.szablon?.rewersId === undefined
+            : true;
+      const przody = projekt.szablony.filter((s) =>
+        cel.rodzaj === 'szablon'
+          ? s.id === cel.id
+          : wszystkieWpisy.some((w) => w.szablon === s && dotyczy(w)),
+      );
+      void potwierdz(przody, rewers).then((tak) => {
         if (tak) przypisz();
       });
     } else {
@@ -831,9 +899,9 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   const wartoscSelectTylu = (k: Karta) =>
     k.rewersId === undefined ? '__domyslny__' : k.rewersId === null ? '__brak__' : k.rewersId;
 
-  const opcjeTylu = (
+  const opcjeTyluZ = (etykietaDomyslnego: string | null) => (
     <>
-      <option value="__domyslny__">{t('karty.tylDomyslny')}</option>
+      {etykietaDomyslnego !== null && <option value="__domyslny__">{etykietaDomyslnego}</option>}
       <option value="__brak__">{t('karty.tylBrak')}</option>
       {rewersyProjektu.length > 0 && (
         <optgroup label={t('karty.grupaWProjekcie')}>
@@ -855,6 +923,9 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       )}
     </>
   );
+  const opcjeTylu = opcjeTyluZ(t('karty.tylDomyslny'));
+  const wartoscTyluPoziomu = (x: { rewersId?: PrzypisanieRewersu }, pusty: string) =>
+    x.rewersId === undefined ? pusty : x.rewersId === null ? '__brak__' : x.rewersId;
 
   return (
     <div className="karty-ui2-ekran">
@@ -1297,6 +1368,34 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                       </div>
                     );
                   }
+                  if (kol.opcje) {
+                    // Przełącznik odmian: wybór z listy jak w dawnym Edytorze kart; wartość spoza
+                    // listy (np. literówka z CSV) też widać.
+                    const w = aktywnyWpis.karta.dane[kol.klucz] ?? '';
+                    const pasujaca = kol.opcje.find(
+                      (o) => normalizujOdmiane(o.wartosc) === normalizujOdmiane(w),
+                    );
+                    const spoza = w && !pasujaca ? w : undefined;
+                    return (
+                      <label key={kol.klucz} className="karty-ui2-pole">
+                        <span>{kol.nazwa}</span>
+                        <select
+                          data-testid={`wybor-odmiany-${kol.klucz}`}
+                          aria-label={kol.nazwa}
+                          value={pasujaca?.wartosc ?? w}
+                          onChange={(e) => zmienPoleKarty(aktywnyWpis, kol.klucz, e.target.value)}
+                        >
+                          <option value="">{t('odmiany.domyslnaKarty')}</option>
+                          {kol.opcje.map((o) => (
+                            <option key={o.wartosc} value={o.wartosc}>
+                              {o.nazwa ? `${o.wartosc} – ${o.nazwa}` : o.wartosc}
+                            </option>
+                          ))}
+                          {spoza && <option value={spoza}>{spoza}</option>}
+                        </select>
+                      </label>
+                    );
+                  }
                   const wspolne = {
                     value: aktywnyWpis.karta.dane[kol.klucz] ?? '',
                     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -1311,12 +1410,40 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                             kluczRozmiaru={`karty:${aktywnyWpis.karta.szablonId}:${kol.klucz}`}
                             rows={2}
                             {...wspolne}
+                            onPaste={(e) =>
+                              obsluzWklejenieZPdf(e, (v) =>
+                                zmien((p) =>
+                                  ustawDane(
+                                    p,
+                                    aktywnyWpis.talia.id,
+                                    aktywnyWpis.karta.id,
+                                    kol.klucz,
+                                    v,
+                                  ),
+                                ),
+                              )
+                            }
                           />
                         ) : (
                           <input type="text" {...wspolne} />
                         )}
                       </label>
                       {rozmiary.wiersz(kol.klucz)}
+                      {kol.typPola === 'tekst' &&
+                        renderPrzodu(aktywnyWpis)?.polaTekstu?.[kol.klucz]?.przepelnienie &&
+                        aktywnyWpis.szablon &&
+                        poleKontynuacji(aktywnyWpis.szablon, aktywnyWpis.karta)?.klucz !==
+                          kol.klucz && (
+                          <p className="uwaga karty-ui2-ciag-dalszy" data-testid="ciag-dalszy">
+                            ⚠ {t('karty.tekstNieMiesci')}{' '}
+                            <button
+                              type="button"
+                              onClick={() => utworzCiagDalszy(aktywnyWpis, kol.klucz)}
+                            >
+                              {t('karty.utworzCiagDalszy')}
+                            </button>
+                          </p>
+                        )}
                     </div>
                   );
                 })}
@@ -1356,6 +1483,38 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                     {opcjeTylu}
                   </select>
                 </label>
+                {aktywnyWpis.szablon && (
+                  <label className="karty-ui2-pole">
+                    <span>{t('karty.tylSzablonu', { nazwa: aktywnyWpis.szablon.nazwa })}</span>
+                    <select
+                      data-testid="wybor-tylu-szablonu"
+                      value={wartoscTyluPoziomu(aktywnyWpis.szablon, '__domyslny__')}
+                      onChange={(e) =>
+                        aktywnyWpis.szablon &&
+                        zmienTyl({ rodzaj: 'szablon', id: aktywnyWpis.szablon.id }, e.target.value)
+                      }
+                    >
+                      {opcjeTyluZ(t('karty.tylDomyslnyTalii'))}
+                    </select>
+                  </label>
+                )}
+                <label className="karty-ui2-pole">
+                  <span>
+                    {projekt.talie.length > 1
+                      ? t('karty.tylTaliiNazwa', { nazwa: aktywnyWpis.talia.nazwa })
+                      : t('karty.tylTalii')}
+                  </span>
+                  <select
+                    data-testid="wybor-tylu-talii"
+                    value={wartoscTyluPoziomu(aktywnyWpis.talia, '__brak__')}
+                    onChange={(e) =>
+                      zmienTyl({ rodzaj: 'talia', id: aktywnyWpis.talia.id }, e.target.value)
+                    }
+                  >
+                    {opcjeTyluZ(null)}
+                  </select>
+                </label>
+                <p className="podpis">{t('karty.tylKolejnosc')}</p>
               </>
             ) : wybraneWpisy.length > 1 ? (
               <>
