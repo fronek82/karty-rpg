@@ -102,7 +102,7 @@ async function zmienSzerokosc(page: Page, szer: string) {
 test('nowy tył przez kreator → nowy przód z rozmiarem tego tyłu (pola zablokowane, tył przypisany)', async ({
   page,
 }) => {
-  // Mini Euro jak w dawnym kreatorze (44×68; okno „Nowy szablon” ma 44×67).
+  // Mini Euro 44×68 (jak w oknie „Nowy szablon”).
   await nowyTyl(page, 'Tył talii A', [44, 68], 'Ramka z ornamentem');
   // Tył ma rogi i ramkę z ornamentem z kreatora; panel karty jak na przodzie.
   await expect(panel(page).getByRole('heading', { name: 'Tło i ramka tyłu' })).toBeVisible();

@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { ACCEPT_PLIKU_SZABLONU, odczytajPlikSzablonu } from '../../dane/archiwum';
 import { UKLADY_TYLU, type UkladTylu } from '../../dane/rewers';
 import { UKLADY_STARTOWE, type UkladStartowy } from '../../dane/szablon';
-import { t } from '../../i18n';
+import { formatujLiczbe, t } from '../../i18n';
+import { wymiaryKarty } from '../../model/szablon';
 import { baza, utworzSzablonWBibliotece } from '../bazaUI';
 import { zapiszMiniatureWpisuSzablonu } from '../miniaturaRewersu';
 import {
@@ -27,6 +34,8 @@ function etykietaFormatu(id: IdFormatuKarty): string {
   switch (id) {
     case 'poker':
       return t('kreator.format.poker');
+    case 'bridge':
+      return t('kreator.format.bridge');
     case 'mini-euro':
       return t('kreator.format.mini-euro');
     case 'mini-us':
@@ -71,8 +80,32 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
   const [blad, ustawBlad] = useState<string>();
   const [trwa, ustawTrwa] = useState(false);
 
+  const [przody, ustawPrzody] = useState<
+    { id: string; nazwa: string; szer: number; wys: number }[]
+  >([]);
+
   const poleNazwyRef = useRef<HTMLInputElement>(null);
   const plikInputRef = useRef<HTMLInputElement>(null);
+
+  // „Rozmiar jak…” przy tyle: rozmiary przodów z „Moich szablonów”.
+  useEffect(() => {
+    let aktywny = true;
+    void baza()
+      .szablonyBiblioteki()
+      .then((lista) => {
+        if (!aktywny) return;
+        ustawPrzody(
+          lista
+            .filter((w) => w.rodzaj === 'awers' && w.szablon)
+            .map((w) => ({ id: w.id, nazwa: w.nazwa, ...wymiaryKarty(w.szablon!) }))
+            .sort((a, b) => a.nazwa.localeCompare(b.nazwa)),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      aktywny = false;
+    };
+  }, []);
 
   useEffect(() => {
     poleNazwyRef.current?.focus();
@@ -92,6 +125,28 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
     format === 'wlasny'
       ? { szer: wlasnaSzer, wys: wlasnaWys }
       : wymiaryDlaOrientacji(biezacyFormat.szer, biezacyFormat.wys, orientacja);
+
+  const rozmiarJak =
+    format === 'wlasny'
+      ? (przody.find((p) => p.szer === wlasnaSzer && p.wys === wlasnaWys)?.id ?? '')
+      : '';
+  const wybierzRozmiarJak = (id: string) => {
+    const p = przody.find((x) => x.id === id);
+    if (!p) return;
+    ustawFormat('wlasny');
+    ustawWlasnaSzer(p.szer);
+    ustawWlasnaWys(p.wys);
+    ustawOrientacje(p.szer > p.wys ? 'poziom' : 'pion');
+  };
+
+  /** Enter zatwierdza okno (poza przyciskami, polem pliku i listami wyboru). */
+  const enterZatwierdza = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+    const cel = e.target as HTMLElement;
+    if (cel.closest('button, select, textarea, a, input[type="file"]')) return;
+    e.preventDefault();
+    void utworz();
+  };
 
   const zmienOrientacje = (nowa: OrientacjaKarty) => {
     ustawOrientacje(nowa);
@@ -216,6 +271,7 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
         aria-modal="true"
         aria-label={t('nowySzablon.tytul')}
         data-testid="okno-nowy-szablon"
+        onKeyDown={enterZatwierdza}
       >
         <div className="np-naglowek">
           <div className="np-naglowek-lewa">
@@ -301,7 +357,7 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
                   </div>
                 </div>
 
-                <div className="np-siatka-6">
+                <div className="np-siatka-formatow">
                   {FORMATY_NOWEGO_PROJEKTU.map((f) => {
                     const aktywny = format === f.id;
                     const wym =
@@ -377,6 +433,19 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
                     <span className="np-strona-opis">{t('nowyProjekt.tylOpis')}</span>
                   </button>
                 </div>
+                {strona === 'tyl' && przody.length > 0 && (
+                  <label className="np-wlasny-pole np-rozmiar-jak">
+                    <span>{t('nowySzablon.rozmiarJak')}</span>
+                    <select value={rozmiarJak} onChange={(e) => wybierzRozmiarJak(e.target.value)}>
+                      <option value="">{t('nowySzablon.rozmiarJakWybierz')}</option>
+                      {przody.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {`${p.nazwa} (${formatujLiczbe(p.szer, 1)}×${formatujLiczbe(p.wys, 1)} mm)`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
 
               <div className="np-sekcja">

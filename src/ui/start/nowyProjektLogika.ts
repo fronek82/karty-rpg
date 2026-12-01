@@ -4,7 +4,8 @@
  */
 
 export type OrientacjaKarty = 'pion' | 'poziom';
-export type IdFormatuKarty = 'poker' | 'mini-euro' | 'mini-us' | 'tarot' | 'kwadrat' | 'wlasny';
+export type IdFormatuKarty =
+  'poker' | 'bridge' | 'mini-euro' | 'mini-us' | 'tarot' | 'kwadrat' | 'wlasny';
 
 export interface FormatKartyDef {
   id: IdFormatuKarty;
@@ -17,7 +18,9 @@ export interface FormatKartyDef {
 
 export const FORMATY_NOWEGO_PROJEKTU: readonly FormatKartyDef[] = [
   { id: 'poker', szer: 63, wys: 88, ikonaSzer: 24, ikonaWys: 34 },
-  { id: 'mini-euro', szer: 44, wys: 67, ikonaSzer: 17, ikonaWys: 26 },
+  { id: 'bridge', szer: 57, wys: 89, ikonaSzer: 22, ikonaWys: 34 },
+  // Mini Euro 44×68 mm – jak w `FORMATY_KART` (dane/szablon.ts).
+  { id: 'mini-euro', szer: 44, wys: 68, ikonaSzer: 17, ikonaWys: 26 },
   { id: 'mini-us', szer: 41, wys: 63, ikonaSzer: 16, ikonaWys: 25 },
   { id: 'tarot', szer: 70, wys: 120, ikonaSzer: 20, ikonaWys: 34 },
   { id: 'kwadrat', szer: 70, wys: 70, ikonaSzer: 26, ikonaWys: 26 },
