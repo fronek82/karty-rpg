@@ -294,6 +294,9 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  /* Miejsce na pasek przewijania zawsze zarezerwowane: podgląd nie zmienia szerokości,
+     gdy treść panelu (pola karty) przestaje się mieścić. */
+  scrollbar-gutter: stable;
   padding: 12px;
   display: flex;
   flex-direction: column;
