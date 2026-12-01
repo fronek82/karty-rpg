@@ -1644,6 +1644,10 @@ export const pl = {
   'karty.brakKart':
     'Ten projekt nie ma jeszcze kart. Kliknij szablon po lewej, żeby dodać pierwszą.',
   'karty.tylkoTyl': 'Ten projekt zawiera tylko tył karty „{nazwa}”.',
+  'karty.kolejnosc': 'Kolejność w druku',
+  'karty.wczesniej': 'Wcześniej',
+  'karty.pozniej': 'Później',
+  'karty.kolejnoscPodpowiedz': 'Kolejność kart w druku: przesuń zaznaczone karty o jedno miejsce',
   'karty.edytujTyl': 'Edytuj tył',
   'karty.rozmiar.tytul': 'Rozmiar tekstu',
   'karty.rozmiar.poziom': 'Zmieniam rozmiar dla',

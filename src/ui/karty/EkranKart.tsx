@@ -9,6 +9,7 @@ import {
   type NowaWersjaSzablonu,
 } from '../../dane/aktualizacjaSzablonu';
 import { czyProjektRewersowy } from '../../dane/baza';
+import { przesunWKolejnosci } from '../../dane/kartka';
 import { podzielNaCiagDalszy } from '../../dane/ciagDalszy';
 import { roleSzablonu, type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
 import { kolumnySzablonu, ustawDane, type KolumnaDanych } from '../../dane/edycja';
@@ -426,6 +427,24 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
         (podzial.resztaNieMiesci ? ` ${t('karty.ciagDalszyResztaNieMiesci')}` : ''),
       akcja: { etykieta: t('pasek.cofnij'), wykonaj: edycja.cofnij },
     });
+  };
+
+  /**
+   * Zaznaczone karty o jedno miejsce wcześniej lub później w swojej talii – ta kolejność trafia
+   * do druku (Druk rozwija karty talii po kolei).
+   */
+  const przesunWybrane = (kierunek: -1 | 1) => {
+    if (aktywneIds.length === 0) return;
+    zmien((p) => ({
+      ...p,
+      talie: p.talie.map((tl) => {
+        const ids = tl.karty.map((k) => k.id);
+        const nowe = przesunWKolejnosci(ids, aktywneIds, kierunek);
+        if (nowe === ids) return tl;
+        const poId = new Map(tl.karty.map((k) => [k.id, k] as const));
+        return { ...tl, karty: nowe.map((id) => poId.get(id)!) };
+      }),
+    }));
   };
 
   const usunWybrane = () => {
@@ -1342,6 +1361,32 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                   {opcjeTylu}
                 </select>
               </label>
+            )}
+            {wybraneWpisy.length > 0 && wszystkieWpisy.length > 1 && (
+              <div
+                className="karty-ui2-kolejnosc"
+                role="group"
+                aria-label={t('karty.kolejnosc')}
+                title={t('karty.kolejnoscPodpowiedz')}
+              >
+                <span>{t('karty.kolejnosc')}</span>
+                <button
+                  type="button"
+                  className="karty-ui2-przenies-btn"
+                  onClick={() => przesunWybrane(-1)}
+                  data-testid="karta-wczesniej"
+                >
+                  ↑ {t('karty.wczesniej')}
+                </button>
+                <button
+                  type="button"
+                  className="karty-ui2-przenies-btn"
+                  onClick={() => przesunWybrane(1)}
+                  data-testid="karta-pozniej"
+                >
+                  ↓ {t('karty.pozniej')}
+                </button>
+              </div>
             )}
             {wybraneWpisy.length > 0 && projekt.szablony.length > 1 && (
               <button

@@ -541,6 +541,23 @@ textarea.karty-ui2-komorka-input {
   background: var(--tlo-pasek);
 }
 
+/* Kolejność kart (w druku) w kroku Karty. */
+.karty-ui2-kolejnosc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.karty-ui2-kolejnosc > span {
+  flex: 1 0 auto;
+  font-weight: 700;
+}
+
+.karty-ui2-kolejnosc .karty-ui2-przenies-btn {
+  width: auto;
+}
+
 /* Rozmiar tekstu w kroku Karty. */
 .karty-ui2-rozmiary {
   display: flex;
