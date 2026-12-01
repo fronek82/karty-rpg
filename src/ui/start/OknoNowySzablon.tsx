@@ -81,7 +81,7 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
   const [trwa, ustawTrwa] = useState(false);
 
   const [przody, ustawPrzody] = useState<
-    { id: string; nazwa: string; szer: number; wys: number }[]
+    { id: string; nazwa: string; szer: number; wys: number; promien: number }[]
   >([]);
 
   const poleNazwyRef = useRef<HTMLInputElement>(null);
@@ -97,7 +97,12 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
         ustawPrzody(
           lista
             .filter((w) => w.rodzaj === 'awers' && w.szablon)
-            .map((w) => ({ id: w.id, nazwa: w.nazwa, ...wymiaryKarty(w.szablon!) }))
+            .map((w) => ({
+              id: w.id,
+              nazwa: w.nazwa,
+              ...wymiaryKarty(w.szablon!),
+              promien: w.szablon!.promienRogow ?? 0,
+            }))
             .sort((a, b) => a.nazwa.localeCompare(b.nazwa)),
         );
       })
@@ -227,6 +232,10 @@ export function OknoNowySzablon({ zamknij, onUtworzono }: OknoNowySzablonProps) 
           rodzaj: strona === 'przod' ? 'awers' : 'rewers',
           uklad,
           ukladTylu,
+          // „Rozmiar jak…” przy tyle kopiuje też zaokrąglenie rogów przodu.
+          ...(strona === 'tyl' && rozmiarJak
+            ? { promien: przody.find((p) => p.id === rozmiarJak)?.promien }
+            : {}),
         });
         zamknij();
         onUtworzono?.(wynik);

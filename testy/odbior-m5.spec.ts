@@ -4,13 +4,9 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { ADRES_CLAUDE_API } from '../src/dane/aiUklad';
 import { kliknijPobierzPdf, otworzDruk } from './pomoc';
 
-test.skip(
-  true,
-  'TYLKO STARY EKRAN (A3): odbiór M5 zaczyna od galerii online – tylko na dawnym ekranie #/wlasne, po przekierowaniu na Start niedostępne; decyzja właściciela (przenieść na Start albo usunąć)',
-);
-
 /**
- * M5-6: neutralny odbiór całego kamienia milowego M5 w PL i EN oraz w motywie jasnym i ciemnym:
+ * M5-6: neutralny odbiór całego kamienia milowego M5 w PL i EN oraz w motywie jasnym i ciemnym,
+ * nową ścieżką: Start → „Przykłady” → „Dodaj do moich szablonów” → „Zrób karty…” → krok Karty → Druk:
  * - kuratorowana galeria szablonów online z podglądem awersu i rewersu z silnika (M5-3),
  * - automatyczne czyszczenie tekstu wklejanego z PDF w polu karty (M5-1),
  * - opcjonalna niewidoczna warstwa tekstowa w PDF (3 Tr) weryfikowana przez pdfjs-dist (M5-4),
@@ -83,10 +79,11 @@ for (const en of [false, true]) {
         await route.abort();
       });
 
-      // 1. Kuratorowana galeria szablonów online z podglądem awersu + rewersu (M5-3).
-      await page.goto('./#/wlasne');
+      // 1. Kuratorowana galeria szablonów online z podglądem awersu + rewersu (M5-3) – Start → „Przykłady”.
+      await page.goto('./#/');
       await expect(page.locator('html')).toHaveAttribute('lang', jezyk);
       await expect(page.locator('html')).toHaveAttribute('data-theme', motyw);
+      await page.getByRole('tab', { name: en ? 'Examples' : 'Przykłady' }).click();
       const sekcja = page.locator('.galeria-online');
       await expect(sekcja.locator('[data-galeria-szablon]')).toHaveCount(5, { timeout: 15000 });
 
@@ -110,16 +107,24 @@ for (const en of [false, true]) {
         await page.screenshot({ path: `docs/obrazy/m5-6/${jezyk}-${motyw}.png` });
       }
 
-      // Utwórz projekt z szablonu galerii (działa dalej lokalnie).
-      await przedmiot.getByRole('button', { name: en ? 'Use template' : 'Użyj szablonu' }).click();
-      await expect(page).toHaveURL(/#\/projekt\//, { timeout: 15000 });
-      await expect(page.locator('.strona-kartki .warstwa').first()).toBeVisible({ timeout: 15000 });
+      // Szablon z galerii trafia do „Moich szablonów” (działa dalej lokalnie) → „Zrób karty…”.
+      await przedmiot
+        .getByRole('button', { name: en ? 'Add to my templates' : 'Dodaj do moich szablonów' })
+        .click();
+      await expect(page).toHaveURL(/#\/szablon\//, { timeout: 15000 });
+      await page.getByTestId('zrob-karty-z-szablonu').click();
+      await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/, { timeout: 15000 });
 
-      // 2. Dodaj kartę z pobranego szablonu i wklej tekst z PDF w polu opisu karty (M5-1).
-      await page.locator('.strona-kartki .slot').first().click();
-      await page.getByRole('menu').getByRole('menuitem').first().click();
+      // 2. Krok Karty: dodaj kartę z szablonu i wklej tekst z PDF w polu opisu (M5-1).
+      const pasek = page.getByRole('navigation', { name: en ? 'Add cards' : 'Dodaj karty' });
+      await expect(pasek).toBeVisible({ timeout: 15000 });
+      await pasek
+        .locator('[data-grupa="w-projekcie"]')
+        .getByRole('button', { name: 'Karta przedmiotu', exact: true })
+        .click();
+      await expect(page.getByTestId('kafelek-karty')).toHaveCount(1);
       const poleOpisu = page
-        .getByRole('complementary', { name: en ? 'Selected cards' : 'Zaznaczone karty' })
+        .getByRole('complementary', { name: en ? 'Card' : 'Karta', exact: true })
         .locator('textarea')
         .first();
       await expect(poleOpisu).toBeVisible();

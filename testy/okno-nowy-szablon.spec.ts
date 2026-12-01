@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { zapisano } from './pomoc';
 import { nowySzablon } from './szablonUI';
 
 /*
  * Etap 3.5 B: okno „Nowy szablon” – format Bridge, Mini Euro 44×68 mm, Enter zatwierdza okno,
- * „Rozmiar jak…” przy tyle (rozmiar przodu z „Moich szablonów”).
+ * „Rozmiar jak…” przy tyle (rozmiar i zaokrąglenie rogów przodu z „Moich szablonów”).
  */
 
 test('okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter i „Rozmiar jak…” przy tyle', async ({
@@ -13,6 +14,10 @@ test('okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter i „Rozmiar jak�
   await page.locator('#karta-szer').waitFor();
   await expect(page.locator('#karta-szer')).toHaveValue('57');
   await expect(page.locator('#karta-wys')).toHaveValue('89');
+  // Zaokrąglenie rogów przodu – „Rozmiar jak…” ma je skopiować do tyłu.
+  await page.locator('#karta-promien').fill('5');
+  await page.locator('#karta-promien').press('Tab');
+  await zapisano(page);
 
   await page.goto('./');
   await page.getByTestId('start-nowy-szablon').click();
@@ -39,4 +44,5 @@ test('okno „Nowy szablon”: Bridge, Mini Euro 44×68, Enter i „Rozmiar jak�
   await expect(page).toHaveURL(/#\/szablon\/[^/]+$/, { timeout: 15000 });
   await expect(page.locator('#karta-szer')).toHaveValue('57');
   await expect(page.locator('#karta-wys')).toHaveValue('89');
+  await expect(page.locator('#karta-promien')).toHaveValue('5');
 });

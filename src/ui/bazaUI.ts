@@ -343,6 +343,8 @@ export async function utworzSzablonWBibliotece(
     uklad?: UkladStartowy;
     /** Układ startowy tyłu (domyślnie pusta karta). */
     ukladTylu?: UkladTylu;
+    /** Zaokrąglenie rogów w mm (domyślnie 3; „Rozmiar jak…” kopiuje je z przodu). */
+    promien?: number;
   },
   bazaUrl: string = import.meta.env.BASE_URL,
 ): Promise<{ id: string; rodzaj: 'awers' | 'rewers'; nazwa: string }> {
@@ -362,7 +364,7 @@ export async function utworzSzablonWBibliotece(
   const nazwa =
     opcje.nazwa.trim() ||
     t(rodzaj === 'awers' ? 'nowySzablon.domyslnaNazwa' : 'nowySzablon.domyslnaNazwaTylu');
-  const ustawienia = { nazwa, szer, wys, promien: 3, tlo: DOMYSLNE_TLO_KARTY };
+  const ustawienia = { nazwa, szer, wys, promien: opcje.promien ?? 3, tlo: DOMYSLNE_TLO_KARTY };
   const dodany =
     rodzaj === 'awers'
       ? await baza().dodajSzablonDoBiblioteki(
