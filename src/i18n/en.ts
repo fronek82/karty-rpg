@@ -1646,7 +1646,8 @@ export const en: Slownik = {
   'karty.kolejnosc': 'Print order',
   'karty.wczesniej': 'Earlier',
   'karty.pozniej': 'Later',
-  'karty.kolejnoscPodpowiedz': 'Card order in print: move the selected cards by one place',
+  'karty.kolejnoscPodpowiedz':
+    'Card order in print: move the selected cards by one place. On a mixed-size sheet, the order is set in Print.',
   'karty.edytujTyl': 'Edit back',
   'karty.rozmiar.tytul': 'Text size',
   'karty.rozmiar.poziom': 'Change size for',

@@ -1647,7 +1647,8 @@ export const pl = {
   'karty.kolejnosc': 'Kolejność w druku',
   'karty.wczesniej': 'Wcześniej',
   'karty.pozniej': 'Później',
-  'karty.kolejnoscPodpowiedz': 'Kolejność kart w druku: przesuń zaznaczone karty o jedno miejsce',
+  'karty.kolejnoscPodpowiedz':
+    'Kolejność kart w druku: przesuń zaznaczone karty o jedno miejsce. Na kartce z mieszanymi rozmiarami kolejność ustawia się w Druku.',
   'karty.edytujTyl': 'Edytuj tył',
   'karty.rozmiar.tytul': 'Rozmiar tekstu',
   'karty.rozmiar.poziom': 'Zmieniam rozmiar dla',

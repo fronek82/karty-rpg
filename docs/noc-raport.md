@@ -216,5 +216,6 @@ po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędó
    dodany wiersz „Kolejność w druku” („↑ Wcześniej” / „↓ Później”, przesuwa zaznaczone karty
    w ich talii, `przesunWKolejnosci`) w prawym panelu. Na kartce z mieszanymi rozmiarami działa
    jak dotąd: „Od największych” ignoruje kolejność, „Własna” – przeciąganie w Druku (#203).
-   Przeciągania kafelków w kroku Karty nie dodałem (przyciski wystarczą, mniej ryzyka z zaznaczaniem).
+   Wiersz widać tylko przy jawnym zaznaczeniu i bez wyszukiwania/filtra szablonu (inaczej karta
+   zamieniałaby się z ukrytą sąsiadką). Przeciągania kafelków nie dodałem (przyciski wystarczą).
    Instrukcja PL/EN uzupełniona. Test: `testy/kolejnosc-kart.spec.ts`.
