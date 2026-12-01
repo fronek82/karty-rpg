@@ -1080,8 +1080,6 @@ export const pl = {
   'lista.zaznaczEtykieta': 'Zaznacz „{nazwa}”',
   'lista.zaznaczono': 'Zaznaczono: {n}',
   'lista.usunZaznaczone': 'Usuń zaznaczone',
-  'lista.pominietoUzywane':
-    'Nie usunięto: {nazwy} – używają tego karty projektu. Usuń najpierw projekt (szablon zostanie w „Moich szablonach”) albo zmień szablon kart.',
   'pasek.usunieto': 'Usunięto: {nazwa}',
   'pasek.przywrocono': 'Przywrócono „{nazwa}”.',
   'pasek.cofnij': 'Cofnij',
@@ -1646,6 +1644,11 @@ export const pl = {
   'karty.brakKart':
     'Ten projekt nie ma jeszcze kart. Kliknij szablon po lewej, żeby dodać pierwszą.',
   'karty.tylkoTyl': 'Ten projekt zawiera tylko tył karty „{nazwa}”.',
+  'karty.kolejnosc': 'Kolejność w druku',
+  'karty.wczesniej': 'Wcześniej',
+  'karty.pozniej': 'Później',
+  'karty.kolejnoscPodpowiedz':
+    'Kolejność kart w druku: przesuń zaznaczone karty o jedno miejsce. Na kartce z mieszanymi rozmiarami kolejność ustawia się w Druku.',
   'karty.edytujTyl': 'Edytuj tył',
   'karty.rozmiar.tytul': 'Rozmiar tekstu',
   'karty.rozmiar.poziom': 'Zmieniam rozmiar dla',

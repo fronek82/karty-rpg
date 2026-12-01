@@ -317,17 +317,14 @@ export function ListaProjektow({
     if (cele.length === 0) return;
     naglowek.current?.focus();
     void wykonaj(async () => {
-      const { przywroc, usuniete, pominiete } = await usunZCofaniem(cele);
+      const { przywroc } = await usunZCofaniem(cele);
       ustawStatus('');
       zakonczZaznaczanie();
-      if (pominiete.length)
-        ustawBlad(t('lista.pominietoUzywane', { nazwy: pominiete.map(nazwaCelu).join(', ') }));
-      if (!usuniete.length) return;
-      const jeden = usuniete.length === 1 ? nazwaCelu(usuniete[0]!) : undefined;
+      const jeden = cele.length === 1 ? nazwaCelu(cele[0]!) : undefined;
       pokaz({
         tekst: jeden
           ? t('pasek.usunieto', { nazwa: jeden })
-          : tn('pasek.usunietoWiele', usuniete.length),
+          : tn('pasek.usunietoWiele', cele.length),
         akcja: {
           etykieta: t('pasek.cofnij'),
           wykonaj: () => {
@@ -337,7 +334,7 @@ export function ListaProjektow({
               wyrenderowaneKarty.current.clear();
               return jeden
                 ? t('pasek.przywrocono', { nazwa: jeden })
-                : tn('pasek.przywroconoWiele', usuniete.length);
+                : tn('pasek.przywroconoWiele', cele.length);
             });
           },
         },

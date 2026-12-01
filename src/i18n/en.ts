@@ -1084,8 +1084,6 @@ export const en: Slownik = {
   'lista.zaznaczEtykieta': 'Select “{nazwa}”',
   'lista.zaznaczono': 'Selected: {n}',
   'lista.usunZaznaczone': 'Delete selected',
-  'lista.pominietoUzywane':
-    'Not deleted: {nazwy} – cards of a project use it. Delete the project first (the template stays in “My templates”) or change the cards’ template.',
   'pasek.usunieto': 'Deleted: {nazwa}',
   'pasek.przywrocono': 'Restored “{nazwa}”.',
   'pasek.cofnij': 'Undo',
@@ -1645,6 +1643,11 @@ export const en: Slownik = {
   'karty.brakKart':
     'No cards in this project yet. Click a template on the left to add the first one.',
   'karty.tylkoTyl': 'This project only contains the card back “{nazwa}”.',
+  'karty.kolejnosc': 'Print order',
+  'karty.wczesniej': 'Earlier',
+  'karty.pozniej': 'Later',
+  'karty.kolejnoscPodpowiedz':
+    'Card order in print: move the selected cards by one place. On a mixed-size sheet, the order is set in Print.',
   'karty.edytujTyl': 'Edit back',
   'karty.rozmiar.tytul': 'Text size',
   'karty.rozmiar.poziom': 'Change size for',

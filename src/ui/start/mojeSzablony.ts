@@ -39,33 +39,23 @@ export const nazwaCelu = (cel: CelUsuniecia) => cel.projekt.nazwa;
 /** Projekt w bazie, którego dotyczy usunięcie (do migawki „Cofnij”). */
 export const projektCelu = (cel: CelUsuniecia) => cel.projekt.id;
 
-/** Usuwa projekt (jego szablony i rewersy zostają w „Moich szablonach”). */
-export async function usunCel(cel: CelUsuniecia): Promise<boolean> {
-  await baza().usunProjekt(cel.projekt.id);
-  return true;
-}
-
 /**
- * Usuwa elementy po kolei i zwraca migawkę stanu sprzed usunięcia – `przywroc` odtwarza wszystkie
- * naraz (z miniaturami, rewersami i powiązaniami). Po błędzie w trakcie przywraca to, co usunięto.
- * `usuniete` / `pominiete` – elementy usunięte i pominięte (szablony używane przez karty).
+ * Usuwa projekty po kolei (ich szablony i rewersy zostają w „Moich szablonach”) i zwraca migawkę
+ * stanu sprzed usunięcia – `przywroc` odtwarza wszystkie naraz (z miniaturami, rewersami
+ * i powiązaniami). Po błędzie w trakcie przywraca to, co usunięto.
  */
-export async function usunZCofaniem(cele: readonly CelUsuniecia[]): Promise<{
-  przywroc: () => Promise<void>;
-  usuniete: CelUsuniecia[];
-  pominiete: CelUsuniecia[];
-}> {
+export async function usunZCofaniem(
+  cele: readonly CelUsuniecia[],
+): Promise<{ przywroc: () => Promise<void> }> {
   const migawka = await baza().migawka(cele.map(projektCelu));
   const przywroc = () => baza().przywroc(migawka);
-  const usuniete: CelUsuniecia[] = [];
-  const pominiete: CelUsuniecia[] = [];
   try {
-    for (const cel of cele) ((await usunCel(cel)) ? usuniete : pominiete).push(cel);
+    for (const cel of cele) await baza().usunProjekt(cel.projekt.id);
   } catch (e) {
     await przywroc().catch(() => undefined);
     throw e;
   }
-  return { przywroc, usuniete, pominiete };
+  return { przywroc };
 }
 
 /** Brakujące miniatury kart do dorysowania (awers lub rewers konkretnego projektu). */
