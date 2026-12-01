@@ -144,17 +144,6 @@ export interface WpisBibliotekiGlobalnej {
   nazwa: string;
 }
 
-export interface WpisRewersuZProjektu {
-  projektId: string;
-  projektNazwa?: string;
-  zmieniono?: string;
-  rewersId: string;
-  nazwa: string;
-  /** Klucz treści (`kluczTresciSzablonu`) – identyczne kopie mają ten sam. */
-  kluczTresci: string;
-  projektRewersowy?: boolean;
-}
-
 export interface WpisAwersuZProjektu {
   projektId: string;
   projektNazwa: string;
@@ -853,28 +842,6 @@ export class BazaProjektow {
       await paczkiBiblioteki.put({ id, dane: bajty });
     });
     return id;
-  }
-
-  /** Lista rewersów zapisanych w innych projektach w tej przeglądarce (także starszych sprzed biblioteki). */
-  async rewersyZProjektow(pomijajProjektId?: string): Promise<WpisRewersuZProjektu[]> {
-    const wpisy = await this.db.projekty.orderBy('zmieniono').reverse().toArray();
-    const wynik: WpisRewersuZProjektu[] = [];
-    for (const w of wpisy) {
-      if (pomijajProjektId && w.id === pomijajProjektId) continue;
-      const projektRewersowy = czyProjektRewersowy(w.projekt);
-      for (const r of w.projekt.rewersy ?? []) {
-        wynik.push({
-          projektId: w.id,
-          projektNazwa: w.projekt.nazwa,
-          zmieniono: w.zmieniono,
-          rewersId: r.id,
-          nazwa: r.nazwa,
-          kluczTresci: kluczTresciSzablonu(r),
-          projektRewersowy,
-        });
-      }
-    }
-    return wynik;
   }
 
   /**

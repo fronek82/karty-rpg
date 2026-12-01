@@ -56,19 +56,6 @@ async function doTyluWProjekcie(page: Page) {
   return page.url();
 }
 
-/**
- * TYLKO STARY EDYTOR (A3): dawny kreator tyłu `#/wlasne/nowy/rewers` – „projekt samego tyłu”
- * i „Rozmiar jak w szablonie” w kreatorze tyłu ma tylko on.
- */
-async function staryKreatorTylu(page: Page, nazwa: string, format: string) {
-  await page.goto('./#/wlasne/nowy/rewers');
-  await page.getByLabel('Nazwa tyłu').fill(nazwa);
-  await page.locator('label.format', { hasText: format }).click();
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/rewers\//, { timeout: 15000 });
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-}
-
 const listaRozmiaru = (page: Page) => page.getByLabel('Rozmiar jak w szablonie');
 
 /** Wybiera w „Rozmiar jak w szablonie” pozycję zaczynającą się od nazwy. */
@@ -151,44 +138,6 @@ test('nowy tył przez kreator → nowy przód z rozmiarem tego tyłu (pola zablo
   await expect(
     tyly.getByLabel('Domyślny tył talii').locator('option', { hasText: 'Tył talii A' }),
   ).toHaveCount(1);
-});
-
-test('najpierw przód, potem tył z rozmiarem z przodu; „Odblokuj” pozwala zmienić pola', async ({
-  page,
-}) => {
-  test.skip(
-    true,
-    'TYLKO STARY EDYTOR (A3): dawny kreator tyłu #/wlasne/nowy/rewers – po przekierowaniu niedostępny; decyzja właściciela („Rozmiar jak w szablonie” i „Odblokuj” w kreatorze tyłu)',
-  );
-  await page.goto('./#/wlasne/nowy/awers');
-  await page.getByLabel('Nazwa szablonu').fill('Potwory');
-  await page.locator('label.format', { hasText: 'Tarot' }).click();
-  await page.getByRole('button', { name: 'poziomo', exact: true }).click();
-  await page.locator('label.uklad', { hasText: 'Tytuł i opis' }).click();
-  await page.getByRole('button', { name: /Dalej: układ pól/ }).click();
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-  await zapisano(page);
-
-  await page.goto('./#/wlasne/nowy/rewers');
-  await expect(
-    listaRozmiaru(page).locator('optgroup[label="Przody"] option', { hasText: 'Potwory' }),
-  ).toHaveText('Potwory – 120×70 mm');
-  await jakWSzablonie(page, 'Potwory');
-  // W kreatorze tyłu nie ma przypisywania (tył przypisuje się do przodów osobno).
-  await expect(page.getByLabel('Przypisz ten tył do szablonu')).toHaveCount(0);
-  await expect(page.getByLabel('Szerokość (mm)')).toHaveValue('120');
-  await expect(page.getByLabel('Wysokość (mm)')).toBeDisabled();
-  await page.getByRole('button', { name: 'Odblokuj' }).click();
-  await expect(page.getByText(/Skopiowane z:/)).toHaveCount(0);
-  await page.getByLabel('Wysokość (mm)').fill('75');
-  await expect(page.locator('.kreator-podglad')).toContainText('120×75 mm');
-  await page.locator('label.uklad', { hasText: 'Wzór na całą kartę' }).click();
-  await page.getByRole('button', { name: /Dalej: edytor tyłu/ }).click();
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('#karta-szer')).toHaveValue('120');
-  await expect(page.locator('#karta-wys')).toHaveValue('75');
-  // Wzór na całą kartę z kreatora (romby w kolorze kontrastowym do tła).
-  await expect(page.locator('.karta-podgladu svg path[stroke="#000000"]').first()).toBeAttached();
 });
 
 test('tył: pusty stan na podglądzie i w drzewie, wzór SVG z biblioteki jak na przodzie', async ({
@@ -366,24 +315,4 @@ test('tył: pole o nazwie pola przodu pokazuje i zmienia wartość przykładową
   await expect(panel(page).getByLabel('Wartość przykładowa', { exact: true })).toHaveValue(
     'Tarcza',
   );
-});
-
-test('projekt samego tyłu z listy otwiera krok Karty z linkiem do edycji tyłu', async ({
-  page,
-}) => {
-  test.skip(
-    true,
-    'TYLKO STARY EDYTOR (A3): dawny kreator tyłu #/wlasne/nowy/rewers – po przekierowaniu niedostępny; decyzja właściciela („projekt samego tyłu” tworzy tylko on; krok Karty dalej obsługuje takie projekty z bazy)',
-  );
-  // TYLKO STARY EDYTOR (A3): „projekt samego tyłu” tworzy tylko dawny kreator tyłu.
-  await staryKreatorTylu(page, 'Tył samodzielny', 'Standard / Poker');
-  await page.goto('./#/');
-  const kafelek = page.locator('.kafelek-projektu', { hasText: 'Tył samodzielny' });
-  await kafelek.getByRole('link', { name: 'Tył samodzielny' }).click();
-  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/karty$/);
-  const tyl = page.getByTestId('tyl-samodzielny');
-  await expect(tyl).toContainText('Ten projekt zawiera tylko tył karty „Tył samodzielny”.');
-  await tyl.getByRole('link', { name: 'Edytuj tył' }).click();
-  await expect(page).toHaveURL(/#\/projekt\/[^/]+\/rewers\//);
-  await expect(drzewo(page)).toBeVisible({ timeout: 15000 });
 });

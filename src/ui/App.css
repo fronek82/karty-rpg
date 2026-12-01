@@ -91,11 +91,6 @@ a:hover {
   color: var(--tekst-przygaszony);
 }
 
-.okruszki {
-  margin-bottom: 1rem;
-  font-size: 0.9rem;
-}
-
 .ukryte {
   position: absolute;
   width: 1px;
@@ -293,28 +288,10 @@ a.pasek-menu span {
   font-size: 0.82rem;
 }
 
-.pasek-menu.pasek-wlasne-2 {
-  --krok-tlo: var(--krok-wlasne-2);
-  background: var(--krok-tlo);
-  color: var(--krok-tekst);
-}
-
 .pasek-menu.pasek-wlasne-4 {
   --krok-tlo: var(--krok-wlasne-4);
   background: var(--krok-tlo);
   color: var(--krok-tekst);
-}
-
-.pasek-menu.pasek-awers {
-  --krok-tlo: var(--strona-awers);
-  background: var(--krok-tlo);
-  color: var(--strona-tekst);
-}
-
-.pasek-menu.pasek-rewers {
-  --krok-tlo: var(--strona-rewers);
-  background: var(--krok-tlo);
-  color: var(--strona-tekst);
 }
 
 /* Przyciemnienie wyłącznie tła (bez filter), dzięki czemu napis zachowuje czytelność. */
@@ -442,27 +419,6 @@ button.glowny:active:not(:disabled) {
   margin: 0;
 }
 
-.wybor-kolumny {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-@media (min-width: 900px) {
-  .wybor-kolumny {
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 2rem;
-  }
-
-  /* Menu zostaje na widoku przy przewijaniu grup; górny odstęp wyrównuje pierwszy przycisk do kart po prawej. */
-  .wybor-kolumny > .start-menu {
-    position: sticky;
-    top: 1rem;
-    padding-top: 1.5rem;
-  }
-}
-
 /* Skróty w lewym menu to przyciski (nie linki) – ten sam wygląd co paski startu. */
 button.pasek-menu {
   display: block;
@@ -578,45 +534,6 @@ button.pasek-menu[aria-current='true']:focus-visible {
 .miniatura-karty > .szkielet {
   display: flex;
   justify-content: center;
-}
-
-.rozmiar-pustej {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-  color: var(--tekst-przygaszony);
-  pointer-events: none;
-}
-
-/* „Moje szablony” na ekranie „Stwórz własne karty”: nagłówek z „Pokaż wszystkie” i miniatury z bazy. */
-.naglowek-moich {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem 1rem;
-  margin-bottom: 0.8rem;
-}
-
-.naglowek-moich h2 {
-  margin: 0;
-}
-
-.miniatura-karty > img.miniatura-wlasna {
-  max-width: 100%;
-  max-height: var(--wysokosc-karty);
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  box-shadow: var(--cien);
-}
-
-.miniatura-karty > .bez-miniatury {
-  font-size: 3rem;
-  color: var(--tekst-przygaszony);
 }
 
 /* Kafelek podglądu – jeden przycisk: kartka z silnika, nazwa i podpowiedź. */
@@ -903,32 +820,11 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   outline-offset: 1px;
 }
 
-.kafelek-projektu .bez-miniatury {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  justify-content: center;
-  font-size: 3rem;
-  color: var(--tekst-przygaszony);
-}
-
 .naglowek-kafelka-projektu {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-.znacznik-strony-karty {
-  flex-shrink: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.2;
-  padding: 0.16rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  color: var(--strona-tekst);
-  background: var(--strona-awers);
 }
 
 .znacznik-strony-karty-awers {
@@ -3028,46 +2924,6 @@ button.maly {
 .galeria-url-pole {
   flex: 1 1 18rem;
   margin: 0;
-}
-
-/* Opisy stron karty (Awers / Rewers) w kroku wyboru strony. */
-.opisy-stron-karty {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.25rem;
-  margin-top: 1.25rem;
-}
-
-.opis-strony-karty {
-  margin: 0;
-  padding: 1.15rem 1.25rem;
-  background: var(--tlo-panelu);
-  border: 1px solid var(--obramowanie);
-  border-radius: 8px;
-}
-
-.opis-strony-karty h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-  color: var(--tytul);
-}
-
-.opis-strony-karty p {
-  margin: 0 0 0.75rem;
-  font-size: 0.94rem;
-  line-height: 1.5;
-  color: var(--tekst);
-}
-
-.opis-strony-karty ul {
-  margin: 0;
-  padding-left: 1.2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--tekst-przygaszony);
 }
 
 /* Okna modalne wgrywania czcionek i obrazów z górnego menu Ustawienia. */

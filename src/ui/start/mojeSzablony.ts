@@ -1,82 +1,8 @@
-import {
-  kluczMiniaturyRewersu,
-  kluczMiniaturySzablonu,
-  type PodsumowanieProjektu,
-  type WpisAwersuZProjektu,
-  type WpisRewersuZProjektu,
-} from '../../dane/baza';
-import { usunRewers } from '../../dane/rewers';
+import type { PodsumowanieProjektu } from '../../dane/baza';
 import { baza } from '../bazaUI';
 
-/** Pozycja „Moich szablonów”: szablon awersu albo rewers zapisany w którymś projekcie. */
-export type PozycjaSzablonu =
-  | {
-      klucz: string;
-      rodzaj: 'awers';
-      nazwa: string;
-      zmieniono: string;
-      href: string;
-      awers: WpisAwersuZProjektu;
-      szablonPodglad: { projektId: string; szablonId: string };
-    }
-  | {
-      klucz: string;
-      rodzaj: 'rewers';
-      nazwa: string;
-      zmieniono: string;
-      href: string;
-      rewers: WpisRewersuZProjektu;
-      rewersPodglad: { projektId: string; rewersId: string };
-    };
-
-/** Element listy do usunięcia: projekt („Moje projekty”) albo szablon/rewers („Moje szablony”). */
-export type CelUsuniecia =
-  | { rodzaj: 'projekt'; projekt: PodsumowanieProjektu }
-  | { rodzaj: 'szablon'; pozycja: PozycjaSzablonu };
-
-/** Pozycje „Moich szablonów” od najnowszej zmiany; identyczne kopie rewersów – raz. */
-export function pozycjeSzablonow(
-  awersy: readonly WpisAwersuZProjektu[],
-  rewersy: readonly WpisRewersuZProjektu[],
-): PozycjaSzablonu[] {
-  const wynik: PozycjaSzablonu[] = [];
-  for (const a of awersy) {
-    wynik.push({
-      klucz: kluczMiniaturySzablonu(a.projektId, a.szablonId),
-      rodzaj: 'awers',
-      nazwa: a.szablonNazwa,
-      zmieniono: a.zmieniono ?? '',
-      href: `#/projekt/${encodeURIComponent(a.projektId)}/szablon/${encodeURIComponent(a.szablonId)}`,
-      awers: a,
-      szablonPodglad: { projektId: a.projektId, szablonId: a.szablonId },
-    });
-  }
-  // Pomijamy tylko identyczne kopie; rewersy o tej samej nazwie i innej treści zostają.
-  const widzianeRewersy = new Set<string>();
-  for (const r of rewersy) {
-    if (widzianeRewersy.has(r.kluczTresci)) continue;
-    widzianeRewersy.add(r.kluczTresci);
-    wynik.push({
-      klucz: kluczMiniaturyRewersu(r.projektId, r.rewersId),
-      rodzaj: 'rewers',
-      nazwa: r.nazwa,
-      zmieniono: r.zmieniono ?? '',
-      href: `#/projekt/${encodeURIComponent(r.projektId)}/rewers/${encodeURIComponent(r.rewersId)}`,
-      rewers: r,
-      rewersPodglad: { projektId: r.projektId, rewersId: r.rewersId },
-    });
-  }
-  return wynik.sort((a, b) => b.zmieniono.localeCompare(a.zmieniono));
-}
-
-/** Wczytuje pozycje „Moich szablonów” z bazy. */
-export async function wczytajPozycjeSzablonow(): Promise<PozycjaSzablonu[]> {
-  const [a, r] = await Promise.all([
-    baza().szablonyAwersowZProjektow(),
-    baza().rewersyZProjektow(),
-  ]);
-  return pozycjeSzablonow(a, r);
-}
+/** Element listy do usunięcia: projekt („Moje projekty”). */
+export type CelUsuniecia = { rodzaj: 'projekt'; projekt: PodsumowanieProjektu };
 
 export type Sortowanie = 'zmiana-nowe' | 'zmiana-stare' | 'nazwa-az' | 'nazwa-za';
 export const SORTOWANIA: readonly Sortowanie[] = [
@@ -108,57 +34,14 @@ export function filtrujISortuj<T extends { nazwa: string; zmieniono: string }>(
   return wynik.sort(porownaj[sortowanie]);
 }
 
-export const nazwaCelu = (cel: CelUsuniecia) =>
-  cel.rodzaj === 'projekt' ? cel.projekt.nazwa : cel.pozycja.nazwa;
+export const nazwaCelu = (cel: CelUsuniecia) => cel.projekt.nazwa;
 
 /** Projekt w bazie, którego dotyczy usunięcie (do migawki „Cofnij”). */
-export const projektCelu = (cel: CelUsuniecia) =>
-  cel.rodzaj === 'projekt'
-    ? cel.projekt.id
-    : cel.pozycja.rodzaj === 'rewers'
-      ? cel.pozycja.rewers.projektId
-      : cel.pozycja.awers.projektId;
+export const projektCelu = (cel: CelUsuniecia) => cel.projekt.id;
 
-/**
- * Usuwa projekt (jego szablony i rewersy zostają w „Moich szablonach”) albo jeden szablon/rewers
- * (samodzielny projekt szablonu znika w całości). Szablonu awersu, którego używają karty projektu,
- * nie usuwa (projekt by się zepsuł) – zwraca wtedy `false`.
- */
+/** Usuwa projekt (jego szablony i rewersy zostają w „Moich szablonach”). */
 export async function usunCel(cel: CelUsuniecia): Promise<boolean> {
-  if (cel.rodzaj === 'projekt') {
-    await baza().usunProjekt(cel.projekt.id);
-    return true;
-  }
-  const poz = cel.pozycja;
-  // Przy usuwaniu zbiorczym projekt mógł zniknąć razem z poprzednim elementem.
-  if (!(await baza().istnieje(projektCelu(cel)))) return true;
-  if (poz.rodzaj === 'rewers') {
-    const { projekt, zasoby } = await baza().wczytaj(poz.rewers.projektId);
-    if (poz.rewers.projektRewersowy && (projekt.rewersy?.length ?? 0) <= 1) {
-      await baza().usun(poz.rewers.projektId);
-      return true;
-    }
-    await baza().zapisz(usunRewers(projekt, poz.rewers.rewersId), zasoby);
-    await baza()
-      .usunMiniature(poz.klucz)
-      .catch(() => undefined);
-    return true;
-  }
-  const { projekt, zasoby } = await baza().wczytaj(poz.awers.projektId);
-  const karty = projekt.talie.flatMap((tl) => tl.karty);
-  if (karty.some((k) => k.szablonId === poz.awers.szablonId)) return false;
-  if (projekt.szablony.length <= 1 && (projekt.rewersy?.length ?? 0) === 0 && !karty.length) {
-    await baza().usun(poz.awers.projektId);
-    return true;
-  }
-  const reszta = projekt.szablony.filter((s) => s.id !== poz.awers.szablonId);
-  await baza().zapisz(
-    { ...projekt, zmieniono: new Date().toISOString(), szablony: reszta },
-    zasoby,
-  );
-  await baza()
-    .usunMiniature(poz.klucz)
-    .catch(() => undefined);
+  await baza().usunProjekt(cel.projekt.id);
   return true;
 }
 
@@ -189,11 +72,6 @@ export async function usunZCofaniem(cele: readonly CelUsuniecia[]): Promise<{
 export type BrakujacaMiniatura =
   | { rodzaj: 'rewers'; klucz: string; projektId: string; rewersId: string }
   | { rodzaj: 'szablon'; klucz: string; projektId: string; szablonId: string };
-
-export const brakujacaDlaPozycji = (poz: PozycjaSzablonu): BrakujacaMiniatura =>
-  poz.rodzaj === 'rewers'
-    ? { rodzaj: 'rewers', klucz: poz.klucz, ...poz.rewersPodglad }
-    : { rodzaj: 'szablon', klucz: poz.klucz, ...poz.szablonPodglad };
 
 /**
  * Rysuje i zapisuje brakujące miniatury (silnik ładowany leniwie). Błędy pojedynczych miniatur są

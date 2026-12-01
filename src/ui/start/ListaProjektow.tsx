@@ -52,12 +52,6 @@ export function zapiszZakladkeStart(z: ZakladkaStart) {
   }
 }
 
-/** Otwiera ekran startowy na zakładce „Moje szablony” (np. „Pokaż wszystkie”). */
-export function pokazMojeSzablony() {
-  zapiszZakladkeStart('szablony');
-  window.location.hash = '#/';
-}
-
 const komunikat = (e: unknown) =>
   e instanceof BladDanych
     ? e.message
