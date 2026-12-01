@@ -50,6 +50,7 @@ import { NaglowekProjektu, type DefinicjaKroku, type StanZapisuUi2 } from '../ui
 import { PasekBoczny, type GrupaPaskaBocznego } from '../ui2/PasekBoczny';
 import type { ProjektWEdycji } from '../useProjekt';
 import { useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
+import { czyWklejanieWToku, obsluzWklejenieZPdf } from '../wklejaniePdfUI';
 import { useZgodnoscTylu } from '../zgodnoscTylu';
 import { OknoAktualizacjiSzablonu } from './OknoAktualizacjiSzablonu';
 import { OknoPrzeniesieniaKart } from './OknoPrzeniesieniaKart';
@@ -441,9 +442,11 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   };
 
   const zmienPoleKarty = (wpis: WpisKarty, klucz: string, wartosc: string) => {
-    zmien((p) => ustawDane(p, wpis.talia.id, wpis.karta.id, klucz, wartosc), {
-      klucz: `karty:${wpis.karta.id}:${klucz}`,
-    });
+    // Wklejenie tekstu z PDF to osobny krok historii (bez łączenia z pisaniem).
+    zmien(
+      (p) => ustawDane(p, wpis.talia.id, wpis.karta.id, klucz, wartosc),
+      czyWklejanieWToku() ? undefined : { klucz: `karty:${wpis.karta.id}:${klucz}` },
+    );
   };
 
   const zmienKopie = (wpis: WpisKarty, nowaIlosc: number) => {
@@ -1399,6 +1402,19 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
                             kluczRozmiaru={`karty:${aktywnyWpis.karta.szablonId}:${kol.klucz}`}
                             rows={2}
                             {...wspolne}
+                            onPaste={(e) =>
+                              obsluzWklejenieZPdf(e, (v) =>
+                                zmien((p) =>
+                                  ustawDane(
+                                    p,
+                                    aktywnyWpis.talia.id,
+                                    aktywnyWpis.karta.id,
+                                    kol.klucz,
+                                    v,
+                                  ),
+                                ),
+                              )
+                            }
                           />
                         ) : (
                           <input type="text" {...wspolne} />
