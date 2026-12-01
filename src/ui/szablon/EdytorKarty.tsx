@@ -223,18 +223,8 @@ export const STRONY: Record<StronaKarty, KonfiguracjaStrony> = {
     miniatura: 'rewers',
     bezDanych: true,
     rodzajeDodaj: RODZAJE_REWERSU,
-    adresPowrotu: (p, id) => {
-      const r = p.rewersy?.find((x) => x.id === id);
-      // Projekt samego tyłu (z kreatora) – powrót do wyboru nowego szablonu.
-      return r &&
-        czyProjektWlasny(p) &&
-        p.talie.every((tl) => tl.karty.length === 0) &&
-        p.szablony.length === 1 &&
-        p.szablony[0]!.korzen.dzieci.length === 0 &&
-        p.nazwa === r.nazwa
-        ? '#/wlasne/nowy'
-        : `#/projekt/${encodeURIComponent(p.id)}/drukuj`;
-    },
+    // Edytor tyłu w projekcie działa tylko dla projektów gry (A3).
+    adresPowrotu: (p) => `#/projekt/${encodeURIComponent(p.id)}/drukuj`,
     teksty: () => ({
       brak: t('rewers.brak'),
       tytul: t('rewers.tytulEdytora'),

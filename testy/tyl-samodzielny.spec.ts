@@ -38,6 +38,12 @@ test('„Edytuj tył” w projekcie samego tyłu otwiera oryginał w Moich szabl
   await page.getByTestId('edytuj-tyl-samodzielny').click();
   await expect(page).toHaveURL(/#\/szablon\/[^/?]+\?powrot=/);
   await expect(page).not.toHaveURL(/rewers/);
+  const pierwszy = page.url().split('?')[0];
+  // Drugie wejście trafia do tego samego oryginału (po `zrodlo`), bez nowej kopii.
+  await page.goto('./#/projekt/sam-tyl/karty');
+  await page.getByTestId('edytuj-tyl-samodzielny').click();
+  await expect(page).toHaveURL(/#\/szablon\//);
+  expect(page.url().split('?')[0]).toBe(pierwszy);
   // Dawny adres edytora tyłu w projekcie prowadzi do kroku Karty.
   await page.goto(`./#/projekt/sam-tyl/rewers/${projekt.rewersy![0]!.id}`);
   await expect(page).toHaveURL(/#\/projekt\/sam-tyl\/karty$/);

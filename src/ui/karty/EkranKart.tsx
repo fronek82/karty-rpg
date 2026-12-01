@@ -740,8 +740,10 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
    * do projektu przez „Aktualizuj karty”.
    */
   const otworzTylWMoichSzablonach = async (r: Rewers) => {
-    if (r.zrodlo?.id && wpisyPoId.has(r.zrodlo.id)) {
-      window.location.hash = `#/szablon/${encodeURIComponent(r.zrodlo.id)}?powrot=${powrotKarty}`;
+    // Odczyt z bazy, nie z listy `wpisyPoId` – ta mogła się jeszcze nie wczytać (duplikat tyłu).
+    const oryginal = r.zrodlo?.id ? await baza().szablonBiblioteki(r.zrodlo.id) : undefined;
+    if (oryginal?.rodzaj === 'rewers') {
+      window.location.hash = `#/szablon/${encodeURIComponent(oryginal.id)}?powrot=${powrotKarty}`;
       return;
     }
     const byloNiezapisane = edycja.niezapisane;
