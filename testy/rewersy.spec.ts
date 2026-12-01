@@ -1,16 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { kontrastObrysu, kontrastTekstu } from './kontrastUI';
-import {
-  dodaj,
-  kartaWKrokuKart,
-  kreatorSzablonu,
-  nazwij,
-  nowySzablon,
-  panel,
-  sekcja,
-  zaznacz,
-} from './szablonUI';
-import { otworzDruk, otworzUstawieniaAplikacji, rozwinSekcje, zapisano } from './pomoc';
+import { dodaj, nazwij, nowySzablon, panel, sekcja, zaznacz } from './szablonUI';
+import { otworzUstawieniaAplikacji, zapisano } from './pomoc';
 
 /**
  * M4-2: Edycja warstwowego rewersu (4 tryby tła, czcionki, ramki, grafika SVG, przyciąganie,
@@ -145,94 +136,6 @@ test('edytor rewersu: 4 tryby tła, czcionki, ramka, grafika SVG, przyciąganie,
     .toEqual(elementyPo);
 
   await zapisano(page);
-});
-
-test('przypisania rewersu na 3 poziomach (talia -> szablon -> karta), duplikowanie, usuwanie i i18n EN', async ({
-  page,
-}) => {
-  await kreatorSzablonu(page, {
-    nazwa: 'Szablon talii',
-    format: 'Poker',
-    uklad: 'Swobodny',
-  });
-  // Dwie karty w kroku Karty.
-  await kartaWKrokuKart(page, 'Szablon talii', {});
-  await kartaWKrokuKart(page, 'Szablon talii', {});
-  await zapisano(page);
-  // TYLKO STARY EDYTOR KART (do przepisania w kolejnym PR etapu A2): przypisania tyłu w panelach
-  // „Zaznaczone karty” i „Pomoc”.
-  const urlProjektu = page.url().replace(/\/karty$/, '');
-
-  // Utwórz dwa rewersy o różnych kolorach tła w Moich szablonach.
-  await nowySzablon(page, { nazwa: 'Tył', tyl: true });
-  await page.getByLabel('Nazwa tyłu').fill('Rewers A');
-  await sekcja(page, 'Tło karty');
-  await page.locator('#karta-tlo-kolor').fill('#112233');
-  await zapisano(page);
-
-  await nowySzablon(page, { nazwa: 'Tył', tyl: true });
-  await page.getByLabel('Nazwa tyłu').fill('Rewers B');
-  await sekcja(page, 'Tło karty');
-  await page.locator('#karta-tlo-kolor').fill('#445566');
-  await zapisano(page);
-
-  // 1. Poziom talii: przypisz Rewers A jako domyślny talii.
-  await page.goto(urlProjektu);
-  await expect(page.locator('[data-karta]')).toHaveCount(2, { timeout: 15000 });
-  const ust = await otworzDruk(page);
-  const tyly = await rozwinSekcje(ust, 'Tyły talii');
-  await tyly.getByLabel('Domyślny tył talii').selectOption({ label: 'Rewers A' });
-  await expect(tyly.locator('.podglad-rewersu-mini svg rect[fill="#112233"]')).toHaveCount(1);
-
-  // Powrót do Edytora kart: Karta 1 dziedziczy Rewers A.
-  await page.goBack();
-  await page.locator('[data-karta]').nth(0).click();
-  const panelKart = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  const selectRewers = panelKart.getByLabel('Tył', { exact: true });
-  await expect(selectRewers).toContainText('Dziedzicz (z talii: Rewers A)');
-  await expect(panelKart.locator('.podglad-rewersu-mini svg rect[fill="#112233"]')).toHaveCount(1);
-
-  // 2. W Edytorze kart (bez zaznaczonej karty): zmiana rewersu dla wszystkich kart na Rewers B.
-  await page.keyboard.press('Escape');
-  const panelPomoc = page.getByRole('complementary', { name: 'Pomoc' });
-  await panelPomoc.getByLabel('Tył dla wszystkich kart', { exact: true }).selectOption({
-    label: 'Rewers B',
-  });
-  await expect(panelPomoc.locator('.podglad-rewersu-mini svg rect[fill="#445566"]')).toHaveCount(1);
-
-  // Karta 1 dziedziczy teraz Rewers B z talii.
-  await page.locator('[data-karta]').nth(0).click();
-  await expect(selectRewers).toContainText('Dziedzicz (z talii: Rewers B)');
-  await expect(panelKart.locator('.podglad-rewersu-mini svg rect[fill="#445566"]')).toHaveCount(1);
-
-  // 3. Poziom karty: Karta 1 dostaje Rewers A, Karta 2 jawny brak rewersu.
-  await selectRewers.selectOption({ label: 'Rewers A' });
-  await expect(panelKart.locator('.podglad-rewersu-mini svg rect[fill="#112233"]')).toHaveCount(1);
-
-  await page.locator('[data-karta]').nth(1).click();
-  await selectRewers.selectOption('__brak__');
-  await expect(panelKart.getByText('Wyłączono jawnie (bez tyłu).')).toBeVisible();
-
-  // Zaznaczenie obu kart naraz -> różne przypisania.
-  await page
-    .locator('[data-karta]')
-    .nth(0)
-    .click({ modifiers: ['Shift'] });
-  await expect(selectRewers).toHaveValue('__rozne__');
-  await zapisano(page);
-
-  // Trwałość po przeładowaniu i weryfikacja w języku angielskim (EN).
-  await page.reload();
-  await expect(page.locator('[data-karta]')).toHaveCount(2);
-  await przelaczJezyk(page, 'EN');
-  await page.locator('[data-karta]').nth(0).click();
-  const panelKartEn = page.getByRole('complementary', { name: 'Selected cards' });
-  await expect(panelKartEn.getByLabel('Card back', { exact: true })).toContainText('Rewers A');
-
-  // Sekcja tyłów talii w widoku druku (EN).
-  const ustEn = await otworzDruk(page, true);
-  const tylyEn = await rozwinSekcje(ustEn, 'Deck backs');
-  await expect(tylyEn.getByLabel('Default deck back')).toBeVisible();
 });
 
 for (const motyw of ['light', 'dark'] as const) {

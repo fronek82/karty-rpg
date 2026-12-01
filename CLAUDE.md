@@ -79,6 +79,10 @@ Pages (`/karty-rpg/`, routing przez `location.hash`).
 - Ukończone **rozmiar tekstu w kroku Karty** (`docs/plan-rozmiar-tekstu.md`): `Karta.rozmiaryTekstu`
   i `Szablon.rozmiaryTekstu` (kopia w projekcie), logika `src/dane/rozmiaryTekstu.ts`, panel
   `src/ui/karty/RozmiaryTekstu.tsx`.
+- Ukończone **A3 – usunięcie starego trybu** (`docs/audyt-opus.md`, `docs/noc-raport.md`): projekty
+  własne tylko przez krok Karty → Druk (dawne adresy przekierowują do `/karty`); dawny Edytor kart
+  i edytory szablonu/tyłu w projekcie zostały tylko dla Mausrittera (i tyłu projektu samego tyłu);
+  projekt własny bez normalizacji kartek przy wczytaniu (`kartkiBezNormalizacji`).
 - Schemat projektu: `WERSJA_SCHEMATU = 37` (`src/model/projekt.ts`), baza Dexie w wersji 6.
 
 ## Gdzie co jest
@@ -120,8 +124,7 @@ model  →  ozdobniki / silnik  →  druk  →  dane  →  ui
   - `App.tsx`, `useTrasa.ts` (routing hash), `useProjekt.ts` (stan projektu, historia, zapis;
     `autozapis: false` w Edytorze kart), `PasekKomunikatu.tsx` (wspólny pasek „… — Cofnij” na dole
     ekranu), `bazaUI.ts` (fasada nad `dane/baza.ts` z leniwymi
-    importami), `obrazyUI.ts` (przygotowanie obrazów w przeglądarce), `zrodloOpcji.tsx` (źródło
-    pozycji list wyboru).
+    importami), `obrazyUI.ts` (przygotowanie obrazów w przeglądarce).
   - `start/` – ekran startowy, Moje projekty / Moje szablony (`ListaProjektow.tsx`, logika
     w `mojeSzablony.ts`), kreatory,
     import, galeria online.

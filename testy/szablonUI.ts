@@ -370,24 +370,6 @@ export async function kartaNaPierwszejStronie(page: Page, szablon: string) {
 }
 
 /**
- * TYLKO STARY EDYTOR KART (do decyzji w A3): z edytora szablonu w projekcie wprost na adres
- * `#/projekt/<id>` (bez przycisku), karta z menu w pustym slocie, pola w panelu „Zaznaczone
- * karty”. Dla testów funkcji, których krok Karty jeszcze nie ma (pola obrazu, wybór odmiany…).
- */
-export async function kartaWStarymEdytorze(
-  page: Page,
-  szablon: string,
-  dane: Record<string, string>,
-) {
-  await doStaregoEdytoraKart(page);
-  await kartaNaPierwszejStronie(page, szablon);
-  const p = page.getByRole('complementary', { name: 'Zaznaczone karty' });
-  for (const [pole, wartosc] of Object.entries(dane))
-    await p.getByLabel(pole, { exact: true }).fill(wartosc);
-  return p;
-}
-
-/**
  * Z edytora szablonu do Biblioteki → Ozdobniki (N8: jedna biblioteka użytkownika). Niezapisane
  * zmiany edytora – „Zapisz i wyjdź” w oknie straży wyjścia.
  */

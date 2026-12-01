@@ -94,17 +94,6 @@ a:hover {
   white-space: nowrap;
 }
 
-.status-zapisu {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--tekst-przygaszony);
-}
-
-.status-zapisu.blad {
-  color: var(--zle);
-  font-weight: 600;
-}
-
 .ostrzezenia-karty {
   font-size: 0.85rem;
   color: var(--zle);
@@ -711,30 +700,6 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   flex-direction: column;
 }
 
-.pasek-gorny {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pasek-odstep);
-  padding: 0.5rem 1rem;
-  /* Wysokość jak przed UI-1 (55,78 px = 3,486 rem przy 16 px): wzorce zrzutów kart zależą od pozycji kartki na stronie. */
-  min-height: 3.486328125rem;
-  background: var(--pasek);
-  color: var(--pasek-tekst);
-  box-shadow: var(--cien-paska);
-}
-
-.pasek-gorny .odstep {
-  flex: 1;
-}
-
-.pasek-gorny .nazwa-projektu-tekst {
-  font-weight: 600;
-}
-
 .nazwa-projektu {
   font: inherit;
   font-size: 1.05rem;
@@ -747,37 +712,8 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   min-width: 14rem;
 }
 
-.pasek-gorny .nazwa-projektu {
-  /* Węższe pole, żeby pasek z grupą narzędzi mieścił się w jednym rzędzie przy 1440 px. */
-  width: 11rem;
-  box-sizing: border-box;
-  height: var(--pasek-wysokosc);
-  border-radius: var(--pasek-promien);
-  min-width: 0;
-  text-overflow: ellipsis;
-  /* Ciemniejsze tło pola niż pasek: biały napis zachowuje kontrast 4,5:1 w obu motywach. */
-  background: color-mix(in srgb, black 22%, var(--pasek));
-  border-color: color-mix(in srgb, var(--pasek-tekst) 55%, var(--pasek));
-  color: var(--pasek-tekst);
-}
-
-/* Edytor szablonu ma więcej przycisków na pasku – węższe pole nazwy (pełna nazwa w podpowiedzi). */
-.edytor-szablonu .pasek-gorny .nazwa-projektu {
-  width: 8rem;
-}
-
 .nazwa-projektu:hover {
   border-color: var(--obramowanie);
-}
-
-.pasek-gorny .nazwa-projektu:hover {
-  border-color: var(--pasek-tekst);
-}
-
-.pasek-gorny .status-zapisu,
-.pasek-gorny .status-pdf {
-  font-size: 0.85rem;
-  color: var(--pasek-tekst);
 }
 
 .okno-wyjscia-akcje {
@@ -788,55 +724,8 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   margin-top: 1rem;
 }
 
-.pasek-gorny .status-zapisu.blad {
-  color: var(--pasek-tekst);
-  text-decoration: underline;
-}
-
-:is(.pasek-gorny, .grupa-paska) > button.ikonowy {
-  font-size: 1.15rem;
-  padding: 0 0.6rem;
-}
-
 .ostrzezenia-projektu {
   margin: 0.75rem 1rem 0;
-}
-
-.uklad-edytora {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 22rem;
-  gap: 1.25rem;
-  padding: 1rem;
-  align-items: start;
-}
-
-@media (max-width: 62rem) {
-  .uklad-edytora {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Przyciski powiększenia kartek – nad panelem, poza kolumną kartek (nie zasłaniają ich ani nie przesuwają). */
-.pasek-powiekszenia {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.5rem;
-}
-
-.pasek-powiekszenia + .panel-edytora {
-  max-height: calc(100vh - 8.6rem);
-}
-
-.pasek-powiekszenia .wartosc-powiekszenia {
-  min-width: 4.2rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.pasek-powiekszenia .podpis {
-  margin: 0 0.25rem;
-  font-size: 0.8rem;
 }
 
 .kartki {
@@ -1188,11 +1077,6 @@ button.kafelek-podgladu:focus-visible .podpowiedz {
   padding: 0.9rem;
   font-weight: 600;
   background: color-mix(in srgb, var(--pole) 50%, transparent);
-}
-
-.kolumna-panelu {
-  position: sticky;
-  top: 4.2rem;
 }
 
 .panel-edytora {

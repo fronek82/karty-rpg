@@ -72,6 +72,8 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
       return (
         <EdytorKartki edycja={stan} tryb="drukuj" pokazKartke={dekodujCzescTrasy(drukujKartka)} />
       );
+    // A3: dawny Edytor kart (kartka ze slotami) tylko dla projektów gry (Mausritter).
+    if (!zGry) return <Przekierowanie adres={`${sciezka}/karty`} />;
     const kartka = /^kartka\/(.+)$/.exec(podtrasa)?.[1];
     return (
       <EdytorKartki

@@ -2,12 +2,13 @@ import { expect, type Page } from '@playwright/test';
 
 /** Wspólne kroki testów edytora kartki. */
 
-export async function otworzEdytorArkusza(page: Page, nazwa: string) {
+/** Z listy projektów do kroku Druk projektu własnego (A3: bez dawnego Edytora kart). */
+export async function otworzDrukProjektu(page: Page, nazwa: string) {
   const adres = await page
     .getByRole('link', { name: nazwa, exact: true })
     .first()
     .getAttribute('href');
-  await page.goto(adres!.replace(/\/karty$/, ''));
+  await page.goto(adres!.replace(/\/karty$/, '/drukuj'));
 }
 
 export async function nowaPustaKartka(page: Page) {
@@ -51,9 +52,9 @@ export async function dodajKarte(
 
 export async function zapisano(page: Page) {
   const przycisk = page
-    .locator('.pasek-gorny, header.ui2-naglowek')
+    .locator('header.ui2-naglowek')
     .getByRole('button', { name: 'Zapisz', exact: true });
-  const status = page.locator('.status-zapisu, .ui2-stan-zapisu');
+  const status = page.locator('.ui2-stan-zapisu');
   // Przycisk „Zapisz” pojawia się dopiero po przerysowaniu po zmianie – sprawdzamy go w pętli,
   // inaczej pomocnik czekał na „zapisano”, którego bez kliknięcia nie będzie (niestabilny test).
   await expect(async () => {

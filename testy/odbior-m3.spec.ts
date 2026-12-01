@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { otworzEdytorArkusza, kliknijPobierzPdf } from './pomoc';
+import { otworzDrukProjektu, kliknijPobierzPdf } from './pomoc';
 import { eksportujProjekt } from '../src/dane/archiwum';
 import { projektZPakietu } from '../src/dane/pakiet';
 import { PAKIET_WLASNY, pakietWlasny, ustawieniaKartkiDla } from '../src/dane/wlasneKarty';
@@ -259,15 +259,10 @@ for (const en of [false, true]) {
       });
       await expect(page.locator('.kafelek-projektu')).toHaveCount(1);
       await page.keyboard.press('Escape');
-      await otworzEdytorArkusza(page, nazwa);
+      await otworzDrukProjektu(page, nazwa);
       await expect(page.locator('html')).toHaveAttribute('lang', jezyk);
       await expect(page.locator('html')).toHaveAttribute('data-theme', motyw);
-      await expect(page.locator('[data-karta="pomiary"]')).toBeVisible();
-      await expect(page.locator('[data-karta="trasa"]').first()).toBeVisible();
-      await expect(page.locator('[data-karta="trasa"]').nth(1)).toHaveAccessibleName(
-        en ? /Continued 2/i : /Ciąg dalszy 2/i,
-      );
-      await expect(page.locator('[data-karta="zapasy"]')).toBeVisible();
+      // A3: krok Druk (bez dawnego Edytora kart) – karty sprawdzamy na rysunku strony.
       const arkusz = page.locator('.strona-kartki .svg-strony');
       await expect(arkusz.locator('[fill="#623f56"]').first()).toBeAttached();
       await expect(arkusz.locator('path[stroke="#493336"]').first()).toBeAttached();

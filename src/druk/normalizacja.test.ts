@@ -11,6 +11,7 @@ import { scenaDoSvg } from '../silnik/svg';
 import { zbudujArkusz } from './arkusz';
 import {
   czyKartkaZnormalizowana,
+  kartkiBezNormalizacji,
   kartyOdlozone,
   normalizujKartki,
   pakietProjektu,
@@ -236,5 +237,23 @@ describe('mieszane rozmiary a normalizacja', () => {
     expect(talia.karty.filter((k) => k.id === trzy || k.id.startsWith(`${trzy}-`))).toHaveLength(3);
     expect(talia.karty.every((k) => k.ilosc <= 1)).toBe(true);
     expect(() => przygotujProjekt(wrot)).not.toThrow();
+  });
+});
+
+describe('kartkiBezNormalizacji (A3: projekt własny bez rozbijania ilości)', () => {
+  const projekt = (talie: string[], arkusze: string[]) =>
+    ({
+      talie: talie.map((id) => ({ id, nazwa: id, karty: [] })),
+      arkusze: arkusze.map((taliaId, i) => ({ id: `a${i}`, taliaId })),
+    }) as unknown as Projekt;
+
+  it('każda talia ma dokładnie jedną kartkę – bez normalizacji', () => {
+    expect(kartkiBezNormalizacji(projekt(['t1', 't2'], ['t1', 't2']))).toBe(true);
+  });
+
+  it('talia bez kartki, dwie kartki jednej talii albo kartka bez talii – normalizacja', () => {
+    expect(kartkiBezNormalizacji(projekt(['t1', 't2'], ['t1']))).toBe(false);
+    expect(kartkiBezNormalizacji(projekt(['t1'], ['t1', 't1']))).toBe(false);
+    expect(kartkiBezNormalizacji(projekt(['t1'], ['t1', 'x']))).toBe(false);
   });
 });

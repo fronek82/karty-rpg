@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { dodajSzablon, eksportujProjekt, ROZSZERZENIE_PROJEKTU } from '../../dane/archiwum';
+import { dodajSzablon } from '../../dane/archiwum';
 import { czyProjektRewersowy } from '../../dane/baza';
 import {
   czyProjektWlasny,
@@ -21,7 +21,6 @@ import {
   czyMieszane,
   dodajKarteMieszane,
   dodajKarteWSlocie,
-  dodajKartyZImportu,
   dodajKartke,
   dodajNaglowek,
   dodajStrone,
@@ -58,8 +57,7 @@ import { kartyOdlozone, pakietProjektu, wrocDoSiatki } from '../../druk/normaliz
 import { t, tJesliJest, tn } from '../../i18n';
 import type { WyrenderowanaKarta } from '../../silnik/karta';
 import { useJezyk } from '../../i18n/react';
-import { NarzedziaPaska } from '../NaglowekAplikacji';
-import { PrzyciskZapisu, useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
+import { useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
 import type { Arkusz } from '../../model/arkusz';
 import type { Projekt } from '../../model/projekt';
 import {
@@ -115,8 +113,6 @@ import {
   type CelKolejnosci,
   type Geometria,
 } from './geometria';
-import { EksportCsvSzablonu } from './EksportCsvSzablonu';
-import { ImportDanych } from './ImportDanych';
 import { MenuPobierz } from './MenuPobierz';
 import { MenuRewersu } from './MenuRewersu';
 import { MenuTypu } from './MenuTypu';
@@ -130,7 +126,6 @@ import {
 } from './powiekszenie';
 import { PanelKart, typDlaSzablonu } from './PanelKart';
 import { PanelNaglowka } from './PanelNaglowka';
-import { PanelRewersuIAwersu } from './PanelRewersuIAwersu';
 import { PanelUstawien } from './PanelUstawien';
 import { zastosujGotowyUklad } from '../../dane/nowyProjekt';
 import { nazwaWariantu } from '../nazwyPakietu';
@@ -299,7 +294,6 @@ export function EdytorKartki({
   // Gry z kartami jednostronnymi (np. Mausritter): bez rewersów i bez importu CSV/XLSX.
   const gra = graPakietu(idPakietu);
   const bezRewersow = gra?.bezRewersow === true;
-  const bezImportuTabeli = gra?.bezImportuTabeli === true;
   // Projekt bez pakietu gry (własne karty): typy kart z szablonów projektu.
   const bezGry = idPakietu === undefined || idPakietu === PAKIET_WLASNY;
   const szablonyProjektu = projekt.szablony;
@@ -334,7 +328,6 @@ export function EdytorKartki({
   );
   const [gest, ustawGest] = useState<Gest>();
   const gestRef = useRef<Gest | undefined>(undefined);
-  const [importTabeli, ustawImportTabeli] = useState<string>();
   const [toast, ustawToastSurowy] = useState<{ tekst: string; cofnij?: boolean; wersja: number }>();
   /** Komunikat o zmianie właśnie wykonanej (`zmian` – ile zmian dokumentu ją tworzy). */
   const ustawToast = useCallback(
@@ -1568,14 +1561,6 @@ export function EdytorKartki({
   };
 
   // --- Panel boczny.
-  const kartkaImportu = projekt.arkusze.find((a) => a.id === importTabeli);
-  const szablonyDoImportu = (a: Arkusz) => {
-    const ids = new Set(typyDlaKartki(a).flatMap((typ) => typ.warianty.map((w) => w.szablonId)));
-    const dostepne = [...(zasoby?.szablony.values() ?? [])].filter((s) => ids.has(s.id));
-    const slot = kartki.find((k) => k.arkusz.id === a.id)?.wynik?.slot ?? a.ustawienia.slot;
-    if (czyMieszane(a)) return dostepne;
-    return dostepne.filter((s) => !slot || pasujeDoSlotu(s, slot, a.ustawienia.dopasowanie));
-  };
   const arkuszZazn = aktywne && projekt.arkusze.find((a) => a.id === aktywne.arkuszId);
   const arkuszDruku =
     projekt.arkusze.find((a) => a.id === (wybranyArkuszDruku ?? pokazKartke)) ?? projekt.arkusze[0];
@@ -1823,10 +1808,6 @@ export function EdytorKartki({
         />
       );
   }
-  const szablonyCsvProjektu = [
-    ...new Map(projekt.arkusze.flatMap((a) => szablonyDoImportu(a)).map((s) => [s.id, s])).values(),
-  ];
-  const taliaDomyslna = projekt.talie.find((x) => x.id === arkuszZazn?.taliaId) ?? projekt.talie[0];
   const biezacyArkuszM = aktywnaKartkaM
     ? (projekt.arkusze.find((a) => a.id === aktywnaKartkaM.arkusz.id) ?? aktywnaKartkaM.arkusz)
     : undefined;
@@ -1887,17 +1868,7 @@ export function EdytorKartki({
         <p className="mausritter-ui2-podpowiedz-arkusz">{t('mausritter.podpowiedzArkusz')}</p>
       </div>
     </PanelSekcji>
-  ) : (
-    <aside className="panel-edytora" aria-label={t('kartka.pomoc')}>
-      <h2>{t('kartka.nicNieZaznaczono')}</h2>
-      <PanelRewersuIAwersu edycja={edycja} talia={taliaDomyslna} bezRewersu={bezRewersow} />
-      <p className="podpis">{t('kartka.pomocDodawanie')}</p>
-      <p className="podpis">{t('kartka.pomocZaznaczanie')}</p>
-      <p className="podpis">{t('kartka.pomocSkroty')}</p>
-      <p className="podpis">{t('kartka.pomocDruk')}</p>
-      {!bezImportuTabeli && <EksportCsvSzablonu szablony={szablonyCsvProjektu} />}
-    </aside>
-  );
+  ) : null;
 
   // Ostrzeżenia kartek (nie kart): przypięcia poza siatką, nagłówki, tytuł; karty odłożone.
   const ileKart = (k: Kartka, kod: string) =>
@@ -1974,17 +1945,6 @@ export function EdytorKartki({
 
   // --- Widok.
   const idProjektuUrl = encodeURIComponent(projekt.id);
-  const szablonPowrotu =
-    (pokazKartke
-      ? projekt.arkusze.find((a) => a.id === pokazKartke)?.wlasnySzablonId
-      : projekt.arkusze[0]?.wlasnySzablonId) ?? projekt.szablony[0]?.id;
-  const adresPowrotu = druk
-    ? pokazKartke
-      ? `#/projekt/${idProjektuUrl}/kartka/${encodeURIComponent(pokazKartke)}`
-      : `#/projekt/${idProjektuUrl}`
-    : bezGry && szablonPowrotu
-      ? `#/projekt/${idProjektuUrl}/szablon/${encodeURIComponent(szablonPowrotu)}`
-      : '#/';
   const adresDruku = pokazKartke
     ? `#/projekt/${idProjektuUrl}/drukuj/${encodeURIComponent(pokazKartke)}`
     : `#/projekt/${idProjektuUrl}/drukuj`;
@@ -2074,122 +2034,7 @@ export function EdytorKartki({
           )
         }
       />
-    ) : (
-      <header className="pasek-gorny" role="banner">
-        <a href="#/" className="logo" onClick={(e) => sprawdzWyjscie(e, '#/')}>
-          {t('aplikacja.nazwa')}
-        </a>
-        <span className="grupa-paska">
-          <input
-            className="nazwa-projektu"
-            title={projekt.nazwa}
-            aria-label={t('kartka.nazwaProjektu')}
-            value={projekt.nazwa}
-            onChange={(e) =>
-              zmien((p) => ({ ...p, nazwa: e.target.value, zmieniono: new Date().toISOString() }), {
-                klucz: 'nazwa',
-              })
-            }
-          />
-          <PrzyciskZapisu edycja={edycja} />
-        </span>
-        <nav aria-label={t('ui2.etapyProjektu')} className="ui2-kroki">
-          <a
-            href={`#/projekt/${idProjektuUrl}/karty`}
-            className={`ui2-krok${!druk ? ' ui2-krok-aktywny' : ''}`}
-            aria-current={!druk ? 'page' : undefined}
-            onClick={(e) => sprawdzWyjscie(e, `#/projekt/${idProjektuUrl}/karty`)}
-          >
-            <span className="ui2-krok-numer">1</span>
-            {t('ui2.krok.karty')}
-          </a>
-          <span className="ui2-krok-strzalka" aria-hidden="true">
-            →
-          </span>
-          {druk ? (
-            <span aria-current="page" className="ui2-krok ui2-krok-aktywny">
-              <span className="ui2-krok-numer">2</span>
-              {t('ui2.krok.druk')}
-            </span>
-          ) : (
-            <a
-              href={adresDruku}
-              className="ui2-krok"
-              onClick={(e) => sprawdzWyjscie(e, adresDruku)}
-            >
-              <span className="ui2-krok-numer">2</span>
-              {t('ui2.krok.druk')}
-            </a>
-          )}
-        </nav>
-        <span className="odstep" />
-        <span className="grupa-paska">
-          <button
-            type="button"
-            className="ikonowy"
-            aria-label={t('kartka.cofnij')}
-            title={t('kartka.cofnij')}
-            disabled={!edycja.mozeCofnac}
-            onClick={edycja.cofnij}
-          >
-            ↶
-          </button>
-          <button
-            type="button"
-            className="ikonowy"
-            aria-label={t('kartka.ponow')}
-            title={t('kartka.ponow')}
-            disabled={!edycja.mozePonowic}
-            onClick={edycja.ponow}
-          >
-            ↷
-          </button>
-        </span>
-        {druk && (
-          <span className="grupa-paska">
-            <button
-              type="button"
-              onClick={() =>
-                zapiszPlik(
-                  eksportujProjekt(projekt, edycja.dane),
-                  'application/zip',
-                  nazwaPliku(projekt.nazwa, ROZSZERZENIE_PROJEKTU),
-                )
-              }
-            >
-              ⤓ {t('projekty.eksportuj')}
-            </button>
-            <span role="status" aria-live="polite" className="status-pdf">
-              {statusPdf}
-            </span>
-          </span>
-        )}
-        <span className="grupa-paska">
-          <a
-            className="przycisk"
-            href={adresPowrotu}
-            onClick={(e) => sprawdzWyjscie(e, adresPowrotu)}
-          >
-            {t('pasek.powrot')}
-          </a>
-          {druk ? (
-            <MenuPobierz
-              wylaczone={!zasoby || zajete}
-              pobierz={(co) =>
-                wTle(() =>
-                  co.rodzaj === 'pdf' ? pobierzPdf() : pobierzObrazy(co.rodzaj, co.format),
-                )
-              }
-            />
-          ) : (
-            <a className="przycisk glowny" href={adresDruku}>
-              {t('kartka.drukujKarty')}
-            </a>
-          )}
-        </span>
-        <NarzedziaPaska sprawdzWyjscie={sprawdzWyjscie} />
-      </header>
-    );
+    ) : null;
 
   const renderujWidokKartki = (
     k: Kartka,
@@ -2237,11 +2082,6 @@ export function EdytorKartki({
           : undefined
       }
       szablony={zasoby?.szablony}
-      importujDane={
-        !druk && !bezImportuTabeli && k.wynik && szablonyDoImportu(k.arkusz).length
-          ? () => ustawImportTabeli(k.arkusz.id)
-          : undefined
-      }
       k={k}
       wiele={wiele}
       karty={kartyNaKartkach.get(k.arkusz.id) ?? []}
@@ -2424,48 +2264,12 @@ export function EdytorKartki({
       className={
         mausritterEdycja
           ? 'edytor-kartki ui2-ekran mausritter-ui2-ekran'
-          : druk
-            ? 'edytor-kartki ui2-ekran druk-ui2-ekran'
-            : 'edytor-kartki'
+          : 'edytor-kartki ui2-ekran druk-ui2-ekran'
       }
     >
       {naglowekProjektu}
       {oknoWyjscia}
       {oknoZgodnosci}
-      {!druk && !bezImportuTabeli && kartkaImportu && (
-        <ImportDanych
-          key={kartkaImportu.id}
-          nazwaKartki={kartkaImportu.nazwa}
-          szablony={szablonyDoImportu(kartkaImportu)}
-          rewersDlaSzablonu={(s) => {
-            const rewersy = new Map((projekt.rewersy ?? []).map((r) => [r.id, r]));
-            const talia = projekt.talie.find((x) => x.id === kartkaImportu.taliaId);
-            return rewersKarty(rewersy, {}, s, talia ?? {});
-          }}
-          zasoby={projekt.zasoby}
-          zamknij={() => ustawImportTabeli(undefined)}
-          zapisz={(szablonId, wiersze) => {
-            const id = kartkaImportu.id;
-            const ctx = kontekst(id);
-            if (!ctx || !szablonyDoImportu(kartkaImportu).some((s) => s.id === szablonId))
-              return false;
-            const proba = dodajKartyZImportu(projekt, id, szablonId, wiersze, ctx);
-            if ('blad' in proba) return false;
-            if (
-              !zmienUklad((p) => {
-                const wynik = dodajKartyZImportu(p, id, szablonId, wiersze, ctx);
-                return 'projekt' in wynik ? wynik.projekt : p;
-              })
-            )
-              return false;
-            ustawToast({
-              tekst: t('tabelaImport.zaimportowano', { liczba: wiersze.length }),
-              cofnij: true,
-            });
-            return true;
-          }}
-        />
-      )}
       <h1 className="tylko-czytnik">{projekt.nazwa || t('kartka.nazwaProjektu')}</h1>
       {(edycja.ostrzezenia.length > 0 ||
         brakujaceCzcionki.length > 0 ||
@@ -2723,7 +2527,7 @@ export function EdytorKartki({
 
           {panel}
         </div>
-      ) : druk ? (
+      ) : (
         <div className="ui2-tresc">
           <PasekBoczny
             ekranId="druk"
@@ -2881,65 +2685,6 @@ export function EdytorKartki({
 
           {panel}
         </div>
-      ) : (
-        <div className="uklad-edytora">
-          <div
-            className="kartki"
-            ref={kartkiRef}
-            style={{ '--powiekszenie': powiekszenie } as React.CSSProperties}
-            data-powiekszone={powiekszenie > 1 || undefined}
-          >
-            {!zasoby && <p>{t('arkusze.wczytywanie')}</p>}
-            {zasoby && projekt.arkusze.length === 0 && (
-              <p className="uwaga">
-                {t('kartka.brakKartek')}{' '}
-                {nowaKartka && (
-                  <button type="button" onClick={nowaKartka}>
-                    {t('kartka.nowaKartka')}
-                  </button>
-                )}
-              </p>
-            )}
-            {aktualneKartki.map((k) => renderujWidokKartki(k, aktualneKartki.length > 1))}
-          </div>
-          <div className="kolumna-panelu">
-            <div className="pasek-powiekszenia" role="group" aria-label={t('kartka.powiekszenie')}>
-              <button
-                type="button"
-                className="ikonowy"
-                onClick={() => zmienPowiekszenie(kolejnePowiekszenie(powiekszenie, -1))}
-                disabled={powiekszenie <= MIN_POWIEKSZENIA}
-                aria-label={t('kartka.oddal')}
-                title={t('kartka.oddal')}
-              >
-                −
-              </button>
-              <button
-                type="button"
-                className="wartosc-powiekszenia"
-                onClick={() => zmienPowiekszenie(1)}
-                title={t('kartka.dopasujPowiekszenie')}
-                aria-label={t('kartka.powiekszenieWartosc', {
-                  procent: Math.round(powiekszenie * 100),
-                })}
-              >
-                {Math.round(powiekszenie * 100)}%
-              </button>
-              <button
-                type="button"
-                className="ikonowy"
-                onClick={() => zmienPowiekszenie(kolejnePowiekszenie(powiekszenie, 1))}
-                disabled={powiekszenie >= MAX_POWIEKSZENIA}
-                aria-label={t('kartka.przybliz')}
-                title={t('kartka.przybliz')}
-              >
-                +
-              </button>
-              <span className="podpis">{t('kartka.powiekszenieKolko')}</span>
-            </div>
-            {panel}
-          </div>
-        </div>
       )}
       {toastAktualny && (
         <div className="toast" role="status">
@@ -2978,7 +2723,6 @@ function WidokKartki({
   bezRewersow = false,
   onWybierzKartke,
   szablony,
-  importujDane,
   k,
   wiele,
   karty,
@@ -3015,7 +2759,6 @@ function WidokKartki({
   bezRewersow?: boolean;
   onWybierzKartke?: () => void;
   szablony: ReadonlyMap<string, Szablon> | undefined;
-  importujDane: (() => void) | undefined;
   otworzMenu: (p: Polozenie) => void;
   wybierzNaglowek: (id: string) => void;
   wybierzKarte: (id: string, shift: boolean) => void;
@@ -3647,18 +3390,6 @@ function WidokKartki({
       {!podgladDruku && !mieszane && !k.arkusz.ustawienia.drukarnia?.wlaczony && (
         <button type="button" className="dodaj-strone" onClick={dodajStrone}>
           ＋ {t('kartka.dodajStrone')}
-        </button>
-      )}
-      {importujDane && (
-        <button
-          type="button"
-          className="dodaj-strone"
-          onClick={(e) => {
-            e.currentTarget.focus({ preventScroll: true });
-            importujDane();
-          }}
-        >
-          {t('tabelaImport.akcja')}
         </button>
       )}
     </section>
