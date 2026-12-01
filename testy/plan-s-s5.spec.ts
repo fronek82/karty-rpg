@@ -102,6 +102,20 @@ test.describe('Plan S (S5) – Projekt: Karty → Druk, Z Moich szablonów, tył
     await wyborTylu.selectOption({ label: 'Brak tyłu' });
     await expect(podgladyTylu).toHaveCount(1);
 
+    // 4b) Poziomy szablonu i talii: karta „Domyślny” bierze tył z szablonu, a ten z talii.
+    await page.getByRole('tab', { name: 'Przód', exact: true }).click();
+    await page.getByTestId('kafelek-karty').first().click();
+    await wyborTylu.selectOption({ label: 'Domyślny (z szablonu)' });
+    await page.getByTestId('kafelek-karty').nth(1).click();
+    await wyborTylu.selectOption({ label: 'Domyślny (z szablonu)' });
+    const wyborSzablonu = page.getByTestId('wybor-tylu-szablonu');
+    await wyborSzablonu.selectOption({ label: 'Brak tyłu' });
+    await page.getByTestId('wybor-tylu-talii').selectOption({ label: 'Rewers S5' });
+    await page.getByRole('tab', { name: 'Tył', exact: true }).click();
+    await expect(podgladyTylu).toHaveCount(0);
+    await wyborSzablonu.selectOption({ label: 'Domyślny (z talii)' });
+    await expect(podgladyTylu).toHaveCount(2);
+
     // 5) „Przenieś na szablon…” przenosi kartę na „Czar (test)”, pokazuje listę pól i pasek „Cofnij”.
     await page.getByTestId('przenies-na-szablon-btn').click();
     const oknoPrzenies = page.getByRole('dialog');
