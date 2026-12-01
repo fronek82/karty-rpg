@@ -46,3 +46,33 @@ test('dalsze części opisu pojawiają się na arkuszu i w pobraniu kart', async
   await expect(dalsze).toHaveCount(liczba - 1, { timeout: 15000 });
   await expect(page.locator('.ostrzezenia-karty')).toHaveCount(0);
 });
+
+test('„Utwórz ciąg dalszy” w kroku Karty dzieli przepełniony tekst na kolejne karty', async ({
+  page,
+}) => {
+  await kreatorSzablonu(page, {
+    nazwa: 'Karta wyprawy',
+    format: 'Standard / Poker',
+    uklad: 'Tytuł i opis',
+  });
+  await zaznacz(page, 'Opis');
+  await rozmiar(page, 'Wysokość', 'mm', 17);
+  const tekst = 'Przeczytaj kolejne wskazówki i znajdź drogę. '.repeat(10).trim();
+  await kartaWKrokuKart(page, 'Karta wyprawy', { Tytuł: 'Północna droga', Opis: tekst });
+  const uwaga = page.getByTestId('ciag-dalszy');
+  await expect(uwaga).toBeVisible();
+  await uwaga.getByRole('button', { name: 'Utwórz ciąg dalszy' }).click();
+  const kafelki = page.getByTestId('kafelek-karty');
+  await expect.poll(() => kafelki.count()).toBeGreaterThan(1);
+  // Każda karta ma ten sam tytuł, a tekst mieści się (brak uwagi o przepełnieniu).
+  const liczba = await kafelki.count();
+  for (let i = 0; i < liczba; i++) {
+    await kafelki.nth(i).click();
+    await expect(uwaga).toHaveCount(0);
+    await expect(
+      page.getByRole('complementary', { name: 'Karta' }).getByRole('textbox').first(),
+    ).toHaveValue('Północna droga');
+  }
+  await page.getByRole('button', { name: 'Cofnij' }).last().click();
+  await expect(kafelki).toHaveCount(1);
+});

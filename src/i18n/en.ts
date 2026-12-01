@@ -1804,6 +1804,12 @@ export const en: Slownik = {
   'karty.tylKarty': 'Card back',
   'karty.tylDomyslny': 'Default (from template)',
   'karty.tylBrak': 'No back',
+  'karty.tekstNieMiesci': 'The text does not fit on the card.',
+  'karty.utworzCiagDalszy': 'Create continuation',
+  'karty.ciagDalszyResztaNieMiesci': 'The last card still does not fit.',
+  'karty.ciagDalszyUtworzono': 'Continuation cards added: {n}',
+  'karty.ciagDalszyNiemozliwy':
+    'The text cannot be split – even the first word does not fit on the card.',
   'karty.tylDomyslnyTalii': 'Default (from deck)',
   'karty.tylSzablonu': 'Back for template “{nazwa}” cards',
   'karty.tylTalii': 'Deck back',
