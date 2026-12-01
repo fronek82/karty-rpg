@@ -1628,23 +1628,6 @@ label.pole-panelu.wybor input[type='checkbox'] {
   gap: 0.4rem;
   align-items: center;
 }
-.kreator {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-@media (min-width: 900px) {
-  .kreator {
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 2rem;
-  }
-}
-@media (min-width: 1160px) {
-  .kreator {
-    grid-template-columns: 260px minmax(0, 1fr) 18rem;
-  }
-}
 .formaty,
 .uklady {
   display: grid;

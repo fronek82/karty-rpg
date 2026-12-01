@@ -1,17 +1,17 @@
 /*
- * UI-7: edytory (kartka, szablon, biblioteka ozdobników, kreator) w nowej palecie.
+ * UI-7: edytory (kartka, szablon, biblioteka ozdobników) w nowej palecie.
  * Warstwa wspólna dla kontrolek i sekcji paneli; ładowana po App.css. Wyłącznie tokeny z
  * tokeny.css, żadnych literałów kolorów. Zmienia wygląd kontrolek oraz ramkę i odstępy sekcji
  * paneli (pasek znacznika, padding); poza tym układ ekranów zostaje.
  *
  * Skróty selektorów (zakres warstwy): .edytor-kartki, .edytor-szablonu, .panel-ozdobnika,
- * .kreator – ekrany edycji; ekrany startowe mają własne style z UI-2…UI-5.
+ * Ekrany startowe mają własne style z UI-2…UI-5.
  */
 
 /* ---------- Pola formularzy ---------- */
 
 /* Pola tekstowe, liczbowe, listy: wspólny wygląd; obrys >= 3:1 względem pola i panelu. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   :is(
     input:not(
       [type='checkbox'],
@@ -31,13 +31,13 @@
 }
 
 /* Zero specyficzności: dopełnia tylko kontrolki bez własnych odstępów (np. „Skala”, „Obrót”). */
-:where(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:where(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   :where(input[type='number'], input[type='text'], select, textarea) {
   font: inherit;
   padding: 0.3rem 0.5rem;
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   :is(input, select, textarea):disabled {
   color: var(--tekst-przygaszony);
   background: var(--tlo-panelu);
@@ -45,19 +45,18 @@
   cursor: not-allowed;
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   :is(input::placeholder, textarea::placeholder) {
   color: var(--tekst-przygaszony);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   :is(input[type='checkbox'], input[type='radio']) {
   accent-color: var(--akcent);
 }
 
 /* Próbnik koloru ma obrys jak inne pola. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
-  input[type='color'] {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow) input[type='color'] {
   background: var(--pole);
   border: 1px solid var(--obramowanie-pola);
   border-radius: 0.4rem;
@@ -66,25 +65,24 @@
 /* ---------- Przyciski w edytorach ---------- */
 
 /* Przyciski segmentowe: zaznaczony – morski z białym tekstem; hover tylko na niezaznaczonych. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
-  .przelacznik-segmentowy {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow) .przelacznik-segmentowy {
   border-color: var(--obramowanie-pola);
   background: var(--tlo-panelu);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   .przelacznik-segmentowy
   button {
   border-right-color: var(--obramowanie-pola);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   .przelacznik-segmentowy
   button:hover:not(:disabled, [aria-pressed='true']) {
   background: var(--zaznaczenie-tlo);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   .przelacznik-segmentowy
   button:focus-visible {
   outline-offset: -4px;
@@ -96,16 +94,15 @@
 }
 
 /* Główny przycisk w panelach i dialogach: morski z białym tekstem (jak na pasku). */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   button.glowny:hover:not(:disabled),
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
-  a.przycisk.glowny:hover {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow) a.przycisk.glowny:hover {
   background: color-mix(in srgb, black 18%, var(--akcent));
   border-color: color-mix(in srgb, black 18%, var(--akcent));
 }
 
 /* Przycisk zwykły w panelu: obrys wyraźniejszy niż linia podziału. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator, .okno-zasobow)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .okno-zasobow)
   :is(.panel-edytora, .panel-drzewa, .panel-biblioteki)
   :is(button, a.przycisk):not(.glowny, .niebezpieczny, :disabled) {
   border-color: var(--obramowanie-pola);
@@ -243,8 +240,8 @@ fieldset:is(
 }
 
 /* Nagłówki sekcji: summary i legend wyglądają tak samo. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) details.sekcja-panelu > summary,
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) details.sekcja-panelu > summary,
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   :is(
     fieldset.sekcja-ukladu,
     fieldset.sekcja-dwustronny,
@@ -266,22 +263,20 @@ fieldset:is(
   color: var(--tekst);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) fieldset > legend {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) fieldset > legend {
   padding: 0 0.3rem;
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) details.sekcja-panelu > summary {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) details.sekcja-panelu > summary {
   border-radius: 0.3rem;
   padding-inline: 0.2rem;
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
-  details.sekcja-panelu
-  > summary:hover {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) details.sekcja-panelu > summary:hover {
   background: var(--zaznaczenie-tlo);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   details.sekcja-panelu
   > summary:focus-visible {
   outline: 3px solid var(--zaznaczenie);
@@ -289,7 +284,7 @@ fieldset:is(
 }
 
 /* Podpisy w legendach bez zmiany układu: opisy pod nagłówkiem sekcji. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   :is(fieldset, details.sekcja-panelu)
   > .podpis {
   margin-block: 0.25rem;
@@ -297,38 +292,34 @@ fieldset:is(
 
 /* ---------- Ostrzeżenia i komunikaty ---------- */
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) .uwaga {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .uwaga {
   border-color: var(--obramowanie-pola);
   color: var(--tekst);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) .uwaga[role='alert'],
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) .uwaga.blad {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .uwaga[role='alert'],
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .uwaga.blad {
   border-color: var(--zle);
   border-left-width: 4px;
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) .ostrzezenia-karty {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .ostrzezenia-karty {
   padding-left: 1.1rem;
 }
 
 /* ---------- Drzewo szablonu ---------- */
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
-  .wezel-drzewa
-  > .wezel-etykieta:hover {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .wezel-drzewa > .wezel-etykieta:hover {
   background: var(--zaznaczenie-tlo);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
-  .wezel-drzewa.wybrany
-  > .wezel-etykieta {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .wezel-drzewa.wybrany > .wezel-etykieta {
   background: var(--zaznaczenie-tlo);
   outline: 2px solid var(--zaznaczenie);
   outline-offset: -2px;
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   .wezel-drzewa:focus-visible
   > .wezel-etykieta {
   outline: 3px solid var(--zaznaczenie);
@@ -336,14 +327,14 @@ fieldset:is(
 }
 
 /* Lista pozycji w bibliotece: zaznaczona ma tło i obrys w kolorze zaznaczenia. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   .lista-biblioteki
   li
   > button:hover:not([aria-pressed='true']) {
   background: var(--zaznaczenie-tlo);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   .lista-biblioteki
   li
   > button[aria-pressed='true'] {
@@ -352,21 +343,21 @@ fieldset:is(
 
 /* ---------- Kreator: kafelki formatów i układów ---------- */
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) :is(.format, .uklad):hover {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) :is(.format, .uklad):hover {
   border-color: var(--obramowanie-pola);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) :is(.format, .uklad).wybrany {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) :is(.format, .uklad).wybrany {
   background: var(--zaznaczenie-tlo);
 }
 
 /* Wybór narożnika ramki: obrys przycisków jak przy innych kontrolkach. */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) .wybor-narozniki button {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .wybor-narozniki button {
   border-color: var(--obramowanie-pola);
   color: var(--tekst);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   .wybor-narozniki
   button:hover:not([aria-pressed='true']) {
   background: var(--zaznaczenie-tlo);
@@ -374,11 +365,11 @@ fieldset:is(
 
 /* ---------- Siatka kotwic (tryb swobodny) ---------- */
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) .siatka-kotwic button {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .siatka-kotwic button {
   border-color: var(--obramowanie-pola);
 }
 
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
   .siatka-kotwic
   button:hover:not([aria-checked='true']) {
   background: var(--zaznaczenie-tlo);
@@ -405,7 +396,7 @@ fieldset:is(
  * (kolor papieru to dane karty, nie motyw): rysunki w kolorze stałym (import SVG) są czytelne
  * także w ciemnym motywie, a rysunki kolorowalne (currentColor) dostają ciemny grafit.
  */
-:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) .miniatura-ozdobnika {
+:is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .miniatura-ozdobnika {
   background: var(--papier-ozdobnika);
   color: var(--na-jasnym);
   border-radius: 3px;
@@ -418,10 +409,10 @@ fieldset:is(
  * obrys Highlight i, tam gdzie tło było jedynym znacznikiem, pełne Highlight z HighlightText.
  */
 @media (forced-colors: active) {
-  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
     .przelacznik-segmentowy
     button[aria-pressed='true'],
-  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
     .siatka-kotwic
     button[aria-checked='true'] {
     forced-color-adjust: none;
@@ -430,7 +421,7 @@ fieldset:is(
     border-color: HighlightText;
   }
 
-  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
+  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika)
     :is(
       .wybor-narozniki button[aria-pressed='true'],
       .lista-biblioteki li > button[aria-pressed='true']
@@ -439,13 +430,11 @@ fieldset:is(
     outline-offset: -3px;
   }
 
-  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator) :is(.format, .uklad).wybrany {
+  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) :is(.format, .uklad).wybrany {
     outline: 4px solid Highlight;
   }
 
-  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika, .kreator)
-    .wezel-drzewa.wybrany
-    > .wezel-etykieta {
+  :is(.edytor-kartki, .edytor-szablonu, .panel-ozdobnika) .wezel-drzewa.wybrany > .wezel-etykieta {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

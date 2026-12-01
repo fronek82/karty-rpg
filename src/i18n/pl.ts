@@ -491,7 +491,6 @@ export const pl = {
   'kreator.promien': 'Zaokrąglenie rogów (mm)',
   'kreator.kolor': 'Kolor karty',
   'kreator.grafikaTylu': 'Grafika',
-  'kreator.opcjaSzablonu': '{nazwa} – {rozmiar} mm',
   'zgodnosc.tytul': 'Rozmiary przodu i tyłu się różnią',
   'zgodnosc.opisPrzypisania': 'Tył „{tyl}” nie pasuje do przodów, którym go przypisujesz:',
   'zgodnosc.para': '{nazwa}: przód {przod}, tył {tyl}',
@@ -502,8 +501,6 @@ export const pl = {
   'zgodnosc.generujMimo': 'Generuj mimo to',
   'zgodnosc.druk':
     'Rozmiary przodu i tyłu się różnią – tyły zostaną rozciągnięte do rozmiaru przodów:',
-  'zmianaRozmiaru.pozycja': '{nazwa} ({rozmiar} mm)',
-  'zmianaRozmiaru.nazwaKopii': '{nazwa} ({rozmiar})',
   'dopasowanieZawartosci.tytul': 'Zawartość przy zmianie rozmiaru',
   'dopasowanieZawartosci.skaluj': 'Przeskaluj zawartość proporcjonalnie',
   'dopasowanieZawartosci.zostaw': 'Zostaw elementy w tych samych miejscach',

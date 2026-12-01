@@ -29,8 +29,8 @@ Pages (`/karty-rpg/`, routing przez `location.hash`).
   w szablonie”, kontrola zgodności rozmiarów przodu i tyłu (`dane/zgodnosc.ts`), w UI „Przód”
   i „Tył” zamiast „Awers” i „Rewers” (w kodzie, kluczach i plikach nazwy bez zmian).
 - Ukończone N11 (`docs/plan-N11.md`): „Kolory projektu” przy polach koloru – kolory użyte
-  w przodach i tyłach projektu oraz zapisane w `Projekt.paleta` (`src/dane/koloryProjektu.ts`,
-  kontekst `ui/szablon/koloryProjektu.tsx`).
+  w przodach i tyłach projektu oraz zapisane w `Projekt.paleta` – usunięte w A3 (pole `paleta`
+  zostaje w schemacie, kod je ignoruje).
 - Ukończone N12 (`docs/plan-N12.md`): przełącznik odmian – `Kontener.przelacznik` (kolumna danych,
   odmiana domyślna) i `odmiana` dziecka; na karcie widać jedno dziecko wybrane wartością z danych
   (`wybranaOdmiana` w `model/szablon.ts`, `ukryteOdmianyPrzelacznikow` w `silnik/karta.ts`), tył
@@ -128,8 +128,7 @@ model  →  ozdobniki / silnik  →  druk  →  dane  →  ui
   - `szablon/` – Edytor karty, jeden dla przodu i tyłu (`EdytorKarty.tsx`, różnice stron
     w `STRONY`; panel całej karty `PanelKarty.tsx`): drzewo, panele właściwości, tryb swobodny
     (mysz); `EdytorDrzewa.tsx` – drzewo i podgląd, okno „Układ ze zdjęcia”
-    (`OknoUkladuZeZdjecia.tsx`), okno zmiany rozmiaru (`ZmianaRozmiaru.tsx`), kreator obu stron
-    (`Kreator.tsx`).
+    (`OknoUkladuZeZdjecia.tsx`), dopasowanie zawartości przy zmianie rozmiaru (`ZmianaRozmiaru.tsx`).
   - `biblioteki/` – ekran „Biblioteki” (`#/biblioteki/<zakładka>?powrot=…`: jedna biblioteka
     użytkownika – obrazy, czcionki, ozdobniki; wspólny `StronaBiblioteki.tsx`, szczegóły ozdobnika
     `EdytorOzdobnika.tsx`, import SVG `ImportSvg.tsx`). Hooki `useBiblioteka.ts` (`liveQuery`).
