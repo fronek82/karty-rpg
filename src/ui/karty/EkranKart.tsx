@@ -860,6 +860,14 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     <div className="karty-ui2-ekran">
       <NaglowekProjektu
         nazwaProjektu={projekt.nazwa}
+        edycjaNazwy={{
+          wartosc: projekt.nazwa,
+          etykieta: t('kartka.nazwaProjektu'),
+          onChange: (wartosc) =>
+            zmien((p) => ({ ...p, nazwa: wartosc, zmieniono: new Date().toISOString() }), {
+              klucz: 'nazwa',
+            }),
+        }}
         aktywnyKrok="karty"
         kroki={kroki}
         onNawiguj={sprawdzWyjscie}
