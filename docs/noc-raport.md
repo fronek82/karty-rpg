@@ -209,3 +209,5 @@ po A3 (1–3): **127 przeszło, 25 pominiętych (zrzuty, jak dotąd), 0 błędó
    `dodajTyl`) albo żywe odpowiedniki (`zmienionyElement`, `odczytajPlikSzablonu` + `rewersZSzablonu`,
    `spakujOzdobnik`, `kartkaDlaSzablonu`). Test przykładów porównuje podgląd z kartą liczoną wprost
    z szablonu przykładu. `kluczPolaPrzodu` (silnik) zostaje – to nie `dane/`.
+3. **`mojeSzablony.usunZCofaniem`:** bez listy `pominiete` i funkcji `usunCel` – usuwa wszystkie
+   wskazane projekty (zawsze się dawało). Usunięty nieużywany klucz `lista.pominietoUzywane`.
