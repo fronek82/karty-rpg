@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "pretext": {
+      "commit": "4d06ab5f9c9f3ee61dd28f0dfc183582dba40d35",
+      "computedHash": "ca772ac286399b88ba85883b2140b74e1ed6efd62dd63d9fdabd462b54a5a5f7",
+      "skillPath": "skills/design-media/pretext/SKILL.md",
+      "source": "tdimino/claude-code-minoan",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
