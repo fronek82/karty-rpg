@@ -193,7 +193,7 @@ model  →  ozdobniki / silnik  →  druk  →  dane  →  ui
 
 ## Skille
 
-Część skilli jest zainstalowana globalnie na tej maszynie, `pretext` i `design-review` – w `.claude/skills/`.
+Część skilli jest zainstalowana globalnie na tej maszynie, `pretext` – w `.claude/skills/`.
 Reguły poniżej obowiązują w tym projekcie.
 
 - **effective-print-design** – przy wszystkim, co dotyczy etapu Druk: `@page`, wymiary w mm,

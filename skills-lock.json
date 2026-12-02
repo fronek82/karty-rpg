@@ -1,12 +1,5 @@
 {
   "skills": {
-    "design-review": {
-      "commit": "3ce7ff253e7dd3ad7009171dab56188c6565c7d0",
-      "computedHash": "09f5122d2ae9cc063699219c59501acd03cfb12210c495c7df0bf20fd798045a",
-      "skillPath": "skills/design-review/SKILL.md",
-      "source": "manish-uxai/design-review",
-      "sourceType": "github"
-    },
     "pretext": {
       "commit": "4d06ab5f9c9f3ee61dd28f0dfc183582dba40d35",
       "computedHash": "ca772ac286399b88ba85883b2140b74e1ed6efd62dd63d9fdabd462b54a5a5f7",
