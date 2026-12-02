@@ -193,7 +193,7 @@ model  →  ozdobniki / silnik  →  druk  →  dane  →  ui
 
 ## Skille
 
-Część skilli jest zainstalowana globalnie na tej maszynie, `pretext` – w `.claude/skills/`.
+Część skilli jest zainstalowana globalnie na tej maszynie, `pretext` i `design-review` – w `.claude/skills/`.
 Reguły poniżej obowiązują w tym projekcie.
 
 - **effective-print-design** – przy wszystkim, co dotyczy etapu Druk: `@page`, wymiary w mm,
@@ -207,6 +207,8 @@ Reguły poniżej obowiązują w tym projekcie.
   samodzielne strony HTML ładujące biblioteki z CDN (esm.sh, jsdelivr, Google Fonts) – w aplikacji
   nie ładuj niczego z CDN: zależność tylko przez npm, z wpisem w `LICENCJE.md`, a pomiar musi
   zgadzać się z silnikiem tekstu (`src/silnik/tekst.ts`, fontkit), żeby podgląd i PDF były zgodne.
+- **design-review** – po większych zmianach UI sprawdź kolory wpisane na sztywno zamiast zmiennych
+  stylu riso (jasny i ciemny motyw) oraz zdublowane komponenty.
 
 ## Komunikacja
 
