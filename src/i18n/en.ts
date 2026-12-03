@@ -1940,6 +1940,22 @@ export const en: Slownik = {
   'karty.przenies.zatwierdz': 'Move cards ({n})',
   'karty.przenies.przeniesiono': 'Moved cards ({n}) to template “{nazwa}”.',
   'karty.przenies.brakInnych': 'Add another template from “My templates” first.',
+  // Card preview improvements
+  'karty.wielkoscKafelkow': 'Tile size',
+  'karty.tylkoProblemy': 'Only cards with issues',
+  'karty.sortujWg': 'Sort / group by',
+  'karty.kolejnoscProjektu': 'Project order',
+  'karty.sortujRosnaco': 'Sort ascending',
+  'karty.sortujMalejaco': 'Sort descending',
+  'karty.grupaPuste': '(empty)',
+  'karty.podglad.otworz': 'Zoom preview of card “{nazwa}”',
+  'karty.podglad.otworzKrotko': 'Zoom card',
+  'karty.podglad.poprzednia': 'Previous card',
+  'karty.podglad.nastepna': 'Next card',
+  'karty.podglad.pomniejsz': 'Zoom out',
+  'karty.podglad.powieksz': 'Zoom in',
+  'karty.podglad.rzeczywistyRozmiar': 'Actual size',
+  'karty.podglad.ostrzezenia': 'Card warnings',
 };
 
 /** Plural forms (`tn`): English has `one` (1) and `other`. */

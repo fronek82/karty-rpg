@@ -20,17 +20,27 @@ import { useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
 import { useZgodnoscTylu } from '../zgodnoscTylu';
 import { OknoAktualizacjiSzablonu } from './OknoAktualizacjiSzablonu';
 import { OknoPrzeniesieniaKart } from './OknoPrzeniesieniaKart';
-import { useRozmiaryTekstu } from './RozmiaryTekstu';
+import { przepelnionePoZmianie, useRozmiaryTekstu } from './RozmiaryTekstu';
 import './kartyUi2.css';
 import {
+  kolumnaTekstowa,
   ostrzezeniaDpiZPamieci,
   renderPrzoduZPamieci,
+  wczytajWielkoscKafelkow,
   wielowierszowa,
+  zapiszWielkoscKafelkow,
   type WpisKarty,
 } from './ekranKart/pamiec';
+import {
+  ostrzezeniaKarty,
+  polaDoSortowania,
+  uporzadkujWpisy,
+  type KierunekSortowania,
+} from './ekranKart/porzadekKart';
 import { operacjeKart } from './ekranKart/operacjeKart';
 import { PasekFiltrow } from './ekranKart/PasekFiltrow';
 import { ListaKart } from './ekranKart/ListaKart';
+import { OknoPodgladuKarty } from './ekranKart/OknoPodgladuKarty';
 import { PanelWybranych } from './ekranKart/PanelWybranych';
 
 /**
@@ -52,9 +62,19 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
 
   const [widok, ustawWidok] = useState<'podglad' | 'tabela'>('podglad');
   const [strona, ustawStrona] = useState<'przod' | 'tyl' | 'obie'>('przod');
+  const [wielkoscKafelkow, ustawWielkoscKafelkowStan] = useState(wczytajWielkoscKafelkow);
   const [szukaj, ustawSzukaj] = useState('');
   const [filtrSzablonu, ustawFiltrSzablonu] = useState('');
+  const [tylkoProblemy, ustawTylkoProblemy] = useState(false);
+  const [poleSortowania, ustawPoleSortowania] = useState('');
+  const [kierunekSortowania, ustawKierunekSortowania] = useState<KierunekSortowania>('rosnaco');
+  const [podgladKartyId, ustawPodgladKartyId] = useState<string | null>(null);
   const [zaznaczone, ustawZaznaczone] = useState<string[]>([]);
+
+  const ustawWielkoscKafelkow = (n: number) => {
+    ustawWielkoscKafelkowStan(n);
+    zapiszWielkoscKafelkow(n);
+  };
   const [nadUpuszczaniem, ustawNadUpuszczaniem] = useState(false);
   const [szukajBiblioteki, ustawSzukajBiblioteki] = useState('');
   const [oknoNowegoSzablonu, ustawOknoNowegoSzablonu] = useState(false);
@@ -140,16 +160,57 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     return lista;
   }, [projekt, szablonyPoId]);
 
+  const ctxRenderu = useMemo<KontekstRenderowania>(
+    () => ({
+      czcionki: zasoby.czcionki,
+      obraz: (id) => zasoby.obrazy.get(id)?.info,
+      ...(zasoby.elementy ? { elementy: zasoby.elementy } : {}),
+    }),
+    [zasoby.czcionki, zasoby.obrazy, zasoby.elementy],
+  );
+
+  const renderPrzodu = (w: WpisKarty) => renderPrzoduZPamieci(w, ctxRenderu);
+
+  const polaSortowania = useMemo(() => {
+    const listaSz = filtrSzablonu
+      ? [szablonyPoId.get(filtrSzablonu)].filter((x): x is Szablon => !!x)
+      : projekt.szablony;
+    return polaDoSortowania(listaSz);
+  }, [projekt.szablony, filtrSzablonu, szablonyPoId]);
+
+  const aktywnePoleSortowania = polaSortowania.some((p) => p.klucz === poleSortowania)
+    ? poleSortowania
+    : '';
+
   const widoczneWpisy = useMemo(() => {
     const fraza = szukaj.trim().toLowerCase();
-    return wszystkieWpisy.filter((w) => {
+    const przefiltrowane = wszystkieWpisy.filter((w) => {
       if (filtrSzablonu && w.karta.szablonId !== filtrSzablonu) return false;
+      if (tylkoProblemy) {
+        const wynik = renderPrzoduZPamieci(w, ctxRenderu);
+        const maProblem =
+          przepelnionePoZmianie(w.szablon, w.karta, wynik?.polaTekstu) ||
+          ostrzezeniaKarty(wynik, w.szablon).length > 0;
+        if (!maProblem) return false;
+      }
       if (!fraza) return true;
       if (w.etykieta.toLowerCase().includes(fraza)) return true;
       if (w.szablon?.nazwa.toLowerCase().includes(fraza)) return true;
       return Object.values(w.karta.dane).some((v) => v.toLowerCase().includes(fraza));
     });
-  }, [wszystkieWpisy, filtrSzablonu, szukaj]);
+    return uporzadkujWpisy(przefiltrowane, {
+      pole: aktywnePoleSortowania,
+      kierunek: kierunekSortowania,
+    });
+  }, [
+    wszystkieWpisy,
+    filtrSzablonu,
+    szukaj,
+    tylkoProblemy,
+    ctxRenderu,
+    aktywnePoleSortowania,
+    kierunekSortowania,
+  ]);
 
   const aktywneIds = useMemo(() => {
     const dostepne = new Set(wszystkieWpisy.map((w) => w.karta.id));
@@ -165,17 +226,6 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   const aktywnyWpis = wybraneWpisy.length === 1 ? wybraneWpisy[0] : undefined;
   // „Ta karta” w rozmiarze tekstu: ostatnio zaznaczona.
   const biezacyWpis = wybraneWpisy.find((w) => w.karta.id === aktywneIds[aktywneIds.length - 1]);
-
-  const ctxRenderu = useMemo<KontekstRenderowania>(
-    () => ({
-      czcionki: zasoby.czcionki,
-      obraz: (id) => zasoby.obrazy.get(id)?.info,
-      ...(zasoby.elementy ? { elementy: zasoby.elementy } : {}),
-    }),
-    [zasoby.czcionki, zasoby.obrazy, zasoby.elementy],
-  );
-
-  const renderPrzodu = (w: WpisKarty) => renderPrzoduZPamieci(w, ctxRenderu);
 
   const svgPrzodu = (w: WpisKarty, sufiks: string): string => {
     const r = renderPrzodu(w);
@@ -452,7 +502,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   // Kolumny dla widoku tabeli (ze wszystkich szablonów widocznych kart lub wybranego filtru).
   const kolumnyTabeli = useMemo(() => {
     const widziane = new Set<string>();
-    const wynik: { klucz: string; nazwa: string }[] = [];
+    const wynik: { klucz: string; nazwa: string; tekstowa: boolean }[] = [];
     const listaSz = filtrSzablonu
       ? [szablonyPoId.get(filtrSzablonu)].filter((x): x is Szablon => !!x)
       : projekt.szablony;
@@ -460,7 +510,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
       for (const kol of kolumnyPoSzablonie.get(sz.id) ?? []) {
         if (widziane.has(kol.klucz)) continue;
         widziane.add(kol.klucz);
-        wynik.push({ klucz: kol.klucz, nazwa: kol.nazwa });
+        wynik.push({ klucz: kol.klucz, nazwa: kol.nazwa, tekstowa: kolumnaTekstowa(kol) });
       }
     }
     return wynik;
@@ -554,8 +604,17 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
             ustawWidok={ustawWidok}
             strona={strona}
             ustawStrona={ustawStrona}
+            wielkoscKafelkow={wielkoscKafelkow}
+            ustawWielkoscKafelkow={ustawWielkoscKafelkow}
             szukaj={szukaj}
             ustawSzukaj={ustawSzukaj}
+            tylkoProblemy={tylkoProblemy}
+            ustawTylkoProblemy={ustawTylkoProblemy}
+            polaSortowania={polaSortowania}
+            poleSortowania={aktywnePoleSortowania}
+            ustawPoleSortowania={ustawPoleSortowania}
+            kierunekSortowania={kierunekSortowania}
+            ustawKierunekSortowania={ustawKierunekSortowania}
             widoczneWpisy={widoczneWpisy}
             zaznaczWszystkie={zaznaczWszystkie}
             projekt={projekt}
@@ -604,10 +663,13 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
             <ListaKart
               widok={widok}
               strona={strona}
+              wielkoscKafelkow={wielkoscKafelkow}
+              poleSortowania={aktywnePoleSortowania}
               widoczneWpisy={widoczneWpisy}
               wszystkieWpisy={wszystkieWpisy}
               aktywneIds={aktywneIds}
               wybierzKarte={wybierzKarte}
+              otworzPodglad={ustawPodgladKartyId}
               svgPrzodu={svgPrzodu}
               svgTylu={svgTylu}
               renderPrzodu={renderPrzodu}
@@ -645,6 +707,8 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
           zaznaczone={zaznaczone}
           szukaj={szukaj}
           filtrSzablonu={filtrSzablonu}
+          tylkoProblemy={tylkoProblemy}
+          poleSortowania={aktywnePoleSortowania}
           przesunWybrane={przesunWybrane}
           projekt={projekt}
           ustawOknoPrzeniesienia={ustawOknoPrzeniesienia}
@@ -734,6 +798,17 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
           zasoby={projekt.zasoby}
           zamknij={() => ustawOknoImportu(false)}
           zapisz={importujKarty}
+        />
+      )}
+      {podgladKartyId && widoczneWpisy.some((w) => w.karta.id === podgladKartyId) && (
+        <OknoPodgladuKarty
+          wpisy={widoczneWpisy}
+          poczatkoweId={podgladKartyId}
+          stronaPoczatkowa={strona}
+          svgPrzodu={svgPrzodu}
+          svgTylu={svgTylu}
+          renderPrzodu={renderPrzodu}
+          zamknij={() => ustawPodgladKartyId(null)}
         />
       )}
       {wersjaKomunikatu === edycja.wersja && pasekKomunikatu}

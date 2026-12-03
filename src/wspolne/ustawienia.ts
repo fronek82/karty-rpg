@@ -33,6 +33,9 @@ export const PREFIKS_PASKA_BOCZNEGO = 'karty.pasekBoczny.';
 /** Klucz zapamiętanej wysokości panelu Struktury w edytorze szablonu (w px). */
 export const KLUCZ_WYSOKOSCI_STRUKTURY = 'karty.wysokoscStruktury';
 
+/** Klucz zapamiętanej szerokości kafelków w podglądzie kart (w px). */
+export const KLUCZ_WIELKOSCI_KAFELKOW = 'karty.wielkoscKafelkow';
+
 /**
  * Dawny klucz listy tyłów ukrytych na liście „Zapisane tyły” (JSON: tablica kluczy
  * `rewers:<projekt>:<tył>`). Czyta go tylko migracja zapisanych tyłów do „Moich szablonów”.

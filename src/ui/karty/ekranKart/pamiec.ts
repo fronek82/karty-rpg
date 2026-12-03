@@ -15,8 +15,56 @@ import {
   type Ostrzezenie,
   type WyrenderowanaKarta,
 } from '../../../silnik/karta';
+import { KLUCZ_WIELKOSCI_KAFELKOW } from '../../../wspolne/ustawienia';
 
 /** Pamięć renderów kart kroku Karty i pomocnicze funkcje bez stanu. */
+
+/**
+ * Język sprawdzania pisowni w polach tekstowych kart.
+ * Projekt nie ma pola języka (schemat bez zmian), więc używamy stałej wartości `'pl'`.
+ */
+export const JEZYK_PISOWNI = 'pl';
+
+/** Zakres i wartość domyślna szerokości kafelka w podglądzie (px, zgodna z kartyUi2.css). */
+export const WIELKOSC_KAFELKA_MIN = 100;
+export const WIELKOSC_KAFELKA_MAKS = 400;
+export const WIELKOSC_KAFELKA_KROK = 10;
+export const WIELKOSC_KAFELKA_DOMYSLNA = 170;
+
+function normalizujWielkoscKafelkow(n: number): number {
+  const zaokr = Math.round(n / WIELKOSC_KAFELKA_KROK) * WIELKOSC_KAFELKA_KROK;
+  return Math.min(WIELKOSC_KAFELKA_MAKS, Math.max(WIELKOSC_KAFELKA_MIN, zaokr));
+}
+
+/** Odczytuje zapamiętaną szerokość kafelków z localStorage (z walidacją zakresu). */
+export function wczytajWielkoscKafelkow(): number {
+  try {
+    const surowy = globalThis.localStorage?.getItem(KLUCZ_WIELKOSCI_KAFELKOW);
+    if (surowy === null || surowy === undefined || surowy.trim() === '') {
+      return WIELKOSC_KAFELKA_DOMYSLNA;
+    }
+    const n = Number(surowy);
+    if (!Number.isFinite(n)) return WIELKOSC_KAFELKA_DOMYSLNA;
+    return normalizujWielkoscKafelkow(n);
+  } catch {
+    return WIELKOSC_KAFELKA_DOMYSLNA;
+  }
+}
+
+/** Zapisuje szerokość kafelków w localStorage (w dozwolonym zakresie). */
+export function zapiszWielkoscKafelkow(n: number): void {
+  if (!Number.isFinite(n)) return;
+  const poprawna = normalizujWielkoscKafelkow(n);
+  try {
+    globalThis.localStorage?.setItem(KLUCZ_WIELKOSCI_KAFELKOW, String(poprawna));
+  } catch {
+    // Tryb prywatny lub brak miejsca w localStorage.
+  }
+}
+
+/** Czy kolumna danych zawiera tekst podlegający sprawdzaniu pisowni (bez pól liczbowych i obrazów). */
+export const kolumnaTekstowa = (kol: Pick<KolumnaDanych, 'typPola' | 'opcje'>): boolean =>
+  !kol.opcje && kol.typPola !== 'znaczniki' && kol.typPola !== 'obraz';
 
 export interface WpisKarty {
   talia: Talia;

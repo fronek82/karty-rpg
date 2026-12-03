@@ -12,10 +12,12 @@ const FOKUSOWALNE =
 export function OknoModalne({
   tytul,
   zamknij,
+  klasa,
   children,
 }: {
   tytul: string;
   zamknij: () => void;
+  klasa?: string;
   children: ReactNode;
 }) {
   const idTytulu = useId();
@@ -72,7 +74,7 @@ export function OknoModalne({
     >
       <div
         ref={dialogRef}
-        className="okno-zasobow"
+        className={klasa ? `okno-zasobow ${klasa}` : 'okno-zasobow'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTytulu}

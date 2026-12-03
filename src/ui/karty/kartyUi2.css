@@ -103,6 +103,55 @@
   font-size: 12px;
 }
 
+.karty-ui2-suwak {
+  width: 96px;
+  flex-shrink: 0;
+  accent-color: var(--zaznaczenie);
+  cursor: pointer;
+}
+
+.karty-ui2-filtr-problemy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tekst);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.karty-ui2-filtr-problemy input {
+  margin: 0;
+  accent-color: var(--zaznaczenie);
+}
+
+.karty-ui2-sort {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.karty-ui2-sort-kierunek {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 6px;
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  border: 1.5px solid var(--tekst);
+  border-left: none;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.karty-ui2-sort-kierunek:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .karty-ui2-obszar {
   flex: 1 1 0;
   min-height: 0;
@@ -116,13 +165,31 @@
 /* Siatka podglądu kart */
 .karty-ui2-siatka {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--kafelek-szer, 170px)), 1fr));
   gap: 16px;
   align-items: start;
 }
 
 .karty-ui2-siatka.obie {
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(var(--kafelek-szer, 170px) * 1.7)), 1fr)
+  );
+}
+
+.karty-ui2-naglowek-grupy {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  padding: 4px 0;
+  border-bottom: 1.5px solid var(--tekst);
+  font-family: var(--czcionka-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tekst);
+}
+
+.karty-ui2-naglowek-grupy:first-child {
+  margin-top: 0;
 }
 
 .karty-ui2-kafelek {
@@ -190,6 +257,31 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.karty-ui2-kafelek-znaczniki {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.karty-ui2-kafelek-lupa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--linia-2);
+  background: var(--tlo-pasek);
+  color: var(--tekst);
+  cursor: pointer;
+}
+
+.karty-ui2-kafelek-lupa:hover,
+.karty-ui2-kafelek-lupa:focus-visible {
+  border-color: var(--tekst);
+  background: var(--powierzchnia);
 }
 
 .karty-ui2-odznaka-kopii {
@@ -624,4 +716,93 @@ textarea.karty-ui2-komorka-input {
 .karty-ui2-rozmiar-ostrzezenie {
   color: var(--niebezpieczny-tekst);
   font-weight: 700;
+}
+
+/* Okno powiększonego podglądu karty */
+.okno-zasobow.karty-ui2-podglad-dialog {
+  width: min(56rem, 94vw);
+  max-height: 92vh;
+}
+
+.karty-ui2-podglad-okno {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.karty-ui2-podglad-pasek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.karty-ui2-podglad-grupa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.karty-ui2-podglad-btn {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  border: 1.5px solid var(--tekst);
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.karty-ui2-podglad-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.karty-ui2-podglad-skala {
+  min-width: 48px;
+  text-align: center;
+  font-family: var(--czcionka-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.karty-ui2-podglad-obszar {
+  overflow: auto;
+  max-height: 62vh;
+  padding: 20px;
+  border: 1.5px solid var(--tekst);
+  background-color: var(--tlo-robocze);
+  background-image: radial-gradient(var(--kropki-robocze) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.karty-ui2-podglad-scena {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: fit-content;
+  margin: 0 auto;
+}
+
+.karty-ui2-podglad-karta {
+  flex-shrink: 0;
+  width: auto;
+}
+
+.karty-ui2-podglad-ostrzezenia {
+  margin: 0;
+  padding: 8px 12px 8px 26px;
+  border: 1.5px solid var(--zle);
+  background: var(--powierzchnia);
+  color: var(--zle);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }

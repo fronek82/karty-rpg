@@ -14,7 +14,13 @@ import type { useStrazWyjscia as UseStraz } from '../../zapisReczny';
 import type { useRozmiaryTekstu as UseRozmiary } from '../RozmiaryTekstu';
 import type { OperacjeKart } from './typy';
 import { type ReactNode } from 'react';
-import { poleObrazu, wielowierszowa, type WpisKarty } from './pamiec';
+import {
+  JEZYK_PISOWNI,
+  kolumnaTekstowa,
+  poleObrazu,
+  wielowierszowa,
+  type WpisKarty,
+} from './pamiec';
 
 /** Pola zaznaczonej karty: podgląd, dane, rozmiar tekstu, kopie i tyły (albo lista przy wielu kartach). */
 export function PolaKarty(p: {
@@ -165,8 +171,10 @@ export function PolaKarty(p: {
                 </label>
               );
             }
+            const pisownia = kolumnaTekstowa(kol) ? { spellCheck: true, lang: JEZYK_PISOWNI } : {};
             const wspolne = {
               value: aktywnyWpis.karta.dane[kol.klucz] ?? '',
+              ...pisownia,
               onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
                 zmienPoleKarty(aktywnyWpis, kol.klucz, e.target.value),
             };
