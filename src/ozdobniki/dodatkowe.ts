@@ -245,7 +245,6 @@ const zdobienie = (sciezka: string): KonturSymbolu => ({
 
 export const KSZTALTY_DODATKOWE: ElementOzdobny[] = [
   element('ksztalt', 'wb:zebatka', 28, 28, [wyp(zebatka())], {
-    zdobienia: [{ kontur: okrag(14, 14, 9.6), obrys: { grubosc: 0.28, kolor: 'kolor' } }],
     tresc: { x: 0.22, y: 0.22, szer: 0.56, wys: 0.56 },
   }),
   element('ksztalt', 'wb:medalion', 28, 28, [wyp(zabkowany())], {
