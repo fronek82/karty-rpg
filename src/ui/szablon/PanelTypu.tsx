@@ -55,9 +55,12 @@ export function PanelTypu({
   wiele,
   bezDanych = false,
   zajeteKlucze,
+  obrazNaKrawedzi = true,
 }: {
   szablon: Szablon;
   pole: Pole;
+  /** Pole obrazu: obraz w podglądzie dotyka krawędzi karty (inaczej „Wypełnienie spadu” wyszarzone). */
+  obrazNaKrawedzi?: boolean;
   zmien: Zmiana;
   czcionki: Opcje;
   /** Obrazy z biblioteki projektu (stały obraz). */
@@ -368,8 +371,11 @@ export function PanelTypu({
             }))}
             wartosc={pole.wypelnienieSpadu ?? 'odbicie'}
             zmien={(v) => ustaw({ wypelnienieSpadu: v })}
+            wylaczona={!obrazNaKrawedzi}
+            {...(!obrazNaKrawedzi ? { podpowiedz: t('wlasciwosci.obrazPozaKrawedzia') } : {})}
           />
-          {pole.wypelnienieSpadu === 'kolor' && (
+          {!obrazNaKrawedzi && <p className="podpis">{t('wlasciwosci.obrazPozaKrawedzia')}</p>}
+          {obrazNaKrawedzi && pole.wypelnienieSpadu === 'kolor' && (
             <PoleKoloru
               etykieta={t('wlasciwosci.kolorSpadu')}
               wartosc={pole.kolorSpadu ?? DOMYSLNE_TLO_KARTY}

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { scenyDoPdf } from '../druk/pdf';
@@ -7,6 +8,7 @@ import { rejestrTestowy } from '../silnik/__testy__/pomoc';
 import { renderujKarte } from '../silnik/karta';
 import { zSzarymiObrazami } from '../druk/arkusz';
 import { scenaDoSvg } from '../silnik/svg';
+import type { ElementSceny } from '../silnik/scena';
 import { tekstOstrzezenia } from '../ui/ostrzezenia';
 import {
   MAKS_KAWALKOW_BOKU,
@@ -433,5 +435,124 @@ describe('kolejność rysowania i limity', () => {
     const obrazy = szara.elementy.filter((x) => x.typ === 'obraz');
     expect(obrazy.length).toBeGreaterThan(20);
     expect(obrazy.every((x) => x.zasob === 'ramka#szary')).toBe(true);
+  });
+});
+
+describe('ramka 9-slice na krawędzi karty – spad', () => {
+  const naKrawedzi = (o: OzdobaRamka9, odsuniecie = 0): Szablon => ({
+    ...karta(o, 40, 60),
+    ramka: { grubosc: 0.3, kolor: '#000000', odsuniecie, ozdoba: o },
+  });
+  type Grupa = Extract<ElementSceny, { typ: 'grupa' }>;
+  const odbicia = (s: Szablon, spad = 3) => {
+    const el = renderujKarte(s, { dane: {} }, ctx, spad ? { spad } : undefined).scena.elementy;
+    const wnetrze = el[0]?.typ === 'grupa' ? el[0].elementy : el;
+    return {
+      wnetrze,
+      // Kopie w spadzie: grupy z odbiciem przycięte poza kartą 40×60.
+      grupy: wnetrze.filter(
+        (e): e is Grupa =>
+          e.typ === 'grupa' &&
+          !!e.macierz &&
+          !!e.przyciecie &&
+          (e.przyciecie.x < 0 ||
+            e.przyciecie.y < 0 ||
+            e.przyciecie.x >= 40 ||
+            e.przyciecie.y >= 60),
+      ),
+    };
+  };
+
+  /** Minimalny dekoder PNG RGBA 8 bit bez przeplotu (plik testowy) – kolor piksela (u, v). */
+  const pikselePng = (bajty: Uint8Array) => {
+    const dv = new DataView(bajty.buffer, bajty.byteOffset, bajty.byteLength);
+    const szer = dv.getUint32(16);
+    const czesci: Uint8Array[] = [];
+    for (let i = 8; i < bajty.length;) {
+      const dl = dv.getUint32(i);
+      const typ = String.fromCharCode(...bajty.subarray(i + 4, i + 8));
+      if (typ === 'IDAT') czesci.push(bajty.subarray(i + 8, i + 8 + dl));
+      i += dl + 12;
+    }
+    const surowe = inflateSync(Buffer.concat(czesci));
+    const wiersz = szer * 4;
+    const px = new Uint8Array((surowe.length / (wiersz + 1)) * wiersz);
+    for (let y = 0, o = 0; o < surowe.length; y++, o += wiersz + 1) {
+      const f = surowe[o]!;
+      for (let i = 0; i < wiersz; i++) {
+        const a = i >= 4 ? px[y * wiersz + i - 4]! : 0;
+        const b = y > 0 ? px[(y - 1) * wiersz + i]! : 0;
+        const c = i >= 4 && y > 0 ? px[(y - 1) * wiersz + i - 4]! : 0;
+        const pa = Math.abs(b - c);
+        const pb = Math.abs(a - c);
+        const pc = Math.abs(a + b - 2 * c);
+        const pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+        const d = [0, a, b, (a + b) >> 1, pr][f]!;
+        px[y * wiersz + i] = (surowe[o + 1 + i]! + d) & 255;
+      }
+    }
+    return (u: number, v: number) => [...px.subarray(v * wiersz + u * 4, v * wiersz + u * 4 + 4)];
+  };
+
+  it('PNG bez koloru: pasy i narożniki spadu mają kolor skrajnego piksela ramki', () => {
+    const piksel = pikselePng(PNG);
+    const { grupy, wnetrze } = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5)));
+    expect(grupy).toHaveLength(8);
+    // Pasy pokrywają cały pierścień spadu: suma pól = brutto − netto.
+    const pole = grupy.reduce((s, g) => s + g.przyciecie!.szer * g.przyciecie!.wys, 0);
+    expect(pole).toBeCloseTo(46 * 66 - 40 * 60, 6);
+    /** Piksel źródła pod punktem karty (najwyższy kawałek 9-slice) – indeks i kolor. */
+    const zrodlo = (tresc: ElementSceny[], x: number, y: number) => {
+      for (const e of [...tresc].reverse()) {
+        if (e.typ !== 'obraz') continue;
+        const c = e.przyciecie ?? e;
+        if (x < c.x || y < c.y || x > c.x + c.szer || y > c.y + c.wys) continue;
+        const u = Math.min(119, Math.floor(((x - e.x) / e.szer) * 120));
+        const v = Math.min(119, Math.floor(((y - e.y) / e.wys) * 120));
+        return { u, v, kolor: piksel(u, v) };
+      }
+      return undefined;
+    };
+    for (const g of grupy) {
+      const [a, , , d, ex, ey] = g.macierz!;
+      const p = g.przyciecie!;
+      for (const fx of [0.1, 0.5, 0.9])
+        for (const fy of [0.1, 0.5, 0.9]) {
+          // Punkt spadu → punkt karty, z którego pochodzi jego kolor.
+          const x = (p.x + p.szer * fx - ex) / a;
+          const y = (p.y + p.wys * fy - ey) / d;
+          const z = zrodlo(g.elementy, x, y);
+          expect(z).toBeDefined();
+          // Bok: skrajna kolumna/rząd źródła; róg: skrajny piksel narożnika (obie osie).
+          if (a !== 1) expect(z!.u).toBe(p.x < 0 ? 0 : 119);
+          if (d !== 1) expect(z!.v).toBe(p.y < 0 ? 0 : 119);
+          // Kolor = kolor skrajnego piksela ramki tuż przy linii cięcia w tym miejscu.
+          const brzeg = zrodlo(
+            g.elementy,
+            a === 1 ? x : p.x < 0 ? 1e-4 : 40 - 1e-4,
+            d === 1 ? y : p.y < 0 ? 1e-4 : 60 - 1e-4,
+          );
+          expect(z!.kolor).toEqual(brzeg!.kolor);
+        }
+    }
+    // Grafika ramki na karcie jak bez spadu.
+    const bez = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5)), 0).wnetrze;
+    expect(wnetrze.filter((e) => e.typ === 'obraz')).toEqual(bez.filter((e) => e.typ === 'obraz'));
+  });
+
+  it('z odsunięciem od krawędzi – bez zmian (spad = tło)', () => {
+    const { grupy, wnetrze } = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5), 1));
+    expect(grupy).toHaveLength(0);
+    expect(wnetrze.some((e) => e.typ === 'sciezka' && e.evenodd)).toBe(false);
+  });
+
+  it('z ustawionym kolorem – pas w kolorze, bez odbicia', () => {
+    const { grupy, wnetrze } = odbicia(
+      naKrawedzi({ ...ozdoba(ELEMENT_SVG.id, 3), kolor: '#aa0000' }),
+    );
+    expect(grupy).toHaveLength(0);
+    expect(wnetrze.find((e) => e.typ === 'sciezka' && e.evenodd)).toMatchObject({
+      wypelnienie: '#aa0000',
+    });
   });
 });

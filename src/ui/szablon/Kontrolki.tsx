@@ -66,12 +66,17 @@ export function Lista<T extends string>({
   opcje,
   wartosc,
   zmien,
+  wylaczona,
+  podpowiedz,
 }: {
   etykieta: string;
   /** `grupa` – opcje z tą samą grupą (kolejne) trafiają do jednego `<optgroup>`. */
   opcje: readonly { wartosc: T; tekst: string; wylaczona?: boolean; grupa?: string }[];
   wartosc: T;
   zmien: (v: T) => void;
+  /** Cała lista wyszarzona (np. opcja nie ma zastosowania); `podpowiedz` – dymek z powodem. */
+  wylaczona?: boolean;
+  podpowiedz?: string;
 }) {
   const id = useId();
   const opcja = (o: (typeof opcje)[number]) => (
@@ -92,6 +97,8 @@ export function Lista<T extends string>({
       <select
         id={id}
         value={wartosc}
+        disabled={wylaczona}
+        {...(podpowiedz ? { title: podpowiedz } : {})}
         onChange={(e) => {
           const wybrana = opcje.find((o) => o.wartosc === e.target.value);
           if (wybrana && !wybrana.wylaczona) zmien(wybrana.wartosc);
