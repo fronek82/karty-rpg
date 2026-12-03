@@ -2,6 +2,7 @@ import { kolumnySzablonu } from '../../../dane/edycja';
 import { t } from '../../../i18n';
 import { czyKontener, wszystkieWezly, type Szablon } from '../../../model/szablon';
 import { type WyrenderowanaKarta } from '../../../silnik/karta';
+import { poleKontynuacji } from '../../../silnik/kontynuacja';
 import { tekstOstrzezenia } from '../../ostrzezenia';
 import { przepelnionePoZmianie } from '../RozmiaryTekstu';
 import type { WpisKarty } from './pamiec';
@@ -103,6 +104,14 @@ export function problemyKarty(
   wpis: Pick<WpisKarty, 'karta' | 'szablon'>,
   wynik: WyrenderowanaKarta | undefined,
 ): OstrzezenieKarty[] {
+  // Pole „Kontynuuj na następnej karcie” przechodzi na ciąg dalszy w druku – to nie jest ucięcie.
+  const kontynuacja = wpis.szablon ? poleKontynuacji(wpis.szablon, wpis.karta)?.id : undefined;
+  if (wynik && kontynuacja) {
+    const ostrzezenia = wynik.ostrzezenia.filter(
+      (o) => !(o.komunikat === 'tekst-nie-miesci-sie' && o.pole === kontynuacja),
+    );
+    wynik = { ...wynik, ostrzezenia };
+  }
   const lista = ostrzezeniaKarty(wynik, wpis.szablon);
   const maPrzepelnienie =
     wynik?.ostrzezenia.some((o) => o.komunikat === 'tekst-nie-miesci-sie') ?? false;

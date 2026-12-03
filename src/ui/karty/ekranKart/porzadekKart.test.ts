@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { t } from '../../../i18n';
-import type { Karta, Szablon } from '../../../model/szablon';
+import { wszystkieWezly, type Karta, type Szablon } from '../../../model/szablon';
 import type { WyrenderowanaKarta } from '../../../silnik/karta';
 import {
   grupyWpisow,
@@ -207,6 +207,22 @@ describe('ostrzezeniaKarty', () => {
 });
 
 describe('problemyKarty', () => {
+  it('pomija przepełnienie pola z kontynuacją na następnej karcie (ciąg dalszy w druku)', () => {
+    const szablon = structuredClone(szablonTestowy);
+    const tytul = wszystkieWezly(szablon).find((w) => w.id === 'p-tytul');
+    if (tytul?.typ === 'tekst') tytul.kontynuuj = true;
+    const karta: Karta = { id: 'k1', szablonId: 's1', dane: {}, ilosc: 1 };
+    const wynik: WyrenderowanaKarta = {
+      scena: { szer: 63, wys: 88, elementy: [], glify: {} },
+      wezly: [],
+      ostrzezenia: [
+        { pole: 'p-tytul', komunikat: 'tekst-nie-miesci-sie' },
+        { pole: 'p-koszt', komunikat: 'tekst-nie-miesci-sie' },
+      ],
+    };
+    expect(problemyKarty({ karta, szablon }, wynik).map((o) => o.pole)).toEqual(['Koszt']);
+  });
+
   it('dodaje komunikat o przepełnieniu po zmianie rozmiaru, gdy silnik nie zgłosił tekst-nie-miesci-sie', () => {
     const karta: Karta = {
       id: 'k1',
