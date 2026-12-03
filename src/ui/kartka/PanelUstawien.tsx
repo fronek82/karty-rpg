@@ -42,6 +42,7 @@ import type { CoPobrac } from './MenuPobierz';
 import { PanelUkladu, SekcjaKalibracji, SekcjaKartyWSlocie } from './PanelUkladu';
 import { PoleLiczby } from './PoleLiczby';
 import { SekcjaLiniiCiecia } from './SekcjaLiniiCiecia';
+import type { StanZakresuDruku } from './edytorKartki/wspolne';
 
 /** Granice własnego papieru (mm) – jak w schemacie zapisu. */
 const MIN_PAPIER = 20;
@@ -114,9 +115,17 @@ export function PanelUstawien({
   pobierz,
   pobierzWylaczone = false,
   bezRewersow = false,
+  zakresDruku,
+  zmienZakresDruku,
+  liczbaArkuszy,
 }: {
   /** Gra z kartami jednostronnymi – bez rewersu talii i druku dwustronnego. */
   bezRewersow?: boolean;
+  /** Stan sekcji „Wydruk próbny” (tylko w UI, nie zapisywany w projekcie). */
+  zakresDruku?: StanZakresuDruku;
+  zmienZakresDruku?: (stan: StanZakresuDruku) => void;
+  /** Łączna liczba fizycznych arkuszy w druku (górna granica pól zakresu). */
+  liczbaArkuszy?: number;
   przelaczRozmiary?: (tryb: 'jeden' | 'mieszane') => void;
   naKartce?: ComponentProps<typeof PanelUkladu>['naKartce'];
   kalibracja: Kalibracja;
@@ -577,6 +586,67 @@ export function PanelUstawien({
           wydrukTestowy={wydrukTestowy}
         />
       </SekcjaPanelu>
+
+      {zakresDruku && zmienZakresDruku && (
+        <SekcjaPanelu
+          tytul={t('druk.sekcja.wydrukProbny')}
+          domyslnieOtwarta={zakresDruku.tryb !== 'wszystkie'}
+        >
+          <div className="druk-ui2-sekcja-tresc">
+            {(
+              [
+                ['wszystkie', t('druk.zakres.wszystkie')],
+                ['pierwszy', t('druk.zakres.pierwszy')],
+                ['zakres', t('druk.zakres.zakres')],
+              ] as const
+            ).map(([trybZakresu, etykieta]) => (
+              <label key={trybZakresu} className="wybor">
+                <input
+                  type="radio"
+                  name={`zakres-arkuszy-${A}`}
+                  checked={zakresDruku.tryb === trybZakresu}
+                  onChange={() => {
+                    const maks = Math.max(1, liczbaArkuszy ?? 1);
+                    zmienZakresDruku(
+                      trybZakresu === 'zakres'
+                        ? {
+                            tryb: 'zakres',
+                            od: Math.min(Math.max(1, zakresDruku.od), maks),
+                            do: Math.min(
+                              Math.max(1, zakresDruku.do === 1 ? maks : zakresDruku.do),
+                              maks,
+                            ),
+                          }
+                        : { ...zakresDruku, tryb: trybZakresu },
+                    );
+                  }}
+                />
+                <span>{etykieta}</span>
+              </label>
+            ))}
+            {zakresDruku.tryb === 'zakres' && (
+              <div className="pole-panelu dwa-pola">
+                <PoleLiczby
+                  id={`zakres-od-${A}`}
+                  etykieta={t('druk.zakres.od')}
+                  wartosc={zakresDruku.od}
+                  min={1}
+                  max={Math.max(1, liczbaArkuszy ?? 1)}
+                  zmien={(v) => zmienZakresDruku({ ...zakresDruku, od: v })}
+                />
+                <PoleLiczby
+                  id={`zakres-do-${A}`}
+                  etykieta={t('druk.zakres.do')}
+                  wartosc={zakresDruku.do}
+                  min={1}
+                  max={Math.max(1, liczbaArkuszy ?? 1)}
+                  zmien={(v) => zmienZakresDruku({ ...zakresDruku, do: v })}
+                />
+              </div>
+            )}
+          </div>
+        </SekcjaPanelu>
+      )}
 
       <SekcjaPanelu tytul={t('druk.sekcja.pobierz')} domyslnieOtwarta={true}>
         <div className="sekcja-pdf druk-ui2-sekcja-tresc">

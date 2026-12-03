@@ -13,6 +13,7 @@ import {
   zbudujStronyRewersow,
 } from './dwustronny';
 import { scenyDoPdf } from './pdf';
+import { stronyZZakresu, type ZakresArkuszy } from './zakresArkuszy';
 
 /** Plik czcionki z przypisaniem do rodziny – do odtworzenia rejestru poza wątkiem głównym. */
 export interface PlikCzcionki {
@@ -56,6 +57,8 @@ export interface ZadaniePdf {
   etykietyTestowe?: { przod: string; tyl: string };
   /** Dodaje opcjonalną niewidoczną warstwę tekstową (`3 Tr`) do wyszukiwania w PDF. */
   warstwaTekstowa?: boolean;
+  /** Opcjonalny zakres arkuszy (numeracja od 1, ciągła przez wszystkie kartki); nie dotyczy wydruków testowych. */
+  zakresArkuszy?: ZakresArkuszy;
 }
 
 /** Buduje listę scen stron PDF z uwzględnieniem druku dwustronnego, kalibracji przodu/tyłu i wydruku próbnego. */
@@ -105,7 +108,7 @@ export function scenyZadaniaPdf(z: ZadaniePdf) {
   const dwustronnyArkusza = (a: Arkusz) =>
     czyDwustronnyWlaczony(a, taliaKartki(a), szablony, rewersy);
   const jestDwustronny = z.arkusze.some(dwustronnyArkusza);
-  return z.arkusze.flatMap((a) => {
+  const strony = z.arkusze.flatMap((a) => {
     const talia = taliaKartki(a);
     const wynik = zbudujArkusz(a, talia, ctx);
     const przody = (
@@ -119,6 +122,7 @@ export function scenyZadaniaPdf(z: ZadaniePdf) {
       : przody.map((p) => pustaStrona({ szer: p.szer, wys: p.wys }));
     return przeplecStronyDwustronne(przody, tyly);
   });
+  return stronyZZakresu(strony, z.zakresArkuszy, jestDwustronny ? 2 : 1);
 }
 
 /** Wynik budowy PDF: bajty i id obrazów, których nie dało się osadzić (np. uszkodzonych). */

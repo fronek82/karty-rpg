@@ -38,7 +38,15 @@ import { useZSzarymiObrazami } from '../szareObrazy';
 import type { ProjektWEdycji } from '../useProjekt';
 import { wczytajPowiekszenie, zapiszPowiekszenie } from './powiekszenie';
 import './mausritterUi2.css';
-import { usePakiet, wPolu, type Gest, type Kartka, type Zaznaczenie } from './edytorKartki/wspolne';
+import {
+  usePakiet,
+  wPolu,
+  type Gest,
+  type Kartka,
+  type StanZakresuDruku,
+  type Zaznaczenie,
+} from './edytorKartki/wspolne';
+import { useOknoUcietegoTekstu } from './OknoUcietegoTekstu';
 import { useEksportDruku } from './edytorKartki/useEksportDruku';
 import { useGestyKartki } from './edytorKartki/useGestyKartki';
 import { usePanelBoczny } from './edytorKartki/usePanelBoczny';
@@ -77,6 +85,18 @@ export function EdytorKartki({
   const [pominieteKarty, ustawPominieteKarty] = useState<ReadonlySet<string>>(() => new Set());
   const [pokazDruku, ustawPokazDruku] = useState<'przody' | 'tyly' | 'oba'>('oba');
   const [aktywnaStronaDruku, ustawAktywnaStronaDruku] = useState(0);
+  const [zakresDruku, ustawZakresDruku] = useState<StanZakresuDruku>({
+    tryb: 'wszystkie',
+    od: 1,
+    do: 1,
+  });
+  const zakresArkuszy =
+    zakresDruku.tryb === 'wszystkie'
+      ? undefined
+      : zakresDruku.tryb === 'pierwszy'
+        ? { od: 1, do: 1 }
+        : { od: zakresDruku.od, do: zakresDruku.do };
+  const { okno: oknoUcietegoTekstu, pytaj: pytajUcietyTekst } = useOknoUcietegoTekstu();
   // Zmiana języka przerysowuje edytor, ale wynik useMemo się nie przelicza sam: KAŻDY nowy
   // useMemo, który woła t() / tn() / tJesliJest() (także pośrednio), musi mieć `jezykUi` w zależnościach.
   const jezykUi = useJezyk();
@@ -520,6 +540,11 @@ export function EdytorKartki({
     zmienUklad,
   });
 
+  const lacznaLiczbaArkuszy = aktualneKartki.reduce(
+    (s, k) => s + (k.wynik?.strony.length ?? k.svg.length),
+    0,
+  );
+
   const { pobierzPdf, wydrukTestowy, wydrukTestowyDwustronny, pobierzObrazy } = useEksportDruku({
     bezRewersow,
     druk,
@@ -529,10 +554,12 @@ export function EdytorKartki({
     pominieteKarty,
     projekt,
     przerwaniePdf,
+    pytajUcietyTekst,
     pytajZgodnosc,
     trwaPdf,
     ustawStatusPdf,
     warstwaTekstowaPdf,
+    ...(zakresArkuszy ? { zakresArkuszy } : {}),
     zasoby,
   });
 
@@ -574,6 +601,9 @@ export function EdytorKartki({
       wybranyArkuszDruku,
       wydrukTestowy,
       wydrukTestowyDwustronny,
+      zakresDruku,
+      zmienZakresDruku: ustawZakresDruku,
+      liczbaArkuszyDruku: lacznaLiczbaArkuszy,
       zajete,
       zasoby,
       zaznaczoneKarty,
@@ -725,6 +755,7 @@ export function EdytorKartki({
     projekt,
     ustawAktywnaStronaDruku,
     ustawPominieteKarty,
+    ...(zakresArkuszy ? { zakresArkuszy } : {}),
     zasoby,
   });
 
@@ -739,6 +770,7 @@ export function EdytorKartki({
       {naglowekProjektu}
       {oknoWyjscia}
       {oknoZgodnosci}
+      {oknoUcietegoTekstu}
       <h1 className="tylko-czytnik">{projekt.nazwa || t('kartka.nazwaProjektu')}</h1>
       {(edycja.ostrzezenia.length > 0 ||
         brakujaceCzcionki.length > 0 ||
