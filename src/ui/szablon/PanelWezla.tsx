@@ -66,7 +66,7 @@ export function PanelWezla({
   szablon: Szablon;
   wezel: Wezel;
   /** Obecny rozmiar elementu w podglądzie (mm) – start przy przełączeniu na mm. */
-  wymiary: { szer: number; wys: number } | undefined;
+  wymiary: { szer: number; wys: number; obrazNaKrawedzi?: boolean } | undefined;
   zmienSzablon: (f: (s: Szablon) => Szablon, klucz?: string) => void;
   zmienWezel: (f: (w: Wezel) => Wezel, klucz?: string) => void;
   zmienPrzyklad: (klucz: string, wartosc: string, grupuj?: boolean) => void;
@@ -566,6 +566,7 @@ export function PanelWezla({
         <PanelTypu
           szablon={szablon}
           pole={pole}
+          obrazNaKrawedzi={!wymiary || !!wymiary.obrazNaKrawedzi}
           zmien={zmienWezel}
           czcionki={czcionki}
           obrazy={obrazy}

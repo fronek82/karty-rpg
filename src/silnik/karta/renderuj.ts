@@ -107,8 +107,8 @@ export function renderujKarte(
   const ramkaKarty = { x: 0, y: 0, szer, wys };
   const ramkaBrutto =
     spad > 0 ? { x: -spad, y: -spad, szer: szer + 2 * spad, wys: wys + 2 * spad } : ramkaKarty;
-  /** Boki ramki `r` leżące na krawędzi karty – tylko one przedłużają się w spad. */
-  const krawedzieKarty = (r: Ramka) => {
+  /** Boki prostokąta `r` leżące na krawędzi karty (każdy osobno); żaden – `undefined`. */
+  const naKrawedzi = (r: Ramka) => {
     const e = 0.01;
     const k = {
       lewo: r.x <= e,
@@ -116,9 +116,12 @@ export function renderujKarte(
       prawo: r.x + r.szer >= szer - e,
       dol: r.y + r.wys >= wys - e,
     };
-    return spad > 0 && (k.lewo || k.gora || k.prawo || k.dol) ? k : undefined;
+    return k.lewo || k.gora || k.prawo || k.dol ? k : undefined;
   };
-  type Krawedzie = NonNullable<ReturnType<typeof krawedzieKarty>>;
+  type Krawedzie = NonNullable<ReturnType<typeof naKrawedzi>>;
+  /** Boki ramki `r` na krawędzi karty – tylko one przedłużają się w spad (bez spadu – żaden). */
+  const krawedzieKarty = (r: Ramka): Krawedzie | undefined =>
+    spad > 0 ? naKrawedzi(r) : undefined;
   /** Pas spadu wzdłuż osi: strona -1 (początek), 0 (zakres ramki), 1 (koniec). */
   const pasOsi = (strona: number, od: Mm, dl: Mm, wymiar: Mm): [Mm, Mm] =>
     strona < 0 ? [-spad, spad] : strona > 0 ? [wymiar, spad] : [od, dl];
@@ -164,6 +167,18 @@ export function renderujKarte(
     if (k.prawo) pas(szer, r.y - g, spad, h);
     if (k.gora) pas(r.x, -spad, r.szer, spad);
     if (k.dol) pas(r.x, wys, r.szer, spad);
+  };
+  /** Widoczny prostokąt obrazu w elementach pola (obwiednia po obrocie, przycięta); brak – `undefined`. */
+  const obszarObrazu = (els: ElementSceny[]): Ramka | undefined => {
+    const e = els.find((x) => x.typ === 'obraz');
+    if (e?.typ !== 'obraz') return undefined;
+    const b = obrocProstokat(e, e.x + e.szer / 2, e.y + e.wys / 2, e.obrot ?? 0);
+    const p = e.przyciecie ?? b;
+    const x = Math.max(b.x, p.x);
+    const y = Math.max(b.y, p.y);
+    const s = Math.min(b.x + b.szer, p.x + p.szer) - x;
+    const h = Math.min(b.y + b.wys, p.y + p.wys) - y;
+    return s > 0 && h > 0 ? { x, y, szer: s, wys: h } : undefined;
   };
   const poszarpanaKarta = szablon.postrzepienie?.sila
     ? konturPostrzepiony(ramkaKarty, szablon.postrzepienie)
@@ -733,33 +748,44 @@ export function renderujKarte(
           .filter((x): x is UlozonyWezel => x !== undefined)
           // Przeszkoda obrócona (swobodny) zajmuje prostokąt po obrocie, w układzie swojego rodzica.
           .map(prostokatPoObrocie);
-        // Obraz na krawędzi karty przedłużamy w spad (poza obrotem – tam ramka nie leży na osi karty).
-        const krawedzie = obrocony ? undefined : krawedzieKarty(ramka);
+        let ostrzezeniaObrazu: Ostrzezenie[] = [];
+        const rysujW = (r: Ramka) => {
+          ostrzezeniaObrazu = [];
+          return rysujPoleObrazu(
+            w,
+            r,
+            dane,
+            ctx,
+            ostrzezeniaObrazu,
+            przeszkody,
+            karta.obrazy?.[w.id],
+            minDpi,
+          );
+        };
+        let obraz = rysujW(ramka);
+        // Spad z obrazu tylko przy krawędziach karty, których dotyka narysowany obraz (każda osobno);
+        // w obrocie przodka obraz nie leży na osiach karty – bez spadu.
+        const widoczny = obrocony ? undefined : obszarObrazu(obraz);
+        const dotyka = widoczny && naKrawedzi(widoczny);
+        const wpis = wezly.get(w.id);
+        // Panel edytora: bez obrazu (np. puste pole w podglądzie) decyduje ramka pola.
+        if (wpis && (widoczny ? dotyka : !obrocony && naKrawedzi(ramka)))
+          wpis.obrazNaKrawedzi = true;
+        const krawedzie = spad > 0 ? dotyka : undefined;
         const trybSpadu = w.wypelnienieSpadu ?? 'odbicie';
-        const ramkaObrazu =
-          krawedzie && trybSpadu === 'powieksz'
-            ? {
-                x: ramka.x - (krawedzie.lewo ? spad : 0),
-                y: ramka.y - (krawedzie.gora ? spad : 0),
-                szer: ramka.szer + (krawedzie.lewo ? spad : 0) + (krawedzie.prawo ? spad : 0),
-                wys: ramka.wys + (krawedzie.gora ? spad : 0) + (krawedzie.dol ? spad : 0),
-              }
-            : ramka;
-        const obraz = rysujPoleObrazu(
-          w,
-          ramkaObrazu,
-          dane,
-          ctx,
-          ostrzezenia,
-          przeszkody,
-          karta.obrazy?.[w.id],
-          minDpi,
-        );
+        if (krawedzie && trybSpadu === 'powieksz')
+          obraz = rysujW({
+            x: ramka.x - (krawedzie.lewo ? spad : 0),
+            y: ramka.y - (krawedzie.gora ? spad : 0),
+            szer: ramka.szer + (krawedzie.lewo ? spad : 0) + (krawedzie.prawo ? spad : 0),
+            wys: ramka.wys + (krawedzie.gora ? spad : 0) + (krawedzie.dol ? spad : 0),
+          });
+        ostrzezenia.push(...ostrzezeniaObrazu);
         elementy.push(...obraz);
-        if (krawedzie && (trybSpadu === 'odbicie' || trybSpadu === 'rozciagnij'))
-          odbijWSpad(obraz, ramka, krawedzie, trybSpadu === 'rozciagnij');
-        if (krawedzie && trybSpadu === 'kolor')
-          pasySpadu(ramka, krawedzie, w.kolorSpadu ?? DOMYSLNE_TLO_KARTY);
+        if (krawedzie && widoczny && (trybSpadu === 'odbicie' || trybSpadu === 'rozciagnij'))
+          odbijWSpad(obraz, widoczny, krawedzie, trybSpadu === 'rozciagnij');
+        if (krawedzie && widoczny && trybSpadu === 'kolor')
+          pasySpadu(widoczny, krawedzie, w.kolorSpadu ?? DOMYSLNE_TLO_KARTY);
       } else if (w.typ === 'tekst') elementy.push(...tekstWPole(w, wartoscPola(w, dane), ramka));
       else
         elementy.push(...rysujPole(w, ramka, dane, ctx, glify, ostrzezenia, symbole, polaTekstu));
@@ -836,7 +862,13 @@ export function renderujKarte(
     // Ramka na krawędzi karty: spad w jej kolorze. Pas sięga od brzegu spadu do osi zewnętrznej
     // linii (ozdoba – do krawędzi karty), więc położenie ramki i wnętrze karty się nie zmieniają.
     const kolorSpadu = r.ozdoba ? r.ozdoba.kolor : r.grubosc > 0 ? r.kolor : undefined;
-    if (spad > 0 && !r.odsuniecie && !poszarpanaKarta && kolorSpadu) {
+    const ramka9 = r.ozdoba?.rodzaj === 'ramka9' ? wczesne.get('ramka-karty') : undefined;
+    const krawedzieRamki =
+      !r.odsuniecie && !poszarpanaKarta ? krawedzieKarty(ramkaKarty) : undefined;
+    if (krawedzieRamki && ramka9 && !kolorSpadu)
+      // 9-slice bez koloru (np. PNG): lustrzane odbicie grafiki ramki – boki w jednej osi, rogi w obu.
+      odbijWSpad([...ramka9.srodek, ...ramka9.elementy], ramkaKarty, krawedzieRamki);
+    else if (krawedzieRamki && kolorSpadu) {
       const o = r.ozdoba ? 0 : (osieLinii(r)[0] ?? 0);
       const promien = r.promien ?? Math.max(0, (szablon.promienRogow ?? 0) - o);
       elementy.push({

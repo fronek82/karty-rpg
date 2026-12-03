@@ -1121,6 +1121,52 @@ describe('spad – przedłużenie krawędzi karty', () => {
     expect(k.filter((e) => e.typ === 'prostokat' && e.wypelnienie === '#ff0000')).toHaveLength(4);
   });
 
+  it('„dopasuj”: spad tylko przy krawędziach, których dotyka narysowany obraz (0 / 2 / 4)', () => {
+    const c = {
+      czcionki,
+      obraz: (z: string) =>
+        z === 'poziomy.png'
+          ? { szerokosc: 400, wysokosc: 300 }
+          : z === 'pionowy.png'
+            ? { szerokosc: 400, wysokosc: 600 }
+            : undefined,
+    };
+    const render = (zasob: string, padding = 0, opcje: object = { spad: 3 }) => {
+      const sz = zObrazem({ zasob, dopasowanie: 'dopasuj' });
+      return renderujKarte({ ...sz, korzen: { ...sz.korzen, padding } }, { dane: {} }, c, opcje);
+    };
+    const odbicia = (w: ReturnType<typeof render>) => grupy(w.scena);
+    const flaga = (w: ReturnType<typeof render>) =>
+      w.wezly.find((x) => x.id === 'o')?.obrazNaKrawedzi;
+    // 0 krawędzi: odsunięty od brzegów – w spadzie tło, w panelu opcja wyszarzona.
+    const zero = render('pionowy.png', 4);
+    expect(odbicia(zero)).toHaveLength(0);
+    expect(flaga(zero)).toBeUndefined();
+    // 2 krawędzie: poziomy obraz 40×30 w karcie 40×60 dotyka tylko lewej i prawej; pasy wzdłuż obrazu.
+    const dwie = render('poziomy.png');
+    expect(odbicia(dwie).map((g) => g.przyciecie)).toEqual([
+      { x: -3, y: 15, szer: 3, wys: 30 },
+      { x: 40, y: 15, szer: 3, wys: 30 },
+    ]);
+    expect(flaga(render('poziomy.png', 0, {}))).toBe(true);
+    const kolor = wszystkie(
+      renderujKarte(
+        {
+          ...zObrazem({ zasob: 'poziomy.png', dopasowanie: 'dopasuj', wypelnienieSpadu: 'kolor' }),
+        },
+        { dane: {} },
+        c,
+        { spad: 3 },
+      ).scena,
+    ).filter((e) => e.typ === 'prostokat' && e.wypelnienie === '#ffffff' && e.szer === 3);
+    expect(kolor.map((e) => e.typ === 'prostokat' && [e.x, e.y, e.wys])).toEqual([
+      [-3, 15, 30],
+      [40, 15, 30],
+    ]);
+    // 4 krawędzie: proporcje jak karta – pełne odbicie z rogami.
+    expect(odbicia(render('pionowy.png'))).toHaveLength(8);
+  });
+
   it('ramka na krawędzi: pas w kolorze ramki od brzegu spadu do osi linii; z odsunięciem – brak', () => {
     const ramka = { grubosc: 2, kolor: '#112233' };
     const pas = (r: Szablon['ramka']) =>

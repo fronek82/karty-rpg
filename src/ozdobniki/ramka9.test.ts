@@ -7,6 +7,7 @@ import { rejestrTestowy } from '../silnik/__testy__/pomoc';
 import { renderujKarte } from '../silnik/karta';
 import { zSzarymiObrazami } from '../druk/arkusz';
 import { scenaDoSvg } from '../silnik/svg';
+import type { ElementSceny } from '../silnik/scena';
 import { tekstOstrzezenia } from '../ui/ostrzezenia';
 import {
   MAKS_KAWALKOW_BOKU,
@@ -433,5 +434,65 @@ describe('kolejność rysowania i limity', () => {
     const obrazy = szara.elementy.filter((x) => x.typ === 'obraz');
     expect(obrazy.length).toBeGreaterThan(20);
     expect(obrazy.every((x) => x.zasob === 'ramka#szary')).toBe(true);
+  });
+});
+
+describe('ramka 9-slice na krawędzi karty – spad', () => {
+  const naKrawedzi = (o: OzdobaRamka9, odsuniecie = 0): Szablon => ({
+    ...karta(o, 40, 60),
+    ramka: { grubosc: 0.3, kolor: '#000000', odsuniecie, ozdoba: o },
+  });
+  type Grupa = Extract<ElementSceny, { typ: 'grupa' }>;
+  const odbicia = (s: Szablon, spad = 3) => {
+    const el = renderujKarte(s, { dane: {} }, ctx, spad ? { spad } : undefined).scena.elementy;
+    const wnetrze = el[0]?.typ === 'grupa' ? el[0].elementy : el;
+    return {
+      wnetrze,
+      // Kopie w spadzie: grupy z odbiciem przycięte poza kartą 40×60.
+      grupy: wnetrze.filter(
+        (e): e is Grupa =>
+          e.typ === 'grupa' &&
+          !!e.macierz &&
+          !!e.przyciecie &&
+          (e.przyciecie.x < 0 ||
+            e.przyciecie.y < 0 ||
+            e.przyciecie.x >= 40 ||
+            e.przyciecie.y >= 60),
+      ),
+    };
+  };
+
+  it('PNG bez koloru: 4 boki (odbicie w jednej osi) i 4 rogi (w obu osiach), bez szwów', () => {
+    const { grupy, wnetrze } = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5)));
+    expect(grupy).toHaveLength(8);
+    const przyciecia = grupy.map((g) => [g.macierz, g.przyciecie]);
+    // Boki: pas spadu na całej długości krawędzi karty.
+    expect(przyciecia).toContainEqual([[-1, 0, 0, 1, 0, 0], { x: -3, y: 0, szer: 3, wys: 60 }]);
+    expect(przyciecia).toContainEqual([[1, 0, 0, -1, 0, 120], { x: 0, y: 60, szer: 40, wys: 3 }]);
+    // Rogi: kwadrat spadu, odbicie w obu osiach.
+    expect(przyciecia).toContainEqual([[-1, 0, 0, -1, 80, 0], { x: 40, y: -3, szer: 3, wys: 3 }]);
+    // Pasy stykają się (pokrywają cały pierścień spadu): suma pól = brutto − netto.
+    const pole = grupy.reduce((s, g) => s + g.przyciecie!.szer * g.przyciecie!.wys, 0);
+    expect(pole).toBeCloseTo(46 * 66 - 40 * 60, 6);
+    // Kopie zawierają kawałki grafiki ramki; grafika na karcie jak bez spadu.
+    expect(grupy[0]!.elementy.every((e) => e.typ === 'obraz')).toBe(true);
+    const bez = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5)), 0).wnetrze;
+    expect(wnetrze.filter((e) => e.typ === 'obraz')).toEqual(bez.filter((e) => e.typ === 'obraz'));
+  });
+
+  it('z odsunięciem od krawędzi – bez zmian (spad = tło)', () => {
+    const { grupy, wnetrze } = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5), 1));
+    expect(grupy).toHaveLength(0);
+    expect(wnetrze.some((e) => e.typ === 'sciezka' && e.evenodd)).toBe(false);
+  });
+
+  it('z ustawionym kolorem – pas w kolorze, bez odbicia', () => {
+    const { grupy, wnetrze } = odbicia(
+      naKrawedzi({ ...ozdoba(ELEMENT_SVG.id, 3), kolor: '#aa0000' }),
+    );
+    expect(grupy).toHaveLength(0);
+    expect(wnetrze.find((e) => e.typ === 'sciezka' && e.evenodd)).toMatchObject({
+      wypelnienie: '#aa0000',
+    });
   });
 });

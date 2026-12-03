@@ -83,6 +83,8 @@ export interface WyrenderowanaKarta {
     obrot?: number;
     /** Obrócony środek i kąt w układzie karty, gdy obwiednia nie wystarcza do trafienia. */
     obrys?: { x: Mm; y: Mm; kat: number };
+    /** Pole obrazu: narysowany obraz dotyka co najmniej jednej krawędzi karty (spad z obrazu). */
+    obrazNaKrawedzi?: boolean;
   }[];
 }
 
