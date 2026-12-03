@@ -1,5 +1,6 @@
 export * from './typy';
 export * from './katalog';
+export * from './dodatkowe';
 export * from './narozniki';
 export * from './motywy';
 export * from './motyw';

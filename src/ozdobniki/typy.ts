@@ -4,7 +4,9 @@ import type { KonturSymbolu } from '../silnik/scena';
  * Element biblioteki ozdobników (SPEC 5). Wbudowane mają identyfikator `wb:…` i żyją w kodzie
  * (`katalog.ts`, motywy w `motywy.ts`); własne (z projektu) – import SVG albo ramka 9-slice z obrazu PNG.
  */
-export type RodzajElementu = 'motyw' | 'naroznik' | 'zakonczenie' | 'srodek' | 'ksztalt' | 'ramka9';
+/** `symbol` – tylko wbudowane: pojedynczy rysunek (np. kolor karty) na wzór tła i do bloku grafiki. */
+export type RodzajElementu =
+  'motyw' | 'naroznik' | 'zakonczenie' | 'srodek' | 'ksztalt' | 'ramka9' | 'symbol';
 
 /**
  * Ustawienia ramki 9-slice (element rodzaju `ramka9`). Wcięcia w jednostkach źródła: piksele PNG

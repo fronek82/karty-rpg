@@ -8,7 +8,7 @@ import {
   type WzorTla,
 } from '../../model/szablon';
 import { czyJednokolorowy } from '../../ozdobniki/narozniki';
-import { czyWbudowany } from '../../ozdobniki/katalog';
+import { czyWbudowany, ELEMENTY_WBUDOWANE } from '../../ozdobniki/katalog';
 import type { ElementOzdobny } from '../../ozdobniki/typy';
 import { konturNaD } from '../../silnik/svg';
 import {
@@ -43,9 +43,11 @@ const RODZAJE: readonly Exclude<RodzajWzoruTla, 'svg'>[] = [
 const BIALY = DOMYSLNE_TLO_KARTY;
 const UKLADY: readonly UkladWzoruTla[] = ['siatka', 'cegielka', 'pion'];
 
-/** Grafiki biblioteki użytkownika, które mogą być wzorem tła (rysunek SVG, bez wbudowanych). */
-export const grafikiWzoru = (elementy: readonly ElementOzdobny[]) =>
-  elementy.filter((e) => !czyWbudowany(e.id) && e.kontury.length > 0);
+/** Grafiki, które mogą być wzorem tła: wbudowane symbole i rysunki SVG z biblioteki użytkownika. */
+export const grafikiWzoru = (elementy: readonly ElementOzdobny[]) => [
+  ...ELEMENTY_WBUDOWANE.filter((e) => e.rodzaj === 'symbol'),
+  ...elementy.filter((e) => !czyWbudowany(e.id) && e.kontury.length > 0),
+];
 
 /** Miniatura wbudowanego wzoru – ten sam silnik co na karcie (kolor tekstu przycisku). */
 function MiniaturaWzoru({ rodzaj }: { rodzaj: Exclude<RodzajWzoruTla, 'svg'> }) {
