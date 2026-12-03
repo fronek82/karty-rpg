@@ -141,7 +141,7 @@ describe('M4-5: geometria spadu i znaczników cięcia', () => {
 });
 
 describe('M4-5: format netto i brutto (spad) na karcie oraz rewersie', () => {
-  it('tło i tekstura tła sięgają obszaru brutto ze spadem, a ramka i treść zostają w formacie netto', () => {
+  it('tło i tekstura tła (odbicie) sięgają obszaru brutto ze spadem, a ramka i treść zostają w formacie netto', () => {
     const szablon = szablonKarty({ teksturaTla: 'tex' });
     const karta: Karta = { id: 'k1', szablonId: szablon.id, ilosc: 1, dane: { nazwa: 'Karta' } };
     const ctx = {
@@ -165,15 +165,11 @@ describe('M4-5: format netto i brutto (spad) na karcie oraz rewersie', () => {
     const tloBrutto = elSpad.find((e) => e.typ === 'prostokat' && e.wypelnienie === '#1f2937');
     expect(tloBrutto).toMatchObject({ x: -3, y: -3, szer: 69, wys: 94 });
     expect(tloBrutto?.typ === 'prostokat' ? tloBrutto.promien : undefined).toBeUndefined();
-    // Tekstura tła przycięta/rozciągnięta do brutto (-3..-3 + 69×94).
-    const texEl = elSpad.find((e) => e.typ === 'obraz' && e.zasob === 'tex');
-    expect(texEl?.typ).toBe('obraz');
-    if (texEl?.typ === 'obraz') {
-      expect(texEl.x).toBeLessThanOrEqual(-3 + 1e-6);
-      expect(texEl.y).toBeLessThanOrEqual(-3 + 1e-6);
-      expect(texEl.x + texEl.szer).toBeGreaterThanOrEqual(66 - 1e-6);
-      expect(texEl.y + texEl.wys).toBeGreaterThanOrEqual(91 - 1e-6);
-    }
+    // Tekstura tła na karcie jak bez spadu, w spadzie – 8 lustrzanych kopii (pasy i rogi).
+    const tex = (e: ElementSceny) => e.typ === 'obraz' && e.zasob === 'tex';
+    expect(elSpad.find(tex)).toEqual(splaszczElementy(bezSpadu.scena.elementy).find(tex));
+    const odbicia = elSpad.filter((e) => e.typ === 'grupa' && e.macierz && e.elementy.some(tex));
+    expect(odbicia).toHaveLength(8);
     // Ramka karty pozostaje w formacie netto (odsunięcie 2 mm + pół grubości 0.25 mm = 2.25 mm).
     const ramkaSpad = elSpad.find((e) => e.typ === 'prostokat' && e.obrys?.kolor === '#f59e0b');
     const ramkaBez = splaszczElementy(bezSpadu.scena.elementy).find(
@@ -307,17 +303,16 @@ describe('M4-5: efektywne DPI rastra po kadrowaniu i niezależność grafiki wek
     expect(nettoOk.ostrzezenia.filter((o) => o.komunikat === 'niska-rozdzielczosc-obrazu')).toEqual(
       [],
     );
-    const bruttoZaMale = renderujKarte(
+    const zeSpademBezZmianDpi = renderujKarte(
       szTex,
       kartaBezObrazu,
       { czcionki, obraz: () => ({ szerokosc: 760, wysokosc: 1060 }) },
       { spad: 3, minDpi: MIN_DPI_DRUKARNI },
     );
-    expect(bruttoZaMale.ostrzezenia).toContainEqual({
-      pole: 'tlo-karty',
-      komunikat: 'niska-rozdzielczosc-obrazu',
-      szczegoly: '279',
-    });
+    // Spad nie powiększa tekstury (lustrzane odbicie), więc DPI się nie zmienia.
+    expect(
+      zeSpademBezZmianDpi.ostrzezenia.filter((o) => o.komunikat === 'niska-rozdzielczosc-obrazu'),
+    ).toEqual([]);
 
     // 5. Sama grafika wektorowa (ikony SVG, ramki, tekst, ozdobniki) nigdy nie wywołuje ostrzeżeń DPI.
     const tylkoWektor = szablonKarty({

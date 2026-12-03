@@ -1056,6 +1056,61 @@ describe('zaokrąglone rogi karty', () => {
   });
 });
 
+describe('spad – przedłużenie krawędzi karty', () => {
+  const zObrazem = (extra: object = {}, ramka?: Szablon['ramka']): Szablon => ({
+    id: 's',
+    nazwa: 's',
+    rozmiar: { tryb: 'mm', szerokosc: 40, wysokosc: 60 },
+    tlo: '#ffffff',
+    ...(ramka ? { ramka } : {}),
+    korzen: {
+      id: 'k',
+      typ: 'warstwy',
+      dzieci: [
+        { id: 'o', typ: 'obraz', klucz: 'obraz', dopasowanie: 'wypelnij', ...extra },
+      ] as Szablon['korzen']['dzieci'],
+    },
+  });
+  const scena = (sz: Szablon) =>
+    renderujKarte(sz, { dane: { obraz: 'kij.png' } }, ctx, { spad: 3 }).scena;
+  const grupy = (sc: Scena) =>
+    wszystkie(sc).filter(
+      (e): e is Extract<ElementSceny, { typ: 'grupa' }> => e.typ === 'grupa' && !!e.macierz,
+    );
+
+  it('obraz na całą kartę: 8 lustrzanych kopii w pasach spadu, obraz na karcie bez zmian', () => {
+    const bez = renderujKarte(zObrazem(), { dane: { obraz: 'kij.png' } }, ctx).scena;
+    const sc = scena(zObrazem());
+    const g = grupy(sc);
+    expect(g).toHaveLength(8);
+    expect(g.find((e) => e.macierz![0] === -1 && e.macierz![3] === 1)).toMatchObject({
+      macierz: [-1, 0, 0, 1, 0, 0],
+      przyciecie: { x: -3, y: 0, szer: 3, wys: 60 },
+    });
+    const obrazy = (s: Scena) => wszystkie(s).filter((e) => e.typ === 'obraz');
+    expect(obrazy(sc)[0]).toEqual(obrazy(bez)[0]);
+  });
+
+  it('powiększ: obraz ułożony w ramce poszerzonej o spad; kolor: 4 pasy', () => {
+    const p = wszystkie(scena(zObrazem({ wypelnienieSpadu: 'powieksz' }))).find(
+      (e) => e.typ === 'obraz',
+    );
+    expect(p).toMatchObject({ przyciecie: { x: -3, y: -3, szer: 46, wys: 66 } });
+    const k = wszystkie(scena(zObrazem({ wypelnienieSpadu: 'kolor', kolorSpadu: '#ff0000' })));
+    expect(k.filter((e) => e.typ === 'prostokat' && e.wypelnienie === '#ff0000')).toHaveLength(4);
+  });
+
+  it('ramka na krawędzi: pas w kolorze ramki od brzegu spadu do osi linii; z odsunięciem – brak', () => {
+    const ramka = { grubosc: 2, kolor: '#112233' };
+    const pas = (r: Szablon['ramka']) =>
+      wszystkie(scena(zObrazem({}, r))).find((e) => e.typ === 'sciezka' && e.evenodd);
+    const p = pas(ramka);
+    expect(p).toMatchObject({ wypelnienie: '#112233' });
+    expect(p?.typ === 'sciezka' && p.kontur[5]).toEqual(['M', 1, 1]);
+    expect(pas({ ...ramka, odsuniecie: 1 })).toBeUndefined();
+  });
+});
+
 describe('rozmiary tekstu z kroku Karty', () => {
   const s: Szablon = {
     id: 's',

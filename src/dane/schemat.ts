@@ -224,6 +224,8 @@ const pole = z.discriminatedUnion('typ', [
     kadr: opc(xy),
     omijaj: opc(z.array(z.string())),
     odstepOdOmijanych: opc(nieujemna),
+    wypelnienieSpadu: opc(z.enum(['odbicie', 'powieksz', 'kolor'])),
+    kolorSpadu: opc(z.string()),
   }),
   obj({
     ...bazaPola,
@@ -896,6 +898,8 @@ export const MIGRACJE: { projekt: Record<number, Migracja>; szablon: Record<numb
     35: (d) => d,
     // 36→37: opcjonalne rozmiary tekstu karty i szablonu w projekcie – bez zmian danych.
     36: (d) => d,
+    // 37→38: opcjonalne wypełnienie spadu pola obrazu – bez zmian danych.
+    37: (d) => d,
   },
   szablon: {
     1: (d) => d,
@@ -942,6 +946,8 @@ export const MIGRACJE: { projekt: Record<number, Migracja>; szablon: Record<numb
     35: (d) => d,
     // 36→37: opcjonalne rozmiary tekstu karty i szablonu w projekcie – bez zmian danych.
     36: (d) => d,
+    // 37→38: opcjonalne wypełnienie spadu pola obrazu – bez zmian danych.
+    37: (d) => d,
   },
 };
 

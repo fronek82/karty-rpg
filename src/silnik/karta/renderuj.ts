@@ -1,6 +1,7 @@
 import type { Mm } from '../../model/jednostki';
 import {
   czyKontener,
+  DOMYSLNE_TLO_KARTY,
   type Karta,
   type Kolor,
   korzenKarty,
@@ -62,7 +63,7 @@ import {
   czyPuste,
   podzialWartosci,
 } from './dane';
-import { obrys, minimalnaSkala, dodajOstrzezenieZnakow } from './pomocnicze';
+import { obrys, minimalnaSkala, dodajOstrzezenieZnakow, osieLinii } from './pomocnicze';
 import {
   rysujRamkeKarty,
   type KsztaltSciezki,
@@ -103,6 +104,50 @@ export function renderujKarte(
   const ramkaKarty = { x: 0, y: 0, szer, wys };
   const ramkaBrutto =
     spad > 0 ? { x: -spad, y: -spad, szer: szer + 2 * spad, wys: wys + 2 * spad } : ramkaKarty;
+  /** Boki ramki `r` leżące na krawędzi karty – tylko one przedłużają się w spad. */
+  const krawedzieKarty = (r: Ramka) => {
+    const e = 0.01;
+    const k = {
+      lewo: r.x <= e,
+      gora: r.y <= e,
+      prawo: r.x + r.szer >= szer - e,
+      dol: r.y + r.wys >= wys - e,
+    };
+    return spad > 0 && (k.lewo || k.gora || k.prawo || k.dol) ? k : undefined;
+  };
+  type Krawedzie = NonNullable<ReturnType<typeof krawedzieKarty>>;
+  /** Pas spadu wzdłuż osi: strona -1 (początek), 0 (zakres ramki), 1 (koniec). */
+  const pasOsi = (strona: number, od: Mm, dl: Mm, wymiar: Mm): [Mm, Mm] =>
+    strona < 0 ? [-spad, spad] : strona > 0 ? [wymiar, spad] : [od, dl];
+  /** Lustrzane odbicie rysunku `tresc` (z ramki `r`) w pasach spadu przy bokach `k`. */
+  const odbijWSpad = (tresc: ElementSceny[], r: Ramka, k: Krawedzie) => {
+    for (const sx of [-1, 0, 1])
+      for (const sy of [-1, 0, 1]) {
+        if ((!sx && !sy) || (sx < 0 && !k.lewo) || (sx > 0 && !k.prawo)) continue;
+        if ((sy < 0 && !k.gora) || (sy > 0 && !k.dol)) continue;
+        const [x, s] = pasOsi(sx, r.x, r.szer, szer);
+        const [y, h] = pasOsi(sy, r.y, r.wys, wys);
+        elementy.push({
+          typ: 'grupa',
+          x: 0,
+          y: 0,
+          macierz: [sx ? -1 : 1, 0, 0, sy ? -1 : 1, sx > 0 ? 2 * szer : 0, sy > 0 ? 2 * wys : 0],
+          przyciecie: { x, y, szer: s, wys: h },
+          elementy: tresc,
+        });
+      }
+  };
+  /** Jednolity kolor w pasach spadu przy bokach `k` ramki `r` (pasy pionowe obejmują rogi). */
+  const pasySpadu = (r: Ramka, k: Krawedzie, kolor: Kolor) => {
+    const g = k.gora ? spad : 0;
+    const h = r.wys + g + (k.dol ? spad : 0);
+    const pas = (x: Mm, y: Mm, s: Mm, w: Mm) =>
+      elementy.push({ typ: 'prostokat', x, y, szer: s, wys: w, wypelnienie: kolor });
+    if (k.lewo) pas(-spad, r.y - g, spad, h);
+    if (k.prawo) pas(szer, r.y - g, spad, h);
+    if (k.gora) pas(r.x, -spad, r.szer, spad);
+    if (k.dol) pas(r.x, wys, r.szer, spad);
+  };
   const poszarpanaKarta = szablon.postrzepienie?.sila
     ? konturPostrzepiony(ramkaKarty, szablon.postrzepienie)
     : undefined;
@@ -365,16 +410,21 @@ export function renderujKarte(
     });
   };
   if (szablon.wzorTla?.podTekstura) wzorTla();
-  if (szablon.teksturaTla)
+  if (szablon.teksturaTla) {
+    // Obraz tła w obszarze karty jak bez spadu; w spadzie – lustrzane odbicie brzegów.
+    const krawedzie = opcje?.teksturaTryb !== 'kafelki' ? krawedzieKarty(ramkaKarty) : undefined;
+    const poczatek = elementy.length;
     teksturaTla(
       szablon.teksturaTla,
-      ramkaBrutto,
+      krawedzie ? ramkaKarty : ramkaBrutto,
       promienTla,
       'tlo-karty',
       opcje?.teksturaTryb,
       opcje?.teksturaKrycie,
       opcje?.teksturaZabarwienie,
     );
+    if (krawedzie) odbijWSpad(elementy.slice(poczatek), ramkaKarty, krawedzie);
+  }
   if (!szablon.wzorTla?.podTekstura) wzorTla();
   if (szablon.ramka?.ozdoba?.rodzaj === 'ramka9') {
     const o = szablon.ramka.odsuniecie ?? 0;
@@ -666,18 +716,32 @@ export function renderujKarte(
           .filter((x): x is UlozonyWezel => x !== undefined)
           // Przeszkoda obrócona (swobodny) zajmuje prostokąt po obrocie, w układzie swojego rodzica.
           .map(prostokatPoObrocie);
-        elementy.push(
-          ...rysujPoleObrazu(
-            w,
-            ramka,
-            dane,
-            ctx,
-            ostrzezenia,
-            przeszkody,
-            karta.obrazy?.[w.id],
-            minDpi,
-          ),
+        // Obraz na krawędzi karty przedłużamy w spad (poza obrotem – tam ramka nie leży na osi karty).
+        const krawedzie = obrocony ? undefined : krawedzieKarty(ramka);
+        const trybSpadu = w.wypelnienieSpadu ?? 'odbicie';
+        const ramkaObrazu =
+          krawedzie && trybSpadu === 'powieksz'
+            ? {
+                x: ramka.x - (krawedzie.lewo ? spad : 0),
+                y: ramka.y - (krawedzie.gora ? spad : 0),
+                szer: ramka.szer + (krawedzie.lewo ? spad : 0) + (krawedzie.prawo ? spad : 0),
+                wys: ramka.wys + (krawedzie.gora ? spad : 0) + (krawedzie.dol ? spad : 0),
+              }
+            : ramka;
+        const obraz = rysujPoleObrazu(
+          w,
+          ramkaObrazu,
+          dane,
+          ctx,
+          ostrzezenia,
+          przeszkody,
+          karta.obrazy?.[w.id],
+          minDpi,
         );
+        elementy.push(...obraz);
+        if (krawedzie && trybSpadu === 'odbicie') odbijWSpad(obraz, ramka, krawedzie);
+        if (krawedzie && trybSpadu === 'kolor')
+          pasySpadu(ramka, krawedzie, w.kolorSpadu ?? DOMYSLNE_TLO_KARTY);
       } else if (w.typ === 'tekst') elementy.push(...tekstWPole(w, wartoscPola(w, dane), ramka));
       else
         elementy.push(...rysujPole(w, ramka, dane, ctx, glify, ostrzezenia, symbole, polaTekstu));
@@ -751,6 +815,22 @@ export function renderujKarte(
     );
   if (szablon.ramka) {
     const r = szablon.ramka;
+    // Ramka na krawędzi karty: spad w jej kolorze. Pas sięga od brzegu spadu do osi zewnętrznej
+    // linii (ozdoba – do krawędzi karty), więc położenie ramki i wnętrze karty się nie zmieniają.
+    const kolorSpadu = r.ozdoba ? r.ozdoba.kolor : r.grubosc > 0 ? r.kolor : undefined;
+    if (spad > 0 && !r.odsuniecie && !poszarpanaKarta && kolorSpadu) {
+      const o = r.ozdoba ? 0 : (osieLinii(r)[0] ?? 0);
+      const promien = r.promien ?? Math.max(0, (szablon.promienRogow ?? 0) - o);
+      elementy.push({
+        typ: 'sciezka',
+        evenodd: true,
+        wypelnienie: kolorSpadu,
+        kontur: [
+          ...konturProstokata(ramkaBrutto.x, ramkaBrutto.y, ramkaBrutto.szer, ramkaBrutto.wys),
+          ...konturProstokata(o, o, szer - 2 * o, wys - 2 * o, promien),
+        ],
+      });
+    }
     if (r.ozdoba) {
       const o = r.odsuniecie ?? 0;
       const promienObrysu = Math.max(0, (szablon.promienRogow ?? 0) - o);
