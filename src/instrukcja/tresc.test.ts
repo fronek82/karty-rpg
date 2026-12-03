@@ -25,8 +25,8 @@ const tekst = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim(
 
 /** Dosłowne cytaty, których nie ma w słownikach interfejsu (cudze okna dialogowe). */
 const OBCE_OKNA: Record<Jezyk, string[]> = {
-  pl: ['Dopasuj do strony', 'Rzeczywisty rozmiar'], // okno drukowania przeglądarki i przeglądarki PDF
-  en: ['Fit to page', 'Actual size'],
+  pl: ['Dopasuj do strony'], // okno drukowania przeglądarki ("Rzeczywisty rozmiar" jest też w interfejsie)
+  en: ['Fit to page'],
 };
 
 /**
