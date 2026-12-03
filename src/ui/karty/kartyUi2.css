@@ -192,14 +192,19 @@
   margin-top: 0;
 }
 
-.karty-ui2-kafelek {
+.karty-ui2-kafelek-opak {
   position: relative;
+}
+
+.karty-ui2-kafelek {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px;
   background: var(--powierzchnia);
   border: 1.5px solid var(--tekst);
+  border-radius: 0;
   cursor: pointer;
   text-align: left;
   color: var(--tekst);
@@ -249,6 +254,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  min-height: 22px;
+  padding-right: 28px;
   font-size: 12px;
 }
 
@@ -267,12 +274,17 @@
 }
 
 .karty-ui2-kafelek-lupa {
+  position: absolute;
+  right: 11.5px;
+  bottom: 11.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
+  padding: 0;
   border: 1px solid var(--linia-2);
+  border-radius: 0;
   background: var(--tlo-pasek);
   color: var(--tekst);
   cursor: pointer;

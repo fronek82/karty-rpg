@@ -20,7 +20,7 @@ import { useSkrotZapisu, useStrazWyjscia } from '../zapisReczny';
 import { useZgodnoscTylu } from '../zgodnoscTylu';
 import { OknoAktualizacjiSzablonu } from './OknoAktualizacjiSzablonu';
 import { OknoPrzeniesieniaKart } from './OknoPrzeniesieniaKart';
-import { przepelnionePoZmianie, useRozmiaryTekstu } from './RozmiaryTekstu';
+import { useRozmiaryTekstu } from './RozmiaryTekstu';
 import './kartyUi2.css';
 import {
   kolumnaTekstowa,
@@ -32,9 +32,10 @@ import {
   type WpisKarty,
 } from './ekranKart/pamiec';
 import {
-  ostrzezeniaKarty,
   polaDoSortowania,
+  problemyKarty,
   uporzadkujWpisy,
+  wedlugKolejnosci,
   type KierunekSortowania,
 } from './ekranKart/porzadekKart';
 import { operacjeKart } from './ekranKart/operacjeKart';
@@ -68,6 +69,11 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   const [tylkoProblemy, ustawTylkoProblemy] = useState(false);
   const [poleSortowania, ustawPoleSortowania] = useState('');
   const [kierunekSortowania, ustawKierunekSortowania] = useState<KierunekSortowania>('rosnaco');
+  const [odswiezenieSortowania, ustawOdswiezenieSortowania] = useState(0);
+  const [zamrozonaKolejnosc, ustawZamrozonaKolejnosc] = useState<{
+    klucz: string;
+    ids: string[];
+  }>({ klucz: '', ids: [] });
   const [podgladKartyId, ustawPodgladKartyId] = useState<string | null>(null);
   const [zaznaczone, ustawZaznaczone] = useState<string[]>([]);
 
@@ -182,35 +188,68 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
     ? poleSortowania
     : '';
 
-  const widoczneWpisy = useMemo(() => {
+  const przefiltrowaneWpisy = useMemo(() => {
     const fraza = szukaj.trim().toLowerCase();
-    const przefiltrowane = wszystkieWpisy.filter((w) => {
+    return wszystkieWpisy.filter((w) => {
       if (filtrSzablonu && w.karta.szablonId !== filtrSzablonu) return false;
-      if (tylkoProblemy) {
-        const wynik = renderPrzoduZPamieci(w, ctxRenderu);
-        const maProblem =
-          przepelnionePoZmianie(w.szablon, w.karta, wynik?.polaTekstu) ||
-          ostrzezeniaKarty(wynik, w.szablon).length > 0;
-        if (!maProblem) return false;
+      if (tylkoProblemy && problemyKarty(w, renderPrzoduZPamieci(w, ctxRenderu)).length === 0) {
+        return false;
       }
       if (!fraza) return true;
       if (w.etykieta.toLowerCase().includes(fraza)) return true;
       if (w.szablon?.nazwa.toLowerCase().includes(fraza)) return true;
       return Object.values(w.karta.dane).some((v) => v.toLowerCase().includes(fraza));
     });
-    return uporzadkujWpisy(przefiltrowane, {
-      pole: aktywnePoleSortowania,
-      kierunek: kierunekSortowania,
-    });
-  }, [
-    wszystkieWpisy,
-    filtrSzablonu,
-    szukaj,
-    tylkoProblemy,
-    ctxRenderu,
-    aktywnePoleSortowania,
-    kierunekSortowania,
-  ]);
+  }, [wszystkieWpisy, filtrSzablonu, szukaj, tylkoProblemy, ctxRenderu]);
+
+  // Zamrażanie kolejności podczas edycji pól: kolejność id przeliczamy tylko przy zmianie
+  // sortowania, filtrów, szukania, zbioru id kart albo ręcznym odświeżeniu – nie przy edycji danych.
+  const kluczZbioruId = useMemo(
+    () =>
+      wszystkieWpisy
+        .map((w) => w.karta.id)
+        .sort()
+        .join('\0'),
+    [wszystkieWpisy],
+  );
+  const kluczSortowania = aktywnePoleSortowania
+    ? JSON.stringify([
+        aktywnePoleSortowania,
+        kierunekSortowania,
+        filtrSzablonu,
+        szukaj,
+        tylkoProblemy,
+        odswiezenieSortowania,
+        kluczZbioruId,
+      ])
+    : '';
+
+  let aktywnaKolejnoscIds = zamrozonaKolejnosc.ids;
+  if (zamrozonaKolejnosc.klucz !== kluczSortowania) {
+    aktywnaKolejnoscIds = aktywnePoleSortowania
+      ? uporzadkujWpisy(przefiltrowaneWpisy, {
+          pole: aktywnePoleSortowania,
+          kierunek: kierunekSortowania,
+        }).map((w) => w.karta.id)
+      : [];
+    ustawZamrozonaKolejnosc({ klucz: kluczSortowania, ids: aktywnaKolejnoscIds });
+  }
+
+  const widoczneWpisy = useMemo(
+    () =>
+      aktywnePoleSortowania
+        ? wedlugKolejnosci(przefiltrowaneWpisy, aktywnaKolejnoscIds)
+        : przefiltrowaneWpisy,
+    [aktywnePoleSortowania, przefiltrowaneWpisy, aktywnaKolejnoscIds],
+  );
+
+  // Gdy podglądana karta zniknie z widocznych (np. po filtrze lub usunięciu), zerujemy stan,
+  // żeby okno nie otwierało się samoczynnie po późniejszej zmianie filtra.
+  const podgladWidoczny =
+    podgladKartyId !== null && widoczneWpisy.some((w) => w.karta.id === podgladKartyId);
+  if (podgladKartyId !== null && !podgladWidoczny) {
+    ustawPodgladKartyId(null);
+  }
 
   const aktywneIds = useMemo(() => {
     const dostepne = new Set(wszystkieWpisy.map((w) => w.karta.id));
@@ -615,6 +654,7 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
             ustawPoleSortowania={ustawPoleSortowania}
             kierunekSortowania={kierunekSortowania}
             ustawKierunekSortowania={ustawKierunekSortowania}
+            odswiezKolejnosc={() => ustawOdswiezenieSortowania((n) => n + 1)}
             widoczneWpisy={widoczneWpisy}
             zaznaczWszystkie={zaznaczWszystkie}
             projekt={projekt}
@@ -800,10 +840,11 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
           zapisz={importujKarty}
         />
       )}
-      {podgladKartyId && widoczneWpisy.some((w) => w.karta.id === podgladKartyId) && (
+      {podgladWidoczny && podgladKartyId && (
         <OknoPodgladuKarty
           wpisy={widoczneWpisy}
           poczatkoweId={podgladKartyId}
+          onZmienId={ustawPodgladKartyId}
           stronaPoczatkowa={strona}
           svgPrzodu={svgPrzodu}
           svgTylu={svgTylu}

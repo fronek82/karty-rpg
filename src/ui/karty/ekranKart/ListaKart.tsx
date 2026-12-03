@@ -2,9 +2,8 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../../../i18n';
 import { type Karta, type Rewers } from '../../../model/szablon';
 import { type WyrenderowanaKarta } from '../../../silnik/karta';
-import { przepelnionePoZmianie } from '../RozmiaryTekstu';
 import { JEZYK_PISOWNI, type WpisKarty } from './pamiec';
-import { grupyWpisow, ostrzezeniaKarty } from './porzadekKart';
+import { grupyWpisow, problemyKarty } from './porzadekKart';
 import type { OperacjeKart, StronaKart, WidokKart } from './typy';
 
 /** Lista kart: siatka kafelków z podglądem albo tabela danych. */
@@ -59,96 +58,80 @@ export function ListaKart(p: {
 
   const renderujKafelek = (w: WpisKarty) => {
     const wybrany = aktywneIds.includes(w.karta.id);
-    const wynik = renderPrzodu(w);
-    const ostrzezenia = ostrzezeniaKarty(wynik, w.szablon);
-    const przepelnienie = przepelnionePoZmianie(w.szablon, w.karta, wynik?.polaTekstu);
-    const maOstrzezenie = przepelnienie || ostrzezenia.length > 0;
-    const opisOstrzezen =
-      ostrzezenia.length > 0
-        ? ostrzezenia.map((o) => o.tekst).join('\n')
-        : t('karty.rozmiar.nieMiesci');
+    const problemy = problemyKarty(w, renderPrzodu(w));
+    const maOstrzezenie = problemy.length > 0;
+    const opisOstrzezen = problemy.map((o) => o.tekst).join('\n');
     return (
-      <button
-        key={w.karta.id}
-        type="button"
-        className={`karty-ui2-kafelek${wybrany ? ' wybrany' : ''}`}
-        data-testid="kafelek-karty"
-        data-karta-id={w.karta.id}
-        aria-pressed={wybrany}
-        onClick={(e) => wybierzKarte(w.karta.id, e)}
-        onDoubleClick={() => otworzPodglad(w.karta.id)}
-      >
-        <div className="karty-ui2-kafelek-obrazy">
-          {(strona === 'przod' || strona === 'obie') && (
-            <div
-              className="karty-ui2-svg-box"
-              data-testid="podglad-przod"
-              dangerouslySetInnerHTML={{ __html: svgPrzodu(w, 'g') }}
-            />
-          )}
-          {(strona === 'tyl' || strona === 'obie') && (
-            <div className="karty-ui2-svg-box" data-testid="podglad-tyl">
-              {w.rewers ? (
-                <div dangerouslySetInnerHTML={{ __html: svgTylu(w, 'g') }} />
-              ) : (
-                <span className="karty-ui2-brak-tylu">{t('karty.brakTyluPodglad')}</span>
+      <div key={w.karta.id} className="karty-ui2-kafelek-opak">
+        <button
+          type="button"
+          className={`karty-ui2-kafelek${wybrany ? ' wybrany' : ''}`}
+          data-testid="kafelek-karty"
+          data-karta-id={w.karta.id}
+          aria-pressed={wybrany}
+          onClick={(e) => wybierzKarte(w.karta.id, e)}
+          onDoubleClick={() => otworzPodglad(w.karta.id)}
+        >
+          <div className="karty-ui2-kafelek-obrazy">
+            {(strona === 'przod' || strona === 'obie') && (
+              <div
+                className="karty-ui2-svg-box"
+                data-testid="podglad-przod"
+                dangerouslySetInnerHTML={{ __html: svgPrzodu(w, 'g') }}
+              />
+            )}
+            {(strona === 'tyl' || strona === 'obie') && (
+              <div className="karty-ui2-svg-box" data-testid="podglad-tyl">
+                {w.rewers ? (
+                  <div dangerouslySetInnerHTML={{ __html: svgTylu(w, 'g') }} />
+                ) : (
+                  <span className="karty-ui2-brak-tylu">{t('karty.brakTyluPodglad')}</span>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="karty-ui2-kafelek-stopka">
+            <span className="karty-ui2-kafelek-nazwa">{w.etykieta}</span>
+            <span className="karty-ui2-kafelek-znaczniki">
+              {maOstrzezenie && (
+                <span
+                  className="karty-ui2-rozmiar-ostrzezenie"
+                  role="img"
+                  aria-label={opisOstrzezen}
+                  title={opisOstrzezen}
+                  data-testid="kafelek-ostrzezenie"
+                >
+                  ⚠
+                </span>
               )}
-            </div>
-          )}
-        </div>
-        <div className="karty-ui2-kafelek-stopka">
-          <span className="karty-ui2-kafelek-nazwa">{w.etykieta}</span>
-          <span className="karty-ui2-kafelek-znaczniki">
-            {maOstrzezenie && (
-              <span
-                className="karty-ui2-rozmiar-ostrzezenie"
-                role="img"
-                aria-label={opisOstrzezen}
-                title={opisOstrzezen}
-                data-testid="kafelek-ostrzezenie"
-              >
-                ⚠
-              </span>
-            )}
-            {w.karta.ilosc !== 1 && (
-              <span className="karty-ui2-odznaka-kopii" data-testid="odznaka-kopii">
-                ×{w.karta.ilosc}
-              </span>
-            )}
-            <span
-              role="button"
-              tabIndex={0}
-              className="karty-ui2-kafelek-lupa"
-              aria-label={t('karty.podglad.otworz', { nazwa: w.etykieta })}
-              title={t('karty.podglad.otworzKrotko')}
-              data-testid="kafelek-podglad"
-              onClick={(e) => {
-                e.stopPropagation();
-                otworzPodglad(w.karta.id);
-              }}
-              onDoubleClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  otworzPodglad(w.karta.id);
-                }
-              }}
-            >
-              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-                <path
-                  d="M16.5 16.5L21 21"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
+              {w.karta.ilosc !== 1 && (
+                <span className="karty-ui2-odznaka-kopii" data-testid="odznaka-kopii">
+                  ×{w.karta.ilosc}
+                </span>
+              )}
             </span>
-          </span>
-        </div>
-      </button>
+          </div>
+        </button>
+        <button
+          type="button"
+          className="karty-ui2-kafelek-lupa"
+          aria-label={t('karty.podglad.otworz', { nazwa: w.etykieta })}
+          title={t('karty.podglad.otworzKrotko')}
+          data-testid="kafelek-podglad"
+          onClick={() => otworzPodglad(w.karta.id)}
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path
+              d="M16.5 16.5L21 21"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </div>
     );
   };
 

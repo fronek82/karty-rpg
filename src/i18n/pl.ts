@@ -1948,6 +1948,7 @@ export const pl = {
   'karty.kolejnoscProjektu': 'Kolejność projektu',
   'karty.sortujRosnaco': 'Sortuj rosnąco',
   'karty.sortujMalejaco': 'Sortuj malejąco',
+  'karty.odswiezKolejnosc': 'Odśwież kolejność',
   'karty.grupaPuste': '(puste)',
   'karty.podglad.otworz': 'Powiększ podgląd karty „{nazwa}”',
   'karty.podglad.otworzKrotko': 'Powiększ kartę',

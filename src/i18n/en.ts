@@ -1947,6 +1947,7 @@ export const en: Slownik = {
   'karty.kolejnoscProjektu': 'Project order',
   'karty.sortujRosnaco': 'Sort ascending',
   'karty.sortujMalejaco': 'Sort descending',
+  'karty.odswiezKolejnosc': 'Refresh order',
   'karty.grupaPuste': '(empty)',
   'karty.podglad.otworz': 'Zoom preview of card “{nazwa}”',
   'karty.podglad.otworzKrotko': 'Zoom card',

@@ -1,7 +1,9 @@
 import { kolumnySzablonu } from '../../../dane/edycja';
+import { t } from '../../../i18n';
 import { czyKontener, wszystkieWezly, type Szablon } from '../../../model/szablon';
 import { type WyrenderowanaKarta } from '../../../silnik/karta';
 import { tekstOstrzezenia } from '../../ostrzezenia';
+import { przepelnionePoZmianie } from '../RozmiaryTekstu';
 import type { WpisKarty } from './pamiec';
 
 /** Czyste funkcje porządkowania, grupowania i opisywania ostrzeżeń kart w kroku Karty. */
@@ -93,6 +95,24 @@ export function ostrzezeniaKarty(
 }
 
 /**
+ * Pełna lista problemów karty: ostrzeżenia z silnika + przepełnienie po zmianie rozmiaru tekstu
+ * (jeśli silnik nie zgłosił już `tekst-nie-miesci-sie`). Jedno źródło dla ⚠ na kafelku, filtra
+ * „Tylko karty z problemami” i listy ostrzeżeń w oknie podglądu.
+ */
+export function problemyKarty(
+  wpis: Pick<WpisKarty, 'karta' | 'szablon'>,
+  wynik: WyrenderowanaKarta | undefined,
+): OstrzezenieKarty[] {
+  const lista = ostrzezeniaKarty(wynik, wpis.szablon);
+  const maPrzepelnienie =
+    wynik?.ostrzezenia.some((o) => o.komunikat === 'tekst-nie-miesci-sie') ?? false;
+  if (!maPrzepelnienie && przepelnionePoZmianie(wpis.szablon, wpis.karta, wynik?.polaTekstu)) {
+    return [...lista, { pole: '', tekst: t('karty.rozmiar.nieMiesci') }];
+  }
+  return lista;
+}
+
+/**
  * Stabilne sortowanie wpisów według wartości `karta.dane[pole]` (z obsługą liczb i języka polskiego).
  * Gdy `pole` jest puste – zachowuje kolejność projektu. Puste wartości trafiają zawsze na koniec.
  */
@@ -112,6 +132,30 @@ export function uporzadkujWpisy<T extends Pick<WpisKarty, 'karta'>>(
     if (!wb) return -1;
     return wa.localeCompare(wb, 'pl', OPCJE_POROWNANIA) * mnoznik;
   });
+}
+
+/**
+ * Układa wpisy w kolejności podanej przez zamrożoną listę identyfikatorów.
+ * Karty spoza listy (np. nowo dodane) trafiają na koniec w swojej dotychczasowej kolejności;
+ * identyfikatory nieobecne w `wpisy` są pomijane.
+ */
+export function wedlugKolejnosci<T extends Pick<WpisKarty, 'karta'>>(
+  wpisy: readonly T[],
+  kolejnoscIds: readonly string[],
+): T[] {
+  if (kolejnoscIds.length === 0) return [...wpisy];
+  const pozycja = new Map<string, number>();
+  kolejnoscIds.forEach((id, i) => {
+    if (!pozycja.has(id)) pozycja.set(id, i);
+  });
+  const znane: T[] = [];
+  const nowe: T[] = [];
+  for (const w of wpisy) {
+    if (pozycja.has(w.karta.id)) znane.push(w);
+    else nowe.push(w);
+  }
+  znane.sort((a, b) => pozycja.get(a.karta.id)! - pozycja.get(b.karta.id)!);
+  return [...znane, ...nowe];
 }
 
 function taSamaWartoscGrupy(a: string, b: string): boolean {

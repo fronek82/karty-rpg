@@ -1,8 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { t } from '../../../i18n';
 import type { Karta, Szablon } from '../../../model/szablon';
 import type { WyrenderowanaKarta } from '../../../silnik/karta';
-import { grupyWpisow, ostrzezeniaKarty, polaDoSortowania, uporzadkujWpisy } from './porzadekKart';
+import {
+  grupyWpisow,
+  ostrzezeniaKarty,
+  polaDoSortowania,
+  problemyKarty,
+  uporzadkujWpisy,
+  wedlugKolejnosci,
+} from './porzadekKart';
 
 const wpis = (id: string, dane: Record<string, string>) => ({
   karta: { id, szablonId: 's1', dane, ilosc: 1 } satisfies Karta,
@@ -195,5 +203,75 @@ describe('ostrzezeniaKarty', () => {
         szablonTestowy,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('problemyKarty', () => {
+  it('dodaje komunikat o przepełnieniu po zmianie rozmiaru, gdy silnik nie zgłosił tekst-nie-miesci-sie', () => {
+    const karta: Karta = {
+      id: 'k1',
+      szablonId: 's1',
+      dane: {},
+      ilosc: 1,
+      rozmiaryTekstu: { tytul: 6 },
+    };
+    const wynik: WyrenderowanaKarta = {
+      scena: { szer: 63, wys: 88, elementy: [], glify: {} },
+      wezly: [],
+      ostrzezenia: [{ pole: 'p-obraz', komunikat: 'brak-obrazu', szczegoly: 'obr1' }],
+      polaTekstu: { tytul: { rozmiar: 6, przepelnienie: true } },
+    };
+    const lista = problemyKarty({ karta, szablon: szablonTestowy }, wynik);
+    expect(lista).toHaveLength(2);
+    expect(lista[0]!.pole).toBe('Ilustracja');
+    expect(lista[1]).toEqual({ pole: '', tekst: t('karty.rozmiar.nieMiesci') });
+  });
+
+  it('nie dubluje ostrzeżenia, gdy wynik zawiera już tekst-nie-miesci-sie', () => {
+    const karta: Karta = {
+      id: 'k1',
+      szablonId: 's1',
+      dane: {},
+      ilosc: 1,
+      rozmiaryTekstu: { tytul: 6 },
+    };
+    const wynik: WyrenderowanaKarta = {
+      scena: { szer: 63, wys: 88, elementy: [], glify: {} },
+      wezly: [],
+      ostrzezenia: [{ pole: 'p-tytul', komunikat: 'tekst-nie-miesci-sie' }],
+      polaTekstu: { tytul: { rozmiar: 6, przepelnienie: true } },
+    };
+    const lista = problemyKarty({ karta, szablon: szablonTestowy }, wynik);
+    expect(lista).toHaveLength(1);
+    expect(lista[0]!.pole).toBe('Tytuł karty');
+  });
+
+  it('zwraca pustą listę dla karty bez ostrzeżeń i bez nadpisanego przepełnienia', () => {
+    const karta: Karta = { id: 'k1', szablonId: 's1', dane: {}, ilosc: 1 };
+    const wynik: WyrenderowanaKarta = {
+      scena: { szer: 63, wys: 88, elementy: [], glify: {} },
+      wezly: [],
+      ostrzezenia: [],
+      polaTekstu: { tytul: { rozmiar: 4, przepelnienie: true } },
+    };
+    expect(problemyKarty({ karta, szablon: szablonTestowy }, wynik)).toEqual([]);
+  });
+});
+
+describe('wedlugKolejnosci', () => {
+  it('układa wpisy według zamrożonych id, pomija brakujące i dopisuje nowe na końcu', () => {
+    const lista = [
+      wpis('k1', { koszt: '99' }),
+      wpis('k2', { koszt: '1' }),
+      wpis('k3', { koszt: '5' }),
+      wpis('k4', { koszt: '2' }),
+    ];
+    const wynik = wedlugKolejnosci(lista, ['k3', 'nieistnieje', 'k1']);
+    expect(wynik.map((w) => w.karta.id)).toEqual(['k3', 'k1', 'k2', 'k4']);
+  });
+
+  it('dla pustej listy kolejności zachowuje kolejność wejściową', () => {
+    const lista = [wpis('k2', {}), wpis('k1', {})];
+    expect(wedlugKolejnosci(lista, []).map((w) => w.karta.id)).toEqual(['k2', 'k1']);
   });
 });

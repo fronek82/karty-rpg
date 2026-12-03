@@ -155,4 +155,87 @@ describe('OknoPodgladuKarty', () => {
     expect(skalaEl.textContent).toBe('100%');
     expect(screen.getByTestId('modal-podglad-przod').style.width).toBe('63mm');
   });
+
+  it('ignoruje skróty z modyfikatorami Ctrl, Meta i Alt (np. Ctrl++ i Alt+←)', () => {
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpis1, wpis2]}
+        poczatkoweId="k2"
+        stronaPoczatkowa="przod"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    const skalaEl = screen.getByTestId('podglad-skala');
+    fireEvent.keyDown(window, { key: '+', ctrlKey: true });
+    fireEvent.keyDown(window, { key: '-', metaKey: true });
+    fireEvent.keyDown(window, { key: 'ArrowLeft', altKey: true });
+
+    expect(skalaEl.textContent).toBe('100%');
+    expect(screen.getByRole('heading', { name: 'Tarcza (2 / 2)' })).toBeTruthy();
+  });
+
+  it('wylicza szerokość pudełka tyłu osobno z rozmiaru rewersu', () => {
+    const innyRewers: Rewers = {
+      ...rewers,
+      id: 'r2',
+      rozmiar: { tryb: 'mm', szerokosc: 70, wysokosc: 120 },
+    };
+    const wpisZInnymTylem: WpisKarty = { ...wpis1, rewers: innyRewers };
+
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpisZInnymTylem]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="obie"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('modal-podglad-przod').style.width).toBe('63mm');
+    expect(screen.getByTestId('modal-podglad-tyl').style.width).toBe('70mm');
+  });
+
+  it('zamyka okno zamiast skakać na indeks 0, gdy bieżąca karta znika z listy wpisów', () => {
+    const zamknij = vi.fn();
+    const onZmienId = vi.fn();
+    const { rerender } = render(
+      <OknoPodgladuKarty
+        wpisy={[wpis1, wpis2]}
+        poczatkoweId="k1"
+        onZmienId={onZmienId}
+        stronaPoczatkowa="przod"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={zamknij}
+      />,
+    );
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(onZmienId).toHaveBeenCalledWith('k2');
+    expect(screen.getByRole('heading', { name: 'Tarcza (2 / 2)' })).toBeTruthy();
+
+    rerender(
+      <OknoPodgladuKarty
+        wpisy={[wpis1]}
+        poczatkoweId="k2"
+        onZmienId={onZmienId}
+        stronaPoczatkowa="przod"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={zamknij}
+      />,
+    );
+
+    expect(zamknij).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('okno-podgladu-karty')).toBeNull();
+  });
 });

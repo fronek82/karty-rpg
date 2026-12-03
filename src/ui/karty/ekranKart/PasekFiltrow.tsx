@@ -26,6 +26,7 @@ export function PasekFiltrow(p: {
   ustawPoleSortowania: (v: string) => void;
   kierunekSortowania: KierunekSortowania;
   ustawKierunekSortowania: (k: KierunekSortowania) => void;
+  odswiezKolejnosc: () => void;
   widoczneWpisy: WpisKarty[];
   zaznaczWszystkie: () => void;
   projekt: Projekt;
@@ -48,6 +49,7 @@ export function PasekFiltrow(p: {
     ustawPoleSortowania,
     kierunekSortowania,
     ustawKierunekSortowania,
+    odswiezKolejnosc,
     widoczneWpisy,
     zaznaczWszystkie,
     projekt,
@@ -165,6 +167,18 @@ export function PasekFiltrow(p: {
           >
             {kierunekSortowania === 'rosnaco' ? '↑' : '↓'}
           </button>
+          {poleSortowania && (
+            <button
+              type="button"
+              className="karty-ui2-sort-kierunek"
+              aria-label={t('karty.odswiezKolejnosc')}
+              title={t('karty.odswiezKolejnosc')}
+              data-testid="odswiez-kolejnosc"
+              onClick={odswiezKolejnosc}
+            >
+              ↻
+            </button>
+          )}
         </div>
       )}
 

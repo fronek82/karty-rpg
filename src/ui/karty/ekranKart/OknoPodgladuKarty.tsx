@@ -4,7 +4,7 @@ import { wymiaryKarty } from '../../../model/szablon';
 import { type WyrenderowanaKarta } from '../../../silnik/karta';
 import { OknoModalne } from '../../OknoModalne';
 import type { WpisKarty } from './pamiec';
-import { ostrzezeniaKarty } from './porzadekKart';
+import { problemyKarty } from './porzadekKart';
 import type { StronaKart } from './typy';
 
 const SKALA_MIN = 0.25;
@@ -19,10 +19,15 @@ function zmienSkale(obecna: number, kierunek: 1 | -1): number {
   return Math.round(ograniczona * 100) / 100;
 }
 
-function szerokoscKartyMm(wpis: WpisKarty): number {
+function szerokoscPrzoduMm(wpis: WpisKarty): number {
   if (wpis.szablon) return wymiaryKarty(wpis.szablon, wpis.karta).szer;
   if (wpis.rewers) return wpis.rewers.rozmiar.szerokosc;
   return 63;
+}
+
+function szerokoscTyluMm(wpis: WpisKarty): number {
+  if (wpis.rewers) return wpis.rewers.rozmiar.szerokosc;
+  return szerokoscPrzoduMm(wpis);
 }
 
 /**
@@ -33,29 +38,51 @@ function szerokoscKartyMm(wpis: WpisKarty): number {
 export function OknoPodgladuKarty(p: {
   wpisy: readonly WpisKarty[];
   poczatkoweId: string;
+  onZmienId?: (id: string) => void;
   stronaPoczatkowa: StronaKart;
   svgPrzodu: (w: WpisKarty, sufiks: string) => string;
   svgTylu: (w: WpisKarty, sufiks: string) => string;
   renderPrzodu: (w: WpisKarty) => WyrenderowanaKarta | undefined;
   zamknij: () => void;
 }) {
-  const { wpisy, poczatkoweId, stronaPoczatkowa, svgPrzodu, svgTylu, renderPrzodu, zamknij } = p;
+  const {
+    wpisy,
+    poczatkoweId,
+    onZmienId,
+    stronaPoczatkowa,
+    svgPrzodu,
+    svgTylu,
+    renderPrzodu,
+    zamknij,
+  } = p;
   const [biezaceId, ustawBiezaceId] = useState(poczatkoweId);
   const [strona, ustawStrone] = useState<StronaKart>(stronaPoczatkowa);
   const [skala, ustawSkale] = useState(SKALA_DOMYSLNA);
   const obszarRef = useRef<HTMLDivElement>(null);
+  const zamknijRef = useRef(zamknij);
+  const onZmienIdRef = useRef(onZmienId);
+  useEffect(() => {
+    zamknijRef.current = zamknij;
+    onZmienIdRef.current = onZmienId;
+  });
 
-  const znaleziony = wpisy.findIndex((w) => w.karta.id === biezaceId);
-  const indeks = znaleziony >= 0 ? znaleziony : 0;
-  const wpis = wpisy[indeks];
+  const indeks = wpisy.findIndex((w) => w.karta.id === biezaceId);
+  const wpis = indeks >= 0 ? wpisy[indeks] : undefined;
+
+  useEffect(() => {
+    if (indeks < 0) zamknijRef.current();
+  }, [indeks]);
 
   const maPoprzednia = indeks > 0;
-  const maNastepna = indeks < wpisy.length - 1;
+  const maNastepna = indeks >= 0 && indeks < wpisy.length - 1;
 
   const przejdzDo = (delta: -1 | 1) => {
+    if (indeks < 0) return;
     const cel = indeks + delta;
     if (cel < 0 || cel >= wpisy.length) return;
-    ustawBiezaceId(wpisy[cel]!.karta.id);
+    const noweId = wpisy[cel]!.karta.id;
+    ustawBiezaceId(noweId);
+    onZmienIdRef.current?.(noweId);
   };
 
   // Kółko myszy nad podglądem przybliża/oddala (niepasywny listener z preventDefault).
@@ -74,16 +101,21 @@ export function OknoPodgladuKarty(p: {
   // Skróty klawiaturowe w oknie: ←/→ zmieniają kartę, +/− skalę. Esc obsługuje OknoModalne.
   useEffect(() => {
     const naKlawisz = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
       if (e.key === 'ArrowLeft') {
         if (indeks > 0) {
           e.preventDefault();
-          ustawBiezaceId(wpisy[indeks - 1]!.karta.id);
+          const noweId = wpisy[indeks - 1]!.karta.id;
+          ustawBiezaceId(noweId);
+          onZmienIdRef.current?.(noweId);
         }
       } else if (e.key === 'ArrowRight') {
-        if (indeks < wpisy.length - 1) {
+        if (indeks >= 0 && indeks < wpisy.length - 1) {
           e.preventDefault();
-          ustawBiezaceId(wpisy[indeks + 1]!.karta.id);
+          const noweId = wpisy[indeks + 1]!.karta.id;
+          ustawBiezaceId(noweId);
+          onZmienIdRef.current?.(noweId);
         }
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
@@ -99,8 +131,9 @@ export function OknoPodgladuKarty(p: {
 
   if (!wpis) return null;
 
-  const ostrzezenia = ostrzezeniaKarty(renderPrzodu(wpis), wpis.szablon);
-  const szerMm = Math.round(szerokoscKartyMm(wpis) * skala * 100) / 100;
+  const ostrzezenia = problemyKarty(wpis, renderPrzodu(wpis));
+  const szerPrzoduMm = Math.round(szerokoscPrzoduMm(wpis) * skala * 100) / 100;
+  const szerTyluMm = Math.round(szerokoscTyluMm(wpis) * skala * 100) / 100;
   const tytul = `${wpis.etykieta} (${indeks + 1} / ${wpisy.length})`;
 
   return (
@@ -196,7 +229,7 @@ export function OknoPodgladuKarty(p: {
               <div
                 className="karty-ui2-svg-box karty-ui2-podglad-karta"
                 data-testid="modal-podglad-przod"
-                style={{ width: `${szerMm}mm` }}
+                style={{ width: `${szerPrzoduMm}mm` }}
                 dangerouslySetInnerHTML={{ __html: svgPrzodu(wpis, SUFIKS_PODGLADU) }}
               />
             )}
@@ -204,7 +237,7 @@ export function OknoPodgladuKarty(p: {
               <div
                 className="karty-ui2-svg-box karty-ui2-podglad-karta"
                 data-testid="modal-podglad-tyl"
-                style={{ width: `${szerMm}mm` }}
+                style={{ width: `${szerTyluMm}mm` }}
               >
                 {wpis.rewers ? (
                   <div dangerouslySetInnerHTML={{ __html: svgTylu(wpis, SUFIKS_PODGLADU) }} />
