@@ -2,6 +2,7 @@ import { czyDwustronnyWlaczony } from '../../../dane/rewers';
 import { nazwaKarty } from '../../../dane/szablon';
 import { kartyZUcietymTekstem } from '../../../druk/ucietyTekst';
 import {
+  indeksyKartekWZakresie,
   normalizujZakresArkuszy,
   stronyZZakresu,
   type ZakresArkuszy,
@@ -28,6 +29,7 @@ export function useEksportDruku(w: {
   kalibracja: Kalibracja;
   kalibracjaRewersu: Kalibracja;
   kartki: Kartka[];
+  lacznaLiczbaArkuszy: number;
   pominieteKarty: ReadonlySet<string>;
   projekt: Projekt;
   przerwaniePdf: RefObject<AbortController | undefined>;
@@ -45,6 +47,7 @@ export function useEksportDruku(w: {
     kalibracja,
     kalibracjaRewersu,
     kartki,
+    lacznaLiczbaArkuszy,
     pominieteKarty,
     projekt,
     przerwaniePdf,
@@ -125,23 +128,26 @@ export function useEksportDruku(w: {
     }
   };
 
-  /** Zbiera nazwy kart w druku, dla których silnik zgłosił ucięty tekst (`tekst-nie-miesci-sie`). */
-  const nazwyKartZUcietymTekstem = (): string[] => {
-    const ids = kartyZUcietymTekstem(kartki.map((k) => k.wynik));
-    if (ids.length === 0) return [];
+  /** Zbiera nazwy kart w druku (z kartek przecinających zakres), dla których silnik zgłosił ucięty tekst (`tekst-nie-miesci-sie`). */
+  const nazwyKartZUcietymTekstem = (zakres?: ZakresArkuszy): string[] => {
+    const liczbyStron = kartki.map((k) => k.wynik?.strony.length ?? k.svg.length);
+    const indeksy = indeksyKartekWZakresie(liczbyStron, zakres);
+    const lista = kartyZUcietymTekstem(indeksy.map((i) => kartki[i]?.wynik));
+    if (lista.length === 0) return [];
     const kartyMapa = new Map(
       projekt.talie.flatMap((tl) => tl.karty.map((k) => [k.id, k] as const)),
     );
-    return ids.map((id) => {
-      const k = kartyMapa.get(id);
+    return lista.map(({ kartaId, tyl }) => {
+      const k = kartyMapa.get(kartaId);
       const sz = k ? zasoby?.szablony.get(k.szablonId) : undefined;
-      return (k ? nazwaKarty(k.dane, sz).trim() : '') || sz?.nazwa || t('karty.bezNazwy');
+      const nazwa = (k ? nazwaKarty(k.dane, sz).trim() : '') || sz?.nazwa || t('karty.bezNazwy');
+      return tyl ? t('druk.ucietyTekst.tyl', { nazwa }) : nazwa;
     });
   };
 
   /** Pyta o ucięty tekst przed eksportem; zwraca `true`, gdy wolno kontynuować eksport. */
-  const sprawdzUcietyTekst = async (): Promise<boolean> => {
-    const nazwy = nazwyKartZUcietymTekstem();
+  const sprawdzUcietyTekst = async (zakres?: ZakresArkuszy): Promise<boolean> => {
+    const nazwy = nazwyKartZUcietymTekstem(zakres);
     if (nazwy.length === 0) return true;
     const decyzja = await pytajUcietyTekst(nazwy);
     if (decyzja === 'pokaz') {
@@ -161,10 +167,6 @@ export function useEksportDruku(w: {
       ustawStatusPdf(t('pobierz.brakKartDoDruku'));
       return;
     }
-    const lacznaLiczbaArkuszy = kartki.reduce(
-      (s, k) => s + (k.wynik?.strony.length ?? k.svg.length),
-      0,
-    );
     const normZakres = zakresArkuszy
       ? normalizujZakresArkuszy(zakresArkuszy, lacznaLiczbaArkuszy)
       : undefined;
@@ -172,7 +174,7 @@ export function useEksportDruku(w: {
       ustawStatusPdf(t('pobierz.nicDoEksportu'));
       return;
     }
-    if (!(await sprawdzUcietyTekst())) return;
+    if (!(await sprawdzUcietyTekst(normZakres))) return;
     // Druk dwustronny z niezgodnymi rozmiarami przodu i tyłu – wyraźne pytanie przed generowaniem.
     const rewersyMapa = new Map((projekt.rewersy ?? []).map((r) => [r.id, r] as const));
     const niezgodne = bezRewersow
@@ -268,7 +270,7 @@ export function useEksportDruku(w: {
         ustawStatusPdf(t('pobierz.nicDoEksportu'));
         return;
       }
-      if (rodzaj === 'strony' && !(await sprawdzUcietyTekst())) return;
+      if (rodzaj === 'strony' && !(await sprawdzUcietyTekst(normZakres))) return;
       postep(0, 1);
       const pliki = await obrazyScen(sceny, zasoby.obrazy, format, postep);
       const dopisekZakresu = normZakres

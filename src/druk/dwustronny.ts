@@ -95,6 +95,7 @@ function ostrzezenieRewersu(kartaId: string, o: Ostrzezenie): OstrzezenieArkusza
   return {
     kartaId,
     komunikat: `${o.komunikat}:${o.pole}${o.szczegoly ? `:${o.szczegoly}` : ''}`,
+    tyl: true,
   };
 }
 

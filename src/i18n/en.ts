@@ -1771,12 +1771,12 @@ export const en: Slownik = {
   'druk.pokazOba': 'Front + back',
   'druk.strona': 'Page:',
   'druk.sztuk': '{n} pcs',
-  'druk.podsumowanie': '{karty} cards (with copies) = {arkusze} {format} sheets',
-  'druk.podsumowanieStrony': '· {strony} pages',
   'druk.podsumowanieNaStrone': '· {naStrone} per page',
   'druk.podsumowanieZakres': '(printing: sheets {od}–{do})',
+  'druk.podsumowanieZakresPoza': '· range outside sheet count ({liczba})',
   'druk.ucietyTekst.opis':
     'Text did not fit in its field on the cards below and may be cut off in print:',
+  'druk.ucietyTekst.tyl': '{nazwa} (back)',
   'druk.ucietyTekst.pokazKarty': 'Show cards',
   'druk.ucietyTekst.drukujMimoTo': 'Print anyway',
   'druk.sekcja.papier': 'Paper',
@@ -2030,6 +2030,18 @@ export const enMnoga: SlownikMnogi = {
   'arkusze.pdfGotowyZakres': {
     one: 'PDF ready – saved {n} sheet.',
     other: 'PDF ready – saved {n} sheets.',
+  },
+  'druk.podsumowanieKarty': {
+    one: '{n} card (with copies)',
+    other: '{n} cards (with copies)',
+  },
+  'druk.podsumowanieArkusze': {
+    one: '{n} {format} sheet',
+    other: '{n} {format} sheets',
+  },
+  'druk.podsumowanieStrony': {
+    one: '· {n} page',
+    other: '· {n} pages',
   },
   'druk.ucietyTekst.tytul': {
     one: '{n} card has clipped text',

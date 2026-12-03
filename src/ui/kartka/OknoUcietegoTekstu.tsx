@@ -11,16 +11,19 @@ export type DecyzjaUcietegoTekstu = 'drukuj' | 'pokaz' | 'anuluj';
  */
 export function OknoUcietegoTekstu({
   nazwyKart,
+  pokazPrzyciskKart = true,
   onPokazKarty,
   onDrukujMimoTo,
   onAnuluj,
 }: {
   nazwyKart: readonly string[];
-  onPokazKarty: () => void;
+  /** Czy pokazywać przycisk „Pokaż karty” (ukrywany dla projektów gry bez kroku Karty). */
+  pokazPrzyciskKart?: boolean;
+  onPokazKarty?: () => void;
   onDrukujMimoTo: () => void;
   onAnuluj: () => void;
 }) {
-  // Fokus na „Pokaż karty” – bezpieczny wybór domyślny.
+  // Fokus na „Pokaż karty” – bezpieczny wybór domyślny (gdy ukryty, fokus zostaje na zamknięciu).
   const przyciskPokaz = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const z = requestAnimationFrame(() => przyciskPokaz.current?.focus());
@@ -39,9 +42,11 @@ export function OknoUcietegoTekstu({
         <button type="button" onClick={onDrukujMimoTo}>
           {t('druk.ucietyTekst.drukujMimoTo')}
         </button>
-        <button ref={przyciskPokaz} type="button" className="glowny" onClick={onPokazKarty}>
-          {t('druk.ucietyTekst.pokazKarty')}
-        </button>
+        {pokazPrzyciskKart && onPokazKarty && (
+          <button ref={przyciskPokaz} type="button" className="glowny" onClick={onPokazKarty}>
+            {t('druk.ucietyTekst.pokazKarty')}
+          </button>
+        )}
       </div>
     </OknoModalne>
   );
@@ -50,26 +55,50 @@ export function OknoUcietegoTekstu({
 /**
  * Hook zarządzający oknem ostrzeżenia o uciętym tekście (wzór: `useZgodnoscTylu`).
  * Dla pustej listy zwraca od razu `'drukuj'`; w przeciwnym razie czeka na wybór użytkownika.
+ * Ponowne wywołanie `pytaj` przy nierozstrzygniętym poprzednim pytaniu zamyka poprzednie jako `'anuluj'`.
  */
-export function useOknoUcietegoTekstu() {
+export function useOknoUcietegoTekstu(opcje?: { pokazPrzyciskKart?: boolean }) {
+  const pokazPrzyciskKart = opcje?.pokazPrzyciskKart ?? true;
   const [pytanie, ustawPytanie] = useState<{
     nazwyKart: string[];
     rozwiaz: (decyzja: DecyzjaUcietegoTekstu) => void;
   }>();
+  const aktywneRozwiaz = useRef<((decyzja: DecyzjaUcietegoTekstu) => void) | undefined>(undefined);
 
-  const pytaj = (nazwyKart: string[]): Promise<DecyzjaUcietegoTekstu> =>
-    nazwyKart.length === 0
-      ? Promise.resolve('drukuj')
-      : new Promise((rozwiaz) => ustawPytanie({ nazwyKart, rozwiaz }));
+  useEffect(
+    () => () => {
+      const poprzednie = aktywneRozwiaz.current;
+      aktywneRozwiaz.current = undefined;
+      poprzednie?.('anuluj');
+    },
+    [],
+  );
+
+  const pytaj = (nazwyKart: string[]): Promise<DecyzjaUcietegoTekstu> => {
+    const poprzednie = aktywneRozwiaz.current;
+    aktywneRozwiaz.current = undefined;
+    poprzednie?.('anuluj');
+    if (nazwyKart.length === 0) {
+      ustawPytanie(undefined);
+      return Promise.resolve('drukuj');
+    }
+    return new Promise((rozwiaz) => {
+      aktywneRozwiaz.current = rozwiaz;
+      ustawPytanie({ nazwyKart, rozwiaz });
+    });
+  };
 
   const zakoncz = (decyzja: DecyzjaUcietegoTekstu) => {
-    pytanie?.rozwiaz(decyzja);
+    const rozwiaz = aktywneRozwiaz.current;
+    aktywneRozwiaz.current = undefined;
     ustawPytanie(undefined);
+    rozwiaz?.(decyzja);
   };
 
   const okno = pytanie && (
     <OknoUcietegoTekstu
       nazwyKart={pytanie.nazwyKart}
+      pokazPrzyciskKart={pokazPrzyciskKart}
       onPokazKarty={() => zakoncz('pokaz')}
       onDrukujMimoTo={() => zakoncz('drukuj')}
       onAnuluj={() => zakoncz('anuluj')}

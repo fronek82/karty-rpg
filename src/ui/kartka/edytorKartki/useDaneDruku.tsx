@@ -1,17 +1,42 @@
 import type { ZasobyPakietu } from '../../zasoby';
 import { czyMieszane, liczbaStronKartki } from '../../../dane/kartka';
 import { nazwaKarty } from '../../../dane/szablon';
-import {
-  obliczPodsumowanieDruku,
-  type DaneArkuszaDoPodsumowania,
-} from '../../../druk/podsumowanieDruku';
+import type { PodsumowanieDruku } from '../../../druk/podsumowanieDruku';
 import { normalizujZakresArkuszy, type ZakresArkuszy } from '../../../druk/zakresArkuszy';
-import { t } from '../../../i18n';
+import { t, tn } from '../../../i18n';
 import type { Arkusz } from '../../../model/arkusz';
 import type { Projekt } from '../../../model/projekt';
 import { type GrupaPaskaBocznego } from '../../ui2/PasekBoczny';
 import { type Kartka } from '../edytorKartki/wspolne';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
+
+/** Formatuje tekst podsumowania druku z poprawnymi formami mnogimi i informacją o zakresie. */
+export function formatujPodsumowanieDruku(
+  podsumowanie: PodsumowanieDruku,
+  zakresArkuszy?: ZakresArkuszy,
+): string {
+  const formatyTekst = podsumowanie.formaty.join(', ') || 'A4';
+  const czesciPodsumowania = [
+    `${tn('druk.podsumowanieKarty', podsumowanie.liczbaKart)} = ${tn('druk.podsumowanieArkusze', podsumowanie.liczbaArkuszy, { format: formatyTekst })}`,
+  ];
+  if (podsumowanie.dwustronny) {
+    czesciPodsumowania.push(tn('druk.podsumowanieStrony', podsumowanie.liczbaStronPdf));
+  }
+  if (podsumowanie.naStrone && podsumowanie.naStrone > 0) {
+    czesciPodsumowania.push(t('druk.podsumowanieNaStrone', { naStrone: podsumowanie.naStrone }));
+  }
+  const normZakres = zakresArkuszy
+    ? normalizujZakresArkuszy(zakresArkuszy, podsumowanie.liczbaArkuszy)
+    : undefined;
+  if (normZakres) {
+    czesciPodsumowania.push(t('druk.podsumowanieZakres', { od: normZakres.od, do: normZakres.do }));
+  } else if (zakresArkuszy) {
+    czesciPodsumowania.push(
+      t('druk.podsumowanieZakresPoza', { liczba: podsumowanie.liczbaArkuszy }),
+    );
+  }
+  return czesciPodsumowania.join(' ');
+}
 
 /** Dane ekranu Druk (UI2 R12): karty w druku, podsumowanie, liczba stron i przewijanie do strony. */
 export function useDaneDruku(w: {
@@ -21,6 +46,7 @@ export function useDaneDruku(w: {
   druk: boolean;
   kartkiRef: RefObject<HTMLDivElement | null>;
   pokazDruku: 'przody' | 'tyly' | 'oba';
+  podsumowanieDruku: PodsumowanieDruku;
   pominieteKarty: ReadonlySet<string>;
   projekt: Projekt;
   ustawAktywnaStronaDruku: Dispatch<SetStateAction<number>>;
@@ -35,6 +61,7 @@ export function useDaneDruku(w: {
     druk,
     kartkiRef,
     pokazDruku,
+    podsumowanieDruku,
     pominieteKarty,
     projekt,
     ustawAktywnaStronaDruku,
@@ -105,51 +132,7 @@ export function useDaneDruku(w: {
       : 1,
   );
 
-  // Podsumowanie druku po wszystkich arkuszach w druku (z aktualną liczbą kopii i formatami papieru).
-  const kopieWTalii = (taliaId: string) => {
-    const tl = projekt.talie.find((x) => x.id === taliaId);
-    return (tl?.karty ?? []).reduce(
-      (acc, k) => (pominieteKarty.has(k.id) ? acc : acc + Math.max(0, k.ilosc)),
-      0,
-    );
-  };
-  const daneDoPodsumowania: DaneArkuszaDoPodsumowania[] =
-    aktualneKartki.length > 0
-      ? aktualneKartki.map((k) => ({
-          ustawienia: k.arkusz.ustawienia,
-          liczbaKopii: kopieWTalii(k.arkusz.taliaId),
-          liczbaStronPrzodu: k.wynik?.strony.length ?? k.svg.length,
-          dwustronny: druk && !bezRewersow && Boolean(k.svgRewersow?.length),
-          ...(k.wynik ? { naStrone: k.wynik.siatka.kolumny * k.wynik.siatka.rzedy } : {}),
-        }))
-      : projekt.arkusze.map((a) => ({
-          ustawienia: a.ustawienia,
-          liczbaKopii: kopieWTalii(a.taliaId),
-          liczbaStronPrzodu: liczbaStronKartki(projekt, a.id),
-          dwustronny: false,
-        }));
-  const podsumowanie = obliczPodsumowanieDruku(daneDoPodsumowania);
-  const formatyTekst = podsumowanie.formaty.join(', ') || 'A4';
-  const czesciPodsumowania = [
-    t('druk.podsumowanie', {
-      karty: podsumowanie.liczbaKart,
-      arkusze: podsumowanie.liczbaArkuszy,
-      format: formatyTekst,
-    }),
-  ];
-  if (podsumowanie.dwustronny) {
-    czesciPodsumowania.push(t('druk.podsumowanieStrony', { strony: podsumowanie.liczbaStronPdf }));
-  }
-  if (podsumowanie.naStrone && podsumowanie.naStrone > 0) {
-    czesciPodsumowania.push(t('druk.podsumowanieNaStrone', { naStrone: podsumowanie.naStrone }));
-  }
-  const normZakres = zakresArkuszy
-    ? normalizujZakresArkuszy(zakresArkuszy, podsumowanie.liczbaArkuszy)
-    : undefined;
-  if (normZakres) {
-    czesciPodsumowania.push(t('druk.podsumowanieZakres', { od: normZakres.od, do: normZakres.do }));
-  }
-  const tekstPodsumowaniaDruku = czesciPodsumowania.join(' ');
+  const tekstPodsumowaniaDruku = formatujPodsumowanieDruku(podsumowanieDruku, zakresArkuszy);
   const przewinDoStronyDruku = (nr: number) => {
     ustawAktywnaStronaDruku(nr);
     const selektor = aktywnaKartkaD

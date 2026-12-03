@@ -40,3 +40,29 @@ export function stronyZZakresu<T>(
   if (!norm) return [];
   return strony.slice((norm.od - 1) * stronNaArkusz, norm.do * stronNaArkusz);
 }
+
+/**
+ * Zwraca indeksy kartek (z `liczbyStronKartek`), których strony przodu (= fizyczne arkusze
+ * przy ciągłej numeracji od 1) przecinają się z podanym zakresem arkuszy.
+ * Brak zakresu (`undefined`) zwraca wszystkie indeksy `0..liczbyStronKartek.length - 1`.
+ */
+export function indeksyKartekWZakresie(
+  liczbyStronKartek: readonly number[],
+  zakres: ZakresArkuszy | undefined,
+): number[] {
+  if (!zakres) return liczbyStronKartek.map((_, i) => i);
+  const lacznaLiczbaArkuszy = liczbyStronKartek.reduce((s, n) => s + Math.max(0, Math.floor(n)), 0);
+  const norm = normalizujZakresArkuszy(zakres, lacznaLiczbaArkuszy);
+  if (!norm) return [];
+  const indeksy: number[] = [];
+  let poczatek = 1;
+  for (let i = 0; i < liczbyStronKartek.length; i++) {
+    const ile = Math.max(0, Math.floor(liczbyStronKartek[i]!));
+    const koniec = poczatek + ile - 1;
+    if (ile > 0 && koniec >= norm.od && poczatek <= norm.do) {
+      indeksy.push(i);
+    }
+    poczatek += ile;
+  }
+  return indeksy;
+}

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Arkusz } from '../model/arkusz';
 import type { Rewers, Szablon, Talia } from '../model/szablon';
 import { scenyZadaniaPdf } from './budowaPdf';
-import { normalizujZakresArkuszy, stronyZZakresu } from './zakresArkuszy';
+import { indeksyKartekWZakresie, normalizujZakresArkuszy, stronyZZakresu } from './zakresArkuszy';
 
 describe('stronyZZakresu', () => {
   const jedno = ['S1', 'S2', 'S3', 'S4'];
@@ -36,6 +36,35 @@ describe('stronyZZakresu', () => {
     expect(stronyZZakresu(jedno, { od: 3, do: 2 }, 1)).toEqual([]);
     expect(stronyZZakresu(dwu, { od: 4, do: 1 }, 2)).toEqual([]);
     expect(stronyZZakresu([], { od: 1, do: 1 }, 1)).toEqual([]);
+  });
+});
+
+describe('indeksyKartekWZakresie', () => {
+  it('bez zakresu zwraca wszystkie indeksy kartek', () => {
+    expect(indeksyKartekWZakresie([3, 1, 2], undefined)).toEqual([0, 1, 2]);
+    expect(indeksyKartekWZakresie([], undefined)).toEqual([]);
+  });
+
+  it('wybiera wyłącznie kartki przecinające zakres przy ciągłej numeracji arkuszy', () => {
+    // Kartka 0: arkusze 1–3, kartka 1: arkusz 4, kartka 2: arkusze 5–6.
+    const strony = [3, 1, 2];
+    expect(indeksyKartekWZakresie(strony, { od: 1, do: 1 })).toEqual([0]);
+    expect(indeksyKartekWZakresie(strony, { od: 1, do: 3 })).toEqual([0]);
+    expect(indeksyKartekWZakresie(strony, { od: 3, do: 4 })).toEqual([0, 1]);
+    expect(indeksyKartekWZakresie(strony, { od: 4, do: 4 })).toEqual([1]);
+    expect(indeksyKartekWZakresie(strony, { od: 4, do: 5 })).toEqual([1, 2]);
+    expect(indeksyKartekWZakresie(strony, { od: 5, do: 6 })).toEqual([2]);
+    expect(indeksyKartekWZakresie(strony, { od: 6, do: 99 })).toEqual([2]);
+    expect(indeksyKartekWZakresie(strony, { od: 0, do: 2 })).toEqual([0]);
+  });
+
+  it('pomija kartki z zerową liczbą stron i obsługuje zakresy puste / poza zakresem', () => {
+    expect(indeksyKartekWZakresie([2, 0, 2], { od: 2, do: 3 })).toEqual([0, 2]);
+    expect(indeksyKartekWZakresie([2, 0, 2], { od: 3, do: 3 })).toEqual([2]);
+    expect(indeksyKartekWZakresie([3, 1, 2], { od: 7, do: 9 })).toEqual([]);
+    expect(indeksyKartekWZakresie([3, 1, 2], { od: 4, do: 2 })).toEqual([]);
+    expect(indeksyKartekWZakresie([3, 1, 2], { od: -2, do: 0 })).toEqual([]);
+    expect(indeksyKartekWZakresie([], { od: 1, do: 1 })).toEqual([]);
   });
 });
 

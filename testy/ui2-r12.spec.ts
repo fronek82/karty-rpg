@@ -100,10 +100,10 @@ test.describe('UI2 R12 – ekran Druk w stylu UI2, import CSV w kroku Karty i po
 
     // 8. Odznaczenie karty w „Karty w druku” zmniejsza liczbę kart w podsumowaniu bez modyfikacji danych.
     const podsumowanie = page.getByTestId('podsumowanie-druku');
-    await expect(podsumowanie).toContainText('3 kart');
+    await expect(podsumowanie).toContainText('3 karty');
     const pasekDruku = page.getByRole('navigation', { name: 'Karty w druku' });
     await pasekDruku.getByRole('button', { name: 'Kula ognia' }).click();
-    await expect(podsumowanie).toContainText('1 kart');
+    await expect(podsumowanie).toContainText('1 karta');
     await expect(page.getByTestId('druk-licznik-sztuk')).toHaveText('1 szt.');
     // Pominięcie karty nie oznacza projektu jako niezapisanego.
     await expect(naglowekDruku.locator('.ui2-stan-zapisu')).toContainText(/zapisano/i);

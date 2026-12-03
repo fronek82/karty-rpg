@@ -6,12 +6,17 @@ import { czyProjektWlasny, PAKIET_WLASNY, pakietWlasny } from '../../dane/wlasne
 import {
   czyMieszane,
   kartyKartki,
+  liczbaStronKartki,
   type KartaNaKartce,
   type KontekstKartki,
   type Polozenie,
 } from '../../dane/kartka';
 import { zbudujArkusz } from '../../druk/arkusz';
 import { kartyOdlozone, pakietProjektu } from '../../druk/normalizacja';
+import {
+  obliczPodsumowanieDruku,
+  type DaneArkuszaDoPodsumowania,
+} from '../../druk/podsumowanieDruku';
 import { t, tJesliJest } from '../../i18n';
 import type { WyrenderowanaKarta } from '../../silnik/karta';
 import { useJezyk } from '../../i18n/react';
@@ -96,7 +101,9 @@ export function EdytorKartki({
       : zakresDruku.tryb === 'pierwszy'
         ? { od: 1, do: 1 }
         : { od: zakresDruku.od, do: zakresDruku.do };
-  const { okno: oknoUcietegoTekstu, pytaj: pytajUcietyTekst } = useOknoUcietegoTekstu();
+  const { okno: oknoUcietegoTekstu, pytaj: pytajUcietyTekst } = useOknoUcietegoTekstu({
+    pokazPrzyciskKart: !czyMausritter,
+  });
   // Zmiana języka przerysowuje edytor, ale wynik useMemo się nie przelicza sam: KAŻDY nowy
   // useMemo, który woła t() / tn() / tJesliJest() (także pośrednio), musi mieć `jezykUi` w zależnościach.
   const jezykUi = useJezyk();
@@ -540,17 +547,41 @@ export function EdytorKartki({
     zmienUklad,
   });
 
-  const lacznaLiczbaArkuszy = aktualneKartki.reduce(
-    (s, k) => s + (k.wynik?.strony.length ?? k.svg.length),
-    0,
-  );
+  // Jedno źródło liczby arkuszy i podsumowania druku dla licznika, panelu zakresu i eksportu.
+  const podsumowanieDruku = (() => {
+    const kopieWTalii = (taliaId: string) => {
+      const tl = projekt.talie.find((x) => x.id === taliaId);
+      return (tl?.karty ?? []).reduce(
+        (acc, k) => (pominieteKarty.has(k.id) ? acc : acc + Math.max(0, k.ilosc)),
+        0,
+      );
+    };
+    const daneDoPodsumowania: DaneArkuszaDoPodsumowania[] =
+      aktualneKartki.length > 0
+        ? aktualneKartki.map((k) => ({
+            ustawienia: k.arkusz.ustawienia,
+            liczbaKopii: kopieWTalii(k.arkusz.taliaId),
+            liczbaStronPrzodu: k.wynik?.strony.length ?? k.svg.length,
+            dwustronny: druk && !bezRewersow && Boolean(k.svgRewersow?.length),
+            ...(k.wynik ? { naStrone: k.wynik.siatka.kolumny * k.wynik.siatka.rzedy } : {}),
+          }))
+        : projekt.arkusze.map((a) => ({
+            ustawienia: a.ustawienia,
+            liczbaKopii: kopieWTalii(a.taliaId),
+            liczbaStronPrzodu: liczbaStronKartki(projekt, a.id),
+            dwustronny: false,
+          }));
+    return obliczPodsumowanieDruku(daneDoPodsumowania);
+  })();
+  const lacznaLiczbaArkuszy = podsumowanieDruku.liczbaArkuszy;
 
   const { pobierzPdf, wydrukTestowy, wydrukTestowyDwustronny, pobierzObrazy } = useEksportDruku({
     bezRewersow,
     druk,
     kalibracja,
     kalibracjaRewersu,
-    kartki,
+    kartki: aktualneKartki,
+    lacznaLiczbaArkuszy,
     pominieteKarty,
     projekt,
     przerwaniePdf,
@@ -751,6 +782,7 @@ export function EdytorKartki({
     druk,
     kartkiRef,
     pokazDruku,
+    podsumowanieDruku,
     pominieteKarty,
     projekt,
     ustawAktywnaStronaDruku,
