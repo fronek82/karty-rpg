@@ -80,6 +80,9 @@ import { efektywneDpiObrazu, rysujPoleObrazu, rysujObraz } from './obraz';
 
 /** Budowa sceny karty (`renderujKarte`): układ drzewa, tło, ozdoby, ramka, rysowanie węzłów. */
 
+/** Szerokość skrajnego paska grafiki rozciąganego w spad (mm) – mniej niż piksel przy 300 dpi. */
+export const PAS_ROZCIAGANIA = 0.01;
+
 /** Renderuje kartę na scenę (mm). Silnik nie zależy od DOM – działa w testach, workerze i UI. */
 export function renderujKarte(
   szablon: Szablon,
@@ -119,8 +122,14 @@ export function renderujKarte(
   /** Pas spadu wzdłuż osi: strona -1 (początek), 0 (zakres ramki), 1 (koniec). */
   const pasOsi = (strona: number, od: Mm, dl: Mm, wymiar: Mm): [Mm, Mm] =>
     strona < 0 ? [-spad, spad] : strona > 0 ? [wymiar, spad] : [od, dl];
-  /** Lustrzane odbicie rysunku `tresc` (z ramki `r`) w pasach spadu przy bokach `k`. */
-  const odbijWSpad = (tresc: ElementSceny[], r: Ramka, k: Krawedzie) => {
+  /**
+   * Rysunek `tresc` (z ramki `r`) przedłużony w pasy spadu przy bokach `k`: lustrzane odbicie
+   * albo (`rozciagnij`) rozciągnięcie skrajnego paska grafiki – skala względem krawędzi karty
+   * zamienia pas 0,01 mm przy krawędzi (węższy niż piksel przy 300 dpi) w cały spad; w rogach
+   * obie osie, więc róg wypełnia skrajny piksel narożnika.
+   */
+  const odbijWSpad = (tresc: ElementSceny[], r: Ramka, k: Krawedzie, rozciagnij = false) => {
+    const a = rozciagnij ? -spad / PAS_ROZCIAGANIA : -1;
     for (const sx of [-1, 0, 1])
       for (const sy of [-1, 0, 1]) {
         if ((!sx && !sy) || (sx < 0 && !k.lewo) || (sx > 0 && !k.prawo)) continue;
@@ -131,7 +140,15 @@ export function renderujKarte(
           typ: 'grupa',
           x: 0,
           y: 0,
-          macierz: [sx ? -1 : 1, 0, 0, sy ? -1 : 1, sx > 0 ? 2 * szer : 0, sy > 0 ? 2 * wys : 0],
+          // Skala `a` względem krawędzi X: x' = a·x + (1 − a)·X.
+          macierz: [
+            sx ? a : 1,
+            0,
+            0,
+            sy ? a : 1,
+            sx > 0 ? (1 - a) * szer : 0,
+            sy > 0 ? (1 - a) * wys : 0,
+          ],
           przyciecie: { x, y, szer: s, wys: h },
           elementy: tresc,
         });
@@ -739,7 +756,8 @@ export function renderujKarte(
           minDpi,
         );
         elementy.push(...obraz);
-        if (krawedzie && trybSpadu === 'odbicie') odbijWSpad(obraz, ramka, krawedzie);
+        if (krawedzie && (trybSpadu === 'odbicie' || trybSpadu === 'rozciagnij'))
+          odbijWSpad(obraz, ramka, krawedzie, trybSpadu === 'rozciagnij');
         if (krawedzie && trybSpadu === 'kolor')
           pasySpadu(ramka, krawedzie, w.kolorSpadu ?? DOMYSLNE_TLO_KARTY);
       } else if (w.typ === 'tekst') elementy.push(...tekstWPole(w, wartoscPola(w, dane), ramka));

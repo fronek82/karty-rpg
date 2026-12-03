@@ -763,6 +763,7 @@ export const pl = {
   'wlasciwosci.wypelnienieSpaduOpis': 'Działa w druku ze spadem, gdy obraz sięga krawędzi karty.',
   'wlasciwosci.kolorSpadu': 'Kolor spadu',
   'spad.odbicie': 'Odbicie lustrzane krawędzi',
+  'spad.rozciagnij': 'Rozciągnięcie krawędzi',
   'spad.powieksz': 'Powiększ obraz (przytnij)',
   'spad.kolor': 'Jednolity kolor',
   'wlasciwosci.obrazStaly': 'Obraz z biblioteki',

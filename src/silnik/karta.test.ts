@@ -14,6 +14,7 @@ import {
 import { kluczeTabeli, korzenKarty } from '../model/szablon';
 import type { ElementSceny, Scena } from './scena';
 import { scenaDoSvg } from './svg';
+import { PAS_ROZCIAGANIA } from './karta/renderuj';
 import { rejestrTestowy, szablonBroni } from './__testy__/pomoc';
 import {
   daneCzaru,
@@ -1089,6 +1090,26 @@ describe('spad – przedłużenie krawędzi karty', () => {
     });
     const obrazy = (s: Scena) => wszystkie(s).filter((e) => e.typ === 'obraz');
     expect(obrazy(sc)[0]).toEqual(obrazy(bez)[0]);
+  });
+
+  it('rozciągnięcie krawędzi: pasy spadu pobierają tylko skrajny pasek obrazu (≤ 0,01 mm)', () => {
+    const g = grupy(scena(zObrazem({ wypelnienieSpadu: 'rozciagnij' })));
+    expect(g).toHaveLength(8);
+    const k = 3 / PAS_ROZCIAGANIA;
+    expect(g.map((e) => e.macierz)).toContainEqual([-k, 0, 0, 1, 0, 0]);
+    expect(g.map((e) => e.macierz)).toContainEqual([-k, 0, 0, -k, (1 + k) * 40, (1 + k) * 60]);
+    // Każdy pas po odwróceniu przekształcenia leży w pasku ≤ 0,01 mm przy krawędzi karty.
+    for (const e of g) {
+      const [a, , , d, ex, ey] = e.macierz!;
+      const p = e.przyciecie!;
+      const xs = [p.x, p.x + p.szer].map((x) => (x - ex) / a);
+      const ys = [p.y, p.y + p.wys].map((y) => (y - ey) / d);
+      const blisko = (v: number[], dl: number) =>
+        v.every((x) => x >= -1e-9 && x <= PAS_ROZCIAGANIA + 1e-9) ||
+        v.every((x) => x >= dl - PAS_ROZCIAGANIA - 1e-9 && x <= dl + 1e-9);
+      if (a !== 1) expect(blisko(xs, 40)).toBe(true);
+      if (d !== 1) expect(blisko(ys, 60)).toBe(true);
+    }
   });
 
   it('powiększ: obraz ułożony w ramce poszerzonej o spad; kolor: 4 pasy', () => {

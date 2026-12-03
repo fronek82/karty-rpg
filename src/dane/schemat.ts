@@ -224,7 +224,7 @@ const pole = z.discriminatedUnion('typ', [
     kadr: opc(xy),
     omijaj: opc(z.array(z.string())),
     odstepOdOmijanych: opc(nieujemna),
-    wypelnienieSpadu: opc(z.enum(['odbicie', 'powieksz', 'kolor'])),
+    wypelnienieSpadu: opc(z.enum(['odbicie', 'rozciagnij', 'powieksz', 'kolor'])),
     kolorSpadu: opc(z.string()),
   }),
   obj({

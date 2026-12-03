@@ -6,7 +6,8 @@ Wszystko w `src/silnik/karta/renderuj.ts`, więc dotyczy podglądu druku i PDF, 
 - Ramka karty z `odsuniecie` 0: pas w kolorze ramki od brzegu spadu do osi zewnętrznej linii
   (ścieżka evenodd z promieniem ramki). Ramka, tło, pola i tekst bez zmian.
 - Pole obrazu, którego ramka dotyka krawędzi karty: `PoleObraz.wypelnienieSpadu`
-  (`odbicie` – domyślne, lustrzane kopie w pasach spadu; `powieksz` – obraz ułożony w ramce
+  (`odbicie` – domyślne, lustrzane kopie w pasach spadu; `rozciagnij` – skrajny pasek grafiki
+  (0,01 mm, `PAS_ROZCIAGANIA`) rozciągnięty na cały spad, rogi – skrajny piksel narożnika; `powieksz` – obraz ułożony w ramce
   poszerzonej o spad; `kolor` – `kolorSpadu`, domyślnie biały). Schemat 38, migracja bez zmian danych.
 
 ## Decyzje

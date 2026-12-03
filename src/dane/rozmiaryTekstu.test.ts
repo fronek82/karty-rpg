@@ -187,6 +187,7 @@ describe('migracja schematu 37 → 38 (wypełnienie spadu obrazu)', () => {
             wypelnienieSpadu: 'kolor',
             kolorSpadu: '#ff0000',
           },
+          { id: 'r', typ: 'obraz', dopasowanie: 'wypelnij', wypelnienieSpadu: 'rozciagnij' },
         ],
       },
     } as Szablon;
@@ -195,6 +196,14 @@ describe('migracja schematu 37 → 38 (wypełnienie spadu obrazu)', () => {
       wypelnienieSpadu: 'kolor',
       kolorSpadu: '#ff0000',
     });
+    expect(p.szablony[0]!.korzen.dzieci[1]).toMatchObject({ wypelnienieSpadu: 'rozciagnij' });
+    // Projekt zapisany w 37 z nową wartością (np. z wersji przedpremierowej) przechodzi migrację.
+    const stary37 = { ...projekt([zObrazem], []), wersja: 37 };
+    expect(
+      przygotujProjekt(stary37).szablony[0]!.korzen.dzieci.map(
+        (w) => (w as { wypelnienieSpadu?: string }).wypelnienieSpadu,
+      ),
+    ).toEqual(['kolor', 'rozciagnij']);
   });
 });
 

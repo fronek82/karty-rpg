@@ -769,6 +769,7 @@ export const en: Slownik = {
     'Used when printing with bleed and the image reaches the card edge.',
   'wlasciwosci.kolorSpadu': 'Bleed colour',
   'spad.odbicie': 'Mirror the edges',
+  'spad.rozciagnij': 'Stretch the edges',
   'spad.powieksz': 'Enlarge image (crop)',
   'spad.kolor': 'Solid colour',
   'wlasciwosci.obrazStaly': 'Image from the library',

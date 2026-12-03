@@ -362,7 +362,7 @@ export function PanelTypu({
           </div>
           <Lista
             etykieta={t('wlasciwosci.wypelnienieSpadu')}
-            opcje={(['odbicie', 'powieksz', 'kolor'] as const).map((k) => ({
+            opcje={(['odbicie', 'rozciagnij', 'powieksz', 'kolor'] as const).map((k) => ({
               wartosc: k,
               tekst: t(`spad.${k}`),
             }))}

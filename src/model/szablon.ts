@@ -413,13 +413,14 @@ export interface PoleObraz extends PoleBazowe {
   odstepOdOmijanych?: Mm;
   /**
    * Co trafia w spad, gdy ramka obrazu dotyka krawędzi karty (domyślnie `odbicie` – lustrzane
-   * odbicie brzegów; `powieksz` – obraz ułożony w ramce poszerzonej o spad; `kolor` – `kolorSpadu`).
+   * odbicie brzegów; `rozciagnij` – skrajny rząd pikseli przedłużony na cały spad; `powieksz` – obraz
+   * ułożony w ramce poszerzonej o spad; `kolor` – `kolorSpadu`).
    */
   wypelnienieSpadu?: WypelnienieSpadu;
   kolorSpadu?: Kolor;
 }
 
-export type WypelnienieSpadu = 'odbicie' | 'powieksz' | 'kolor';
+export type WypelnienieSpadu = 'odbicie' | 'rozciagnij' | 'powieksz' | 'kolor';
 
 export type DopasowanieObrazu = PoleObraz['dopasowanie'];
 
