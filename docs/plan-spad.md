@@ -5,8 +5,10 @@ Wszystko w `src/silnik/karta/renderuj.ts`, więc dotyczy podglądu druku i PDF, 
 
 - Ramka karty z `odsuniecie` 0: pas w kolorze ramki od brzegu spadu do osi zewnętrznej linii
   (ścieżka evenodd z promieniem ramki). Ramka, tło, pola i tekst bez zmian.
-- Ramka 9-slice na krawędzi bez koloru (np. PNG): lustrzane odbicie grafiki ramki (środek, boki,
-  rogi) – boki w jednej osi, rogi w obu; z kolorem – pas w kolorze, z odsunięciem – tło.
+- Ramka 9-slice na krawędzi bez koloru (np. PNG): rozciągnięcie krawędzi – skrajny rząd/kolumna
+  pikseli grafiki ramki przedłużone jednolicie na cały spad, rogi spadu – skrajny piksel narożnika
+  (odbicie lustrzane podwajało zewnętrzną linię i wnosiło ornamenty w spad); z kolorem – pas
+  w kolorze, z odsunięciem – tło.
   Zrzut: `docs/obrazy/spad-ramka9.png`.
 - Pole obrazu, którego narysowany obszar dotyka krawędzi karty (każda krawędź osobno, pasy tylko
   wzdłuż obrazu; reszta spadu z ramki lub tła): `PoleObraz.wypelnienieSpadu`

@@ -866,8 +866,9 @@ export function renderujKarte(
     const krawedzieRamki =
       !r.odsuniecie && !poszarpanaKarta ? krawedzieKarty(ramkaKarty) : undefined;
     if (krawedzieRamki && ramka9 && !kolorSpadu)
-      // 9-slice bez koloru (np. PNG): lustrzane odbicie grafiki ramki – boki w jednej osi, rogi w obu.
-      odbijWSpad([...ramka9.srodek, ...ramka9.elementy], ramkaKarty, krawedzieRamki);
+      // 9-slice bez koloru (np. PNG): skrajny piksel grafiki ramki rozciągnięty na cały spad (boki
+      // w jednej osi, rogi w obu) – odbicie wnosiłoby w spad wewnętrzne ornamenty.
+      odbijWSpad([...ramka9.srodek, ...ramka9.elementy], ramkaKarty, krawedzieRamki, true);
     else if (krawedzieRamki && kolorSpadu) {
       const o = r.ozdoba ? 0 : (osieLinii(r)[0] ?? 0);
       const promien = r.promien ?? Math.max(0, (szablon.promienRogow ?? 0) - o);

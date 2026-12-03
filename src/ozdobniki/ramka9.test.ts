@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { scenyDoPdf } from '../druk/pdf';
@@ -462,20 +463,79 @@ describe('ramka 9-slice na krawędzi karty – spad', () => {
     };
   };
 
-  it('PNG bez koloru: 4 boki (odbicie w jednej osi) i 4 rogi (w obu osiach), bez szwów', () => {
+  /** Minimalny dekoder PNG RGBA 8 bit bez przeplotu (plik testowy) – kolor piksela (u, v). */
+  const pikselePng = (bajty: Uint8Array) => {
+    const dv = new DataView(bajty.buffer, bajty.byteOffset, bajty.byteLength);
+    const szer = dv.getUint32(16);
+    const czesci: Uint8Array[] = [];
+    for (let i = 8; i < bajty.length;) {
+      const dl = dv.getUint32(i);
+      const typ = String.fromCharCode(...bajty.subarray(i + 4, i + 8));
+      if (typ === 'IDAT') czesci.push(bajty.subarray(i + 8, i + 8 + dl));
+      i += dl + 12;
+    }
+    const surowe = inflateSync(Buffer.concat(czesci));
+    const wiersz = szer * 4;
+    const px = new Uint8Array((surowe.length / (wiersz + 1)) * wiersz);
+    for (let y = 0, o = 0; o < surowe.length; y++, o += wiersz + 1) {
+      const f = surowe[o]!;
+      for (let i = 0; i < wiersz; i++) {
+        const a = i >= 4 ? px[y * wiersz + i - 4]! : 0;
+        const b = y > 0 ? px[(y - 1) * wiersz + i]! : 0;
+        const c = i >= 4 && y > 0 ? px[(y - 1) * wiersz + i - 4]! : 0;
+        const pa = Math.abs(b - c);
+        const pb = Math.abs(a - c);
+        const pc = Math.abs(a + b - 2 * c);
+        const pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+        const d = [0, a, b, (a + b) >> 1, pr][f]!;
+        px[y * wiersz + i] = (surowe[o + 1 + i]! + d) & 255;
+      }
+    }
+    return (u: number, v: number) => [...px.subarray(v * wiersz + u * 4, v * wiersz + u * 4 + 4)];
+  };
+
+  it('PNG bez koloru: pasy i narożniki spadu mają kolor skrajnego piksela ramki', () => {
+    const piksel = pikselePng(PNG);
     const { grupy, wnetrze } = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5)));
     expect(grupy).toHaveLength(8);
-    const przyciecia = grupy.map((g) => [g.macierz, g.przyciecie]);
-    // Boki: pas spadu na całej długości krawędzi karty.
-    expect(przyciecia).toContainEqual([[-1, 0, 0, 1, 0, 0], { x: -3, y: 0, szer: 3, wys: 60 }]);
-    expect(przyciecia).toContainEqual([[1, 0, 0, -1, 0, 120], { x: 0, y: 60, szer: 40, wys: 3 }]);
-    // Rogi: kwadrat spadu, odbicie w obu osiach.
-    expect(przyciecia).toContainEqual([[-1, 0, 0, -1, 80, 0], { x: 40, y: -3, szer: 3, wys: 3 }]);
-    // Pasy stykają się (pokrywają cały pierścień spadu): suma pól = brutto − netto.
+    // Pasy pokrywają cały pierścień spadu: suma pól = brutto − netto.
     const pole = grupy.reduce((s, g) => s + g.przyciecie!.szer * g.przyciecie!.wys, 0);
     expect(pole).toBeCloseTo(46 * 66 - 40 * 60, 6);
-    // Kopie zawierają kawałki grafiki ramki; grafika na karcie jak bez spadu.
-    expect(grupy[0]!.elementy.every((e) => e.typ === 'obraz')).toBe(true);
+    /** Piksel źródła pod punktem karty (najwyższy kawałek 9-slice) – indeks i kolor. */
+    const zrodlo = (tresc: ElementSceny[], x: number, y: number) => {
+      for (const e of [...tresc].reverse()) {
+        if (e.typ !== 'obraz') continue;
+        const c = e.przyciecie ?? e;
+        if (x < c.x || y < c.y || x > c.x + c.szer || y > c.y + c.wys) continue;
+        const u = Math.min(119, Math.floor(((x - e.x) / e.szer) * 120));
+        const v = Math.min(119, Math.floor(((y - e.y) / e.wys) * 120));
+        return { u, v, kolor: piksel(u, v) };
+      }
+      return undefined;
+    };
+    for (const g of grupy) {
+      const [a, , , d, ex, ey] = g.macierz!;
+      const p = g.przyciecie!;
+      for (const fx of [0.1, 0.5, 0.9])
+        for (const fy of [0.1, 0.5, 0.9]) {
+          // Punkt spadu → punkt karty, z którego pochodzi jego kolor.
+          const x = (p.x + p.szer * fx - ex) / a;
+          const y = (p.y + p.wys * fy - ey) / d;
+          const z = zrodlo(g.elementy, x, y);
+          expect(z).toBeDefined();
+          // Bok: skrajna kolumna/rząd źródła; róg: skrajny piksel narożnika (obie osie).
+          if (a !== 1) expect(z!.u).toBe(p.x < 0 ? 0 : 119);
+          if (d !== 1) expect(z!.v).toBe(p.y < 0 ? 0 : 119);
+          // Kolor = kolor skrajnego piksela ramki tuż przy linii cięcia w tym miejscu.
+          const brzeg = zrodlo(
+            g.elementy,
+            a === 1 ? x : p.x < 0 ? 1e-4 : 40 - 1e-4,
+            d === 1 ? y : p.y < 0 ? 1e-4 : 60 - 1e-4,
+          );
+          expect(z!.kolor).toEqual(brzeg!.kolor);
+        }
+    }
+    // Grafika ramki na karcie jak bez spadu.
     const bez = odbicia(naKrawedzi(ozdoba(ELEMENT_PNG.id, 2.5)), 0).wnetrze;
     expect(wnetrze.filter((e) => e.typ === 'obraz')).toEqual(bez.filter((e) => e.typ === 'obraz'));
   });
