@@ -110,6 +110,23 @@ export function szablonPodgladu(
           },
         ]),
       };
+    case 'symbol':
+      // Symbol jako wzór tła – tak jak na tyle karty.
+      return {
+        ...baza,
+        wzorTla: {
+          rodzaj: 'svg',
+          element: e.id,
+          rozmiar: 8,
+          odstepX: 3,
+          odstepY: 3,
+          uklad: 'cegielka',
+          grubosc: 0.4,
+          odstep: 3,
+          kolor: KOLOR_PODGLADU,
+        },
+        korzen: korzen([]),
+      };
     default:
       return undefined;
   }

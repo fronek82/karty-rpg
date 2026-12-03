@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { t } from '../../i18n';
+import { t, tJesliJest } from '../../i18n';
 import type {
   Narozniki,
   Obramowanie,
@@ -318,7 +318,8 @@ export function nazwaElementu(e: ElementOzdobny): string {
     NAZWY_NAROZNIKOW[e.id as keyof typeof NAZWY_NAROZNIKOW] ??
     NAZWY_MOTYWOW[e.id as keyof typeof NAZWY_MOTYWOW] ??
     NAZWY_POZOSTALYCH[e.id as keyof typeof NAZWY_POZOSTALYCH];
-  return e.nazwa ?? (klucz ? t(klucz) : e.id);
+  // Nowsze wbudowane: klucz `ozdobniki.nazwa.<id bez „wb:”>`.
+  return e.nazwa ?? (klucz ? t(klucz) : (tJesliJest(`ozdobniki.nazwa.${e.id.slice(3)}`) ?? e.id));
 }
 
 /** Wybór ramki 9-slice z biblioteki projektu, grubość, kolor (źródło SVG) i odsunięcie. */

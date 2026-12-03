@@ -3,6 +3,7 @@ import { gwiazda, lisc, okrag, pierscien, wielokat } from './rysunek';
 import { MOTYWY_WBUDOWANE } from './motywy';
 import { KSZTALTY_WBUDOWANE } from './ksztalt';
 import { NAROZNIK_BILETOWY } from './noweMotywy';
+import { ELEMENTY_DODATKOWE } from './dodatkowe';
 import { SRODKI_WBUDOWANE, ZAKONCZENIA_WBUDOWANE } from './separatory';
 import type { ElementOzdobny } from './typy';
 
@@ -180,6 +181,7 @@ export const ELEMENTY_WBUDOWANE: ElementOzdobny[] = [
   ...ZAKONCZENIA_WBUDOWANE,
   ...SRODKI_WBUDOWANE,
   ...KSZTALTY_WBUDOWANE,
+  ...ELEMENTY_DODATKOWE,
 ];
 
 /**

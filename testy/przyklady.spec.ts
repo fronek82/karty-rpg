@@ -508,7 +508,10 @@ test('D. ozdobna karta: motyw z narożnikami, separator ozdobny, podwójna linia
     .click();
   await r.getByLabel('Szerokość pasa (mm)').fill('5');
   await r.getByLabel('Kolor motywu').fill('#5b3a1e');
-  await r.getByRole('group', { name: 'Narożniki' }).getByRole('button', { name: 'liść' }).click();
+  await r
+    .getByRole('group', { name: 'Narożniki' })
+    .getByRole('button', { name: 'liść', exact: true })
+    .click();
   await expect(podglad.locator('use[color="#5b3a1e"]').first()).toBeVisible();
 
   // Separator z zakończeniami i środkiem pod tytułem.
