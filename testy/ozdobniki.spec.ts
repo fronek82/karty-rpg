@@ -33,10 +33,13 @@ test('ramka karty: linia podwójna i narożnik z miniatur; zapis w modelu i w po
 
   // Narożnik z miniaturami: 14 wbudowanych + „brak”.
   const naroz = r.getByRole('group', { name: 'Narożniki' });
-  await expect(naroz.getByRole('button')).toHaveCount(15);
+  await expect(naroz.getByRole('button')).toHaveCount(23);
   await expect(page.locator('.karta-podgladu svg use[href^="#"][color]')).toHaveCount(0);
-  await naroz.getByRole('button', { name: 'liść' }).click();
-  await expect(naroz.getByRole('button', { name: 'liść' })).toHaveAttribute('aria-pressed', 'true');
+  await naroz.getByRole('button', { name: 'liść', exact: true }).click();
+  await expect(naroz.getByRole('button', { name: 'liść', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await r.getByLabel('Rozmiar narożnika (mm)').fill('8');
   const uzycia = page.locator('.karta-podgladu svg use[color]');
   await expect(uzycia).toHaveCount(4);
@@ -118,8 +121,8 @@ test('motyw: wybór z listy miniatur na ramce karty i na węźle, kolor, pas, sz
 
   // Motywy z miniaturami; linia znika z podglądu, pojawiają się kafelki.
   const lista = r.getByRole('group', { name: 'Motyw', exact: true });
-  await expect(lista.getByRole('button')).toHaveCount(19);
-  await expect(lista.locator('svg')).toHaveCount(19);
+  await expect(lista.getByRole('button')).toHaveCount(27);
+  await expect(lista.locator('svg')).toHaveCount(27);
   for (const n of ['pnącze', 'przeplot', 'łuski', 'runy', 'łańcuch', 'gwiazdki'])
     await expect(lista.getByRole('button', { name: n })).toBeVisible();
   const uzycia = page.locator('.karta-podgladu svg use[color]');
@@ -145,7 +148,7 @@ test('motyw: wybór z listy miniatur na ramce karty i na węźle, kolor, pas, sz
   // Narożnik z biblioteki zastępuje kostki narożne motywu.
   const naroz = r.getByRole('group', { name: 'Narożniki' });
   const naPrzed = await uzycia.count();
-  await naroz.getByRole('button', { name: 'liść' }).click();
+  await naroz.getByRole('button', { name: 'liść', exact: true }).click();
   await expect(defs).toHaveCount(2); // kafelek i narożnik
   await expect(uzycia).toHaveCount(naPrzed);
   await naroz.getByRole('button', { name: 'brak' }).click();
@@ -207,8 +210,8 @@ test('separator ozdobny: trzy wzory z menu, zakończenia, środek, motyw, długo
   await sekcja(page, 'Separator');
   const zak = p.getByRole('group', { name: /^Zakończenia/ });
   const srodek = p.getByRole('group', { name: 'Środek', exact: true });
-  await expect(zak.getByRole('button')).toHaveCount(8); // brak + 7
-  await expect(srodek.getByRole('button')).toHaveCount(7); // brak + 6
+  await expect(zak.getByRole('button')).toHaveCount(12); // brak + 11
+  await expect(srodek.getByRole('button')).toHaveCount(12); // brak + 11
   await expect(zak.getByRole('button', { name: 'grot' })).toHaveAttribute('aria-pressed', 'true');
 
   // Zmiana zakończenia i środka podmienia rysunki; „brak” je usuwa.
@@ -217,7 +220,7 @@ test('separator ozdobny: trzy wzory z menu, zakończenia, środek, motyw, długo
   await expect(podglad.locator('use[color]')).toHaveCount(3);
   await srodek.getByRole('button', { name: 'brak' }).click();
   await expect(podglad.locator('use[color]')).toHaveCount(2);
-  await srodek.getByRole('button', { name: 'romb' }).click();
+  await srodek.getByRole('button', { name: 'romb', exact: true }).click();
   await expect(podglad.locator('use[color]')).toHaveCount(3);
 
   // Długość w % skraca rysunek; zakończenia zostają na jego końcach.
@@ -240,7 +243,7 @@ test('separator ozdobny: trzy wzory z menu, zakończenia, środek, motyw, długo
   await pasekDodaj.getByRole('button', { name: 'Separator z motywem', exact: true }).click();
   await sekcja(page, 'Separator');
   const motywy = p.getByRole('group', { name: 'Motyw', exact: true });
-  await expect(motywy.getByRole('button')).toHaveCount(19);
+  await expect(motywy.getByRole('button')).toHaveCount(27);
   await expect(motywy.getByRole('button', { name: 'łańcuch' })).toHaveAttribute(
     'aria-pressed',
     'true',
