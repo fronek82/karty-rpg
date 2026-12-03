@@ -191,6 +191,25 @@ model  →  ozdobniki / silnik  →  druk  →  dane  →  ui
   stałe w `src/dane/archiwum.ts`.
 - Nowe zależności i zasoby – wpis w `LICENCJE.md`.
 
+## Skille
+
+Część skilli jest zainstalowana globalnie na tej maszynie, `pretext` – w `.claude/skills/`.
+Reguły poniżej obowiązują w tym projekcie.
+
+- **effective-print-design** – przy wszystkim, co dotyczy etapu Druk: `@page`, wymiary w mm,
+  arkusze z kartami, podgląd druku 1:1, drukowanie na papierze fotograficznym.
+- **frontend-design** – przy zmianach wyglądu UI. Trzymaj się ustalonego stylu riso (stonowane
+  kolory, jasna i ciemna wersja). Skill ma pomagać w tym stylu, a nie go zmieniać.
+- **break-ui** – po zbudowaniu nowego ekranu lub elementu edytora sprawdź go na najgorszych danych:
+  bardzo długie nazwy i teksty pól, puste pola, dużo kart, egzotyczne fonty.
+- **pretext** – tylko gdy potrzebny jest dokładny pomiar tekstu, np. automatyczne dopasowanie
+  rozmiaru czcionki do pola albo zmiana rozmiaru fontu dla wszystkich kart naraz. Skill generuje
+  samodzielne strony HTML ładujące biblioteki z CDN (esm.sh, jsdelivr, Google Fonts) – w aplikacji
+  nie ładuj niczego z CDN: zależność tylko przez npm, z wpisem w `LICENCJE.md`, a pomiar musi
+  zgadzać się z silnikiem tekstu (`src/silnik/tekst.ts`, fontkit), żeby podgląd i PDF były zgodne.
+- **design-review** – po większych zmianach UI sprawdź kolory wpisane na sztywno zamiast zmiennych
+  stylu riso (jasny i ciemny motyw) oraz zdublowane komponenty.
+
 ## Komunikacja
 
 - Podsumowania etapów po polsku: co sprawdzić krok po kroku, zrzuty nowych widoków.
