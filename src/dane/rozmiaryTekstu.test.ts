@@ -169,14 +169,52 @@ describe('rozmiary tekstu – zmiany w projekcie', () => {
   });
 });
 
+describe('migracja schematu 37 → 38 (wypełnienie spadu obrazu)', () => {
+  it('stary projekt bez zmian danych; nowe pola obrazu przechodzą przez walidację', () => {
+    const dane = { ...projekt([A], [{ id: 'k1', szablonId: 'A' }]), wersja: 37 };
+    const po = migruj(structuredClone(dane), 'projekt') as Projekt;
+    expect(po).toEqual({ ...dane, wersja: 38 });
+    expect(migruj(structuredClone(po), 'projekt')).toEqual(po);
+    const zObrazem = {
+      ...A,
+      korzen: {
+        ...A.korzen,
+        dzieci: [
+          {
+            id: 'o',
+            typ: 'obraz',
+            dopasowanie: 'wypelnij',
+            wypelnienieSpadu: 'kolor',
+            kolorSpadu: '#ff0000',
+          },
+          { id: 'r', typ: 'obraz', dopasowanie: 'wypelnij', wypelnienieSpadu: 'rozciagnij' },
+        ],
+      },
+    } as Szablon;
+    const p = przygotujProjekt(projekt([zObrazem], []));
+    expect(p.szablony[0]!.korzen.dzieci[0]).toMatchObject({
+      wypelnienieSpadu: 'kolor',
+      kolorSpadu: '#ff0000',
+    });
+    expect(p.szablony[0]!.korzen.dzieci[1]).toMatchObject({ wypelnienieSpadu: 'rozciagnij' });
+    // Projekt zapisany w 37 z nową wartością (np. z wersji przedpremierowej) przechodzi migrację.
+    const stary37 = { ...projekt([zObrazem], []), wersja: 37 };
+    expect(
+      przygotujProjekt(stary37).szablony[0]!.korzen.dzieci.map(
+        (w) => (w as { wypelnienieSpadu?: string }).wypelnienieSpadu,
+      ),
+    ).toEqual(['kolor', 'rozciagnij']);
+  });
+});
+
 describe('migracja schematu 36 → 37', () => {
   const stary = () => ({ ...projekt([A], [{ id: 'k1', szablonId: 'A' }]), wersja: 36 });
 
   it('stary projekt: tylko numer wersji, dane bez zmian; ponowna migracja nic nie zmienia', () => {
     const dane = stary();
-    const po = migruj(structuredClone(dane), 'projekt') as Projekt;
+    const po = migruj(structuredClone(dane), 'projekt', 37) as Projekt;
     expect(po).toEqual({ ...dane, wersja: 37 });
-    expect(migruj(structuredClone(po), 'projekt')).toEqual(po);
+    expect(migruj(structuredClone(po), 'projekt', 37)).toEqual(po);
     const sprawdzony = przygotujProjekt(dane);
     expect(sprawdzony.szablony[0]!.rozmiaryTekstu).toBeUndefined();
     expect(sprawdzony.talie[0]!.karty[0]!.rozmiaryTekstu).toBeUndefined();

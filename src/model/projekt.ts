@@ -40,8 +40,9 @@ import type { Kolor, Rewers, Szablon, Talia, WariantCzcionki } from './szablon';
  * 36 – S1: źródło kopii szablonu i tyłu w projekcie (`zrodlo: { id, hash }`).
  * 37 – rozmiar tekstu ustawiany w kroku Karty: `Karta.rozmiaryTekstu` (jedna karta)
  *      i `Szablon.rozmiaryTekstu` (wszystkie karty szablonu w projekcie).
+ * 38 – spad obrazu: `PoleObraz.wypelnienieSpadu` i `kolorSpadu`.
  */
-export const WERSJA_SCHEMATU = 37;
+export const WERSJA_SCHEMATU = 38;
 
 export type ZrodloCzcionki = 'wbudowana' | 'google' | 'wlasna';
 

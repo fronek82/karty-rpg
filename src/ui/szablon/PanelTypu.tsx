@@ -3,6 +3,7 @@ import { kluczZNazwy, kluczeSzablonu } from '../../dane/szablon';
 import { t } from '../../i18n';
 import { MAKS_ZNACZNIKOW } from '../../silnik/karta';
 import {
+  DOMYSLNE_TLO_KARTY,
   kluczeTabeli,
   KSZTALTY_WARTOSCI,
   RAMIONA_GWIAZDY,
@@ -359,6 +360,24 @@ export function PanelTypu({
               }
             />
           </div>
+          <Lista
+            etykieta={t('wlasciwosci.wypelnienieSpadu')}
+            opcje={(['odbicie', 'rozciagnij', 'powieksz', 'kolor'] as const).map((k) => ({
+              wartosc: k,
+              tekst: t(`spad.${k}`),
+            }))}
+            wartosc={pole.wypelnienieSpadu ?? 'odbicie'}
+            zmien={(v) => ustaw({ wypelnienieSpadu: v })}
+          />
+          {pole.wypelnienieSpadu === 'kolor' && (
+            <PoleKoloru
+              etykieta={t('wlasciwosci.kolorSpadu')}
+              wartosc={pole.kolorSpadu ?? DOMYSLNE_TLO_KARTY}
+              moznaBrak={false}
+              zmien={(v) => ustaw({ kolorSpadu: v })}
+            />
+          )}
+          <p className="podpis">{t('wlasciwosci.wypelnienieSpaduOpis')}</p>
           {!pole.klucz && (
             <StalyObraz
               wartosc={pole.zasob ?? ''}

@@ -83,7 +83,7 @@ Pages (`/karty-rpg/`, routing przez `location.hash`).
   własne tylko przez krok Karty → Druk (dawne adresy przekierowują do `/karty`); dawny Edytor kart
   i edytory szablonu/tyłu w projekcie zostały tylko dla Mausrittera (i tyłu projektu samego tyłu);
   projekt własny bez normalizacji kartek przy wczytaniu (`kartkiBezNormalizacji`).
-- Schemat projektu: `WERSJA_SCHEMATU = 37` (`src/model/projekt.ts`), baza Dexie w wersji 6.
+- Schemat projektu: `WERSJA_SCHEMATU = 38` (`src/model/projekt.ts`), baza Dexie w wersji 6.
 
 ## Gdzie co jest
 
