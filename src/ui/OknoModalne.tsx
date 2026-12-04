@@ -12,10 +12,12 @@ const FOKUSOWALNE =
 export function OknoModalne({
   tytul,
   zamknij,
+  klasa,
   children,
 }: {
   tytul: string;
   zamknij: () => void;
+  klasa?: string;
   children: ReactNode;
 }) {
   const idTytulu = useId();
@@ -26,9 +28,14 @@ export function OknoModalne({
     zamknijRef.current = zamknij;
   });
 
-  // Fokus początkowy wyłącznie przy otwarciu okna (bez kradzieży fokusu przy przerysowaniach).
+  // Fokus początkowy wyłącznie przy otwarciu okna (bez kradzieży fokusu przy przerysowaniach);
+  // po zamknięciu przywracamy fokus na element aktywny sprzed otwarcia, jeśli nadal jest w dokumencie.
   useEffect(() => {
+    const poprzedni = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     przyciskZamknij.current?.focus();
+    return () => {
+      if (poprzedni && poprzedni.isConnected) poprzedni.focus();
+    };
   }, []);
 
   // Escape zamyka okno (bez propagacji do edytora), a Tab / Shift+Tab trzyma fokus wewnątrz dialogu.
@@ -72,7 +79,7 @@ export function OknoModalne({
     >
       <div
         ref={dialogRef}
-        className="okno-zasobow"
+        className={klasa ? `okno-zasobow ${klasa}` : 'okno-zasobow'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTytulu}

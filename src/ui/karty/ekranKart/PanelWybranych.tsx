@@ -16,6 +16,8 @@ export function PanelWybranych(p: {
   zaznaczone: string[];
   szukaj: string;
   filtrSzablonu: string;
+  tylkoProblemy: boolean;
+  poleSortowania: string;
   przesunWybrane: OperacjeKart['przesunWybrane'];
   projekt: Projekt;
   ustawOknoPrzeniesienia: (v: boolean) => void;
@@ -31,6 +33,8 @@ export function PanelWybranych(p: {
     zaznaczone,
     szukaj,
     filtrSzablonu,
+    tylkoProblemy,
+    poleSortowania,
     przesunWybrane,
     projekt,
     ustawOknoPrzeniesienia,
@@ -80,34 +84,39 @@ export function PanelWybranych(p: {
             </select>
           </label>
         )}
-        {/* Tylko przy jawnym zaznaczeniu i bez filtra – inaczej karta zamieniałaby się
+        {/* Tylko przy jawnym zaznaczeniu i bez filtra/sortowania – inaczej karta zamieniałaby się
                 miejscami z ukrytą sąsiadką bez widocznego efektu. */}
-        {zaznaczone.length > 0 && wszystkieWpisy.length > 1 && !szukaj.trim() && !filtrSzablonu && (
-          <div
-            className="karty-ui2-kolejnosc"
-            role="group"
-            aria-labelledby="karty-kolejnosc-etykieta"
-            title={t('karty.kolejnoscPodpowiedz')}
-          >
-            <span id="karty-kolejnosc-etykieta">{t('karty.kolejnosc')}</span>
-            <button
-              type="button"
-              className="karty-ui2-przenies-btn"
-              onClick={() => przesunWybrane(-1)}
-              data-testid="karta-wczesniej"
+        {zaznaczone.length > 0 &&
+          wszystkieWpisy.length > 1 &&
+          !szukaj.trim() &&
+          !filtrSzablonu &&
+          !tylkoProblemy &&
+          !poleSortowania && (
+            <div
+              className="karty-ui2-kolejnosc"
+              role="group"
+              aria-labelledby="karty-kolejnosc-etykieta"
+              title={t('karty.kolejnoscPodpowiedz')}
             >
-              <span aria-hidden="true">↑</span> {t('karty.wczesniej')}
-            </button>
-            <button
-              type="button"
-              className="karty-ui2-przenies-btn"
-              onClick={() => przesunWybrane(1)}
-              data-testid="karta-pozniej"
-            >
-              <span aria-hidden="true">↓</span> {t('karty.pozniej')}
-            </button>
-          </div>
-        )}
+              <span id="karty-kolejnosc-etykieta">{t('karty.kolejnosc')}</span>
+              <button
+                type="button"
+                className="karty-ui2-przenies-btn"
+                onClick={() => przesunWybrane(-1)}
+                data-testid="karta-wczesniej"
+              >
+                <span aria-hidden="true">↑</span> {t('karty.wczesniej')}
+              </button>
+              <button
+                type="button"
+                className="karty-ui2-przenies-btn"
+                onClick={() => przesunWybrane(1)}
+                data-testid="karta-pozniej"
+              >
+                <span aria-hidden="true">↓</span> {t('karty.pozniej')}
+              </button>
+            </div>
+          )}
         {wybraneWpisy.length > 0 && projekt.szablony.length > 1 && (
           <button
             type="button"

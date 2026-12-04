@@ -1949,6 +1949,23 @@ export const pl = {
   'karty.przenies.zatwierdz': 'Przenieś karty ({n})',
   'karty.przenies.przeniesiono': 'Przeniesiono karty ({n}) na szablon „{nazwa}”.',
   'karty.przenies.brakInnych': 'Dodaj najpierw inny szablon z „Moich szablonów”.',
+  // Usprawnienia podglądu kart
+  'karty.wielkoscKafelkow': 'Wielkość kafelków',
+  'karty.tylkoProblemy': 'Tylko karty z problemami',
+  'karty.sortujWg': 'Sortuj / grupuj wg',
+  'karty.kolejnoscProjektu': 'Kolejność projektu',
+  'karty.sortujRosnaco': 'Sortuj rosnąco',
+  'karty.sortujMalejaco': 'Sortuj malejąco',
+  'karty.odswiezKolejnosc': 'Odśwież kolejność',
+  'karty.grupaPuste': '(puste)',
+  'karty.podglad.otworz': 'Powiększ podgląd karty „{nazwa}”',
+  'karty.podglad.otworzKrotko': 'Powiększ kartę',
+  'karty.podglad.poprzednia': 'Poprzednia karta',
+  'karty.podglad.nastepna': 'Następna karta',
+  'karty.podglad.pomniejsz': 'Pomniejsz',
+  'karty.podglad.powieksz': 'Powiększ',
+  'karty.podglad.rzeczywistyRozmiar': 'Rzeczywisty rozmiar',
+  'karty.podglad.ostrzezenia': 'Ostrzeżenia karty',
 } as const;
 
 export type KluczTekstu = keyof typeof pl;
