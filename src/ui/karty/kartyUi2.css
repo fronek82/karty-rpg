@@ -981,7 +981,7 @@ textarea.karty-ui2-komorka-input {
 
 .karty-ui2-podglad-karty {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   margin: auto;
 }

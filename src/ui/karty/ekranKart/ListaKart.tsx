@@ -88,15 +88,18 @@ export function ListaKart(p: {
                 dangerouslySetInnerHTML={{ __html: svgPrzodu(w, 'g') }}
               />
             )}
-            {(strona === 'tyl' || strona === 'obie') && (
-              <div className="karty-ui2-svg-box" data-testid="podglad-tyl">
-                {w.rewers ? (
-                  <div dangerouslySetInnerHTML={{ __html: svgTylu(w, 'g') }} />
-                ) : (
+            {(strona === 'tyl' || strona === 'obie') &&
+              (w.rewers ? (
+                <div
+                  className="karty-ui2-svg-box"
+                  data-testid="podglad-tyl"
+                  dangerouslySetInnerHTML={{ __html: svgTylu(w, 'g') }}
+                />
+              ) : (
+                <div className="karty-ui2-svg-box" data-testid="podglad-tyl">
                   <span className="karty-ui2-brak-tylu">{t('karty.brakTyluPodglad')}</span>
-                )}
-              </div>
-            )}
+                </div>
+              ))}
           </div>
           <div className="karty-ui2-kafelek-stopka">
             <span className="karty-ui2-kafelek-nazwa">{w.etykieta}</span>

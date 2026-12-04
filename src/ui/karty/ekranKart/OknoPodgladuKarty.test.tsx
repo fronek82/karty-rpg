@@ -516,4 +516,80 @@ describe('OknoPodgladuKarty', () => {
     expect(obszar.getAttribute('data-przeciaganie')).toBeNull();
     expect(releasePointerCapture).toHaveBeenCalledWith(1);
   });
+
+  it('w trybie Obie przy zgodnym rozmiarze tyłu z obrazem wyrównuje szerokość, renderuje SVG bezpośrednio i nie pokazuje ostrzeżenia o rozmiarze', () => {
+    const rewersZObrazem: Rewers = {
+      ...rewers,
+      id: 'r-obr',
+      korzen: {
+        id: 'rk-obr',
+        typ: 'swobodny',
+        dzieci: [
+          {
+            id: 'p-obr-tyl',
+            typ: 'obraz',
+            zasob: 'obr-tyl',
+            dopasowanie: 'wypelnij',
+            pozycja: { x: 0, y: 0 },
+            szerokosc: { mm: 63 },
+            wysokosc: { mm: 88 },
+          },
+        ],
+      },
+    };
+    const wpisZObrazem: WpisKarty = { ...wpis1, rewers: rewersZObrazem };
+
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpisZObrazem]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="obie"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    const przod = screen.getByTestId('modal-podglad-przod');
+    const tyl = screen.getByTestId('modal-podglad-tyl');
+    expect(przod.style.width).toBe('63mm');
+    expect(tyl.style.width).toBe(przod.style.width);
+    expect(tyl.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+    expect(tyl.querySelector('div')).toBeNull();
+    expect(document.querySelector('[data-komunikat="karta-inny-rozmiar"]')).toBeNull();
+  });
+
+  it('dla szablonu 70×120 i tyłu 63×88 zachowuje rzeczywistą szerokość obu stron i pokazuje ostrzeżenie o innym rozmiarze', () => {
+    const szablon70x120: Szablon = {
+      ...szablon,
+      id: 's-duzy',
+      rozmiar: { tryb: 'mm', szerokosc: 70, wysokosc: 120 },
+    };
+    const wpisRozny: WpisKarty = {
+      ...wpis1,
+      karta: { ...wpis1.karta, szablonId: 's-duzy' },
+      szablon: szablon70x120,
+      rewers,
+    };
+
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpisRozny]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="obie"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('modal-podglad-przod').style.width).toBe('70mm');
+    expect(screen.getByTestId('modal-podglad-tyl').style.width).toBe('63mm');
+    const komunikat = document.querySelector('[data-komunikat="karta-inny-rozmiar"]');
+    expect(komunikat).not.toBeNull();
+    expect(komunikat?.textContent).toContain('63×88');
+    expect(komunikat?.textContent).toContain('70×120');
+  });
 });

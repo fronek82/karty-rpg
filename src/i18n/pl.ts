@@ -1994,6 +1994,7 @@ export const pl = {
   'karty.podglad.rzeczywistyRozmiar': 'Rzeczywisty rozmiar',
   'karty.podglad.rzeczywistyRozmiarSkrot': 'Rzeczywisty rozmiar (1)',
   'karty.podglad.ostrzezenia': 'Ostrzeżenia karty',
+  'karty.podglad.tylInnyRozmiar': 'Tył ma inny rozmiar niż przód: {tyl} mm zamiast {przod} mm.',
 } as const;
 
 export type KluczTekstu = keyof typeof pl;

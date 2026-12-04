@@ -40,6 +40,7 @@ import {
   problemyKarty,
   uporzadkujWpisy,
   wpisyWedlugZamrozenia,
+  wymiaryTyluKarty,
 } from './ekranKart/porzadekKart';
 import type { KierunekSortowania } from './ekranKart/typy';
 import { operacjeKart } from './ekranKart/operacjeKart';
@@ -355,11 +356,18 @@ export function EkranKart({
   const svgTylu = (w: WpisKarty, sufiks: string): string => {
     if (!w.rewers) return '';
     try {
-      const r = renderujRewers(
-        w.rewers,
-        ctxRenderu,
-        w.szablon ? { awers: { szablon: w.szablon, dane: w.karta.dane } } : undefined,
-      );
+      const wym = wymiaryTyluKarty(w);
+      const awers = w.szablon ? { awers: { szablon: w.szablon, dane: w.karta.dane } } : undefined;
+      const docelowy =
+        wym && !wym.innyRozmiar && w.szablon
+          ? {
+              szer: wym.szer,
+              wys: wym.wys,
+              ...(wym.promienRogow !== undefined ? { promienRogow: wym.promienRogow } : {}),
+              ...awers,
+            }
+          : awers;
+      const r = renderujRewers(w.rewers, ctxRenderu, docelowy);
       return scenaDoSvg(r.scena, {
         adresObrazu: (id) => zasoby.obrazy.get(id)?.adres,
         przedrostekId: `kt-${sufiks}-${w.karta.id}-`,

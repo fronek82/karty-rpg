@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Szablon, Talia } from '../../../model/szablon';
+import type { Rewers, Szablon, Talia } from '../../../model/szablon';
 import type { WyrenderowanaKarta } from '../../../silnik/karta';
 import { ListaKart } from './ListaKart';
 import type { WpisKarty } from './pamiec';
@@ -139,5 +139,25 @@ describe('ListaKart', () => {
     expect(pasek.textContent).toContain('Kolejność nieaktualna');
     fireEvent.click(screen.getByRole('button', { name: 'Odśwież' }));
     expect(props.odswiezKolejnosc).toHaveBeenCalledTimes(1);
+  });
+
+  it('renderuje SVG tyłu bezpośrednio w .karty-ui2-svg-box bez dodatkowego diva', () => {
+    const rewers: Rewers = {
+      id: 'r1',
+      nazwa: 'Rewers',
+      rozmiar: { tryb: 'mm', szerokosc: 63, wysokosc: 88 },
+      korzen: { id: 'rk', typ: 'swobodny', dzieci: [] },
+    };
+    const wpisZRewersem: WpisKarty = { ...wpis, rewers };
+    renderujListe({
+      strona: 'obie',
+      widoczneWpisy: [wpisZRewersem],
+      wszystkieWpisy: [wpisZRewersem],
+      svgTylu: () => '<svg data-testid="svg-tyl"></svg>',
+    });
+
+    const tyl = screen.getByTestId('podglad-tyl');
+    expect(tyl.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+    expect(tyl.querySelector('div')).toBeNull();
   });
 });
