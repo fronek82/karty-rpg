@@ -1984,10 +1984,15 @@ export const pl = {
   'karty.podglad.otworz': 'Powiększ podgląd karty „{nazwa}”',
   'karty.podglad.otworzKrotko': 'Powiększ kartę',
   'karty.podglad.poprzednia': 'Poprzednia karta',
+  'karty.podglad.poprzedniaSkrot': 'Poprzednia karta (←)',
   'karty.podglad.nastepna': 'Następna karta',
+  'karty.podglad.nastepnaSkrot': 'Następna karta (→)',
   'karty.podglad.pomniejsz': 'Pomniejsz',
+  'karty.podglad.pomniejszSkrot': 'Pomniejsz (−)',
   'karty.podglad.powieksz': 'Powiększ',
+  'karty.podglad.powiekszSkrot': 'Powiększ (+)',
   'karty.podglad.rzeczywistyRozmiar': 'Rzeczywisty rozmiar',
+  'karty.podglad.rzeczywistyRozmiarSkrot': 'Rzeczywisty rozmiar (1)',
   'karty.podglad.ostrzezenia': 'Ostrzeżenia karty',
 } as const;
 

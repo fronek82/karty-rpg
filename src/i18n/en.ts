@@ -1984,10 +1984,15 @@ export const en: Slownik = {
   'karty.podglad.otworz': 'Zoom preview of card “{nazwa}”',
   'karty.podglad.otworzKrotko': 'Zoom card',
   'karty.podglad.poprzednia': 'Previous card',
+  'karty.podglad.poprzedniaSkrot': 'Previous card (←)',
   'karty.podglad.nastepna': 'Next card',
+  'karty.podglad.nastepnaSkrot': 'Next card (→)',
   'karty.podglad.pomniejsz': 'Zoom out',
+  'karty.podglad.pomniejszSkrot': 'Zoom out (−)',
   'karty.podglad.powieksz': 'Zoom in',
+  'karty.podglad.powiekszSkrot': 'Zoom in (+)',
   'karty.podglad.rzeczywistyRozmiar': 'Actual size',
+  'karty.podglad.rzeczywistyRozmiarSkrot': 'Actual size (1)',
   'karty.podglad.ostrzezenia': 'Card warnings',
 };
 

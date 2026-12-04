@@ -929,6 +929,13 @@ textarea.karty-ui2-komorka-input {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.karty-ui2-podglad-pasek .karty-ui2-seg {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .karty-ui2-podglad-btn:disabled {
@@ -942,25 +949,41 @@ textarea.karty-ui2-komorka-input {
   font-family: var(--czcionka-mono);
   font-size: 12px;
   font-weight: 700;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .karty-ui2-podglad-obszar {
   overflow: auto;
-  max-height: 62vh;
-  padding: 20px;
+  height: 62vh;
+  box-sizing: border-box;
   border: 1.5px solid var(--tekst);
   background-color: var(--tlo-robocze);
   background-image: radial-gradient(var(--kropki-robocze) 1px, transparent 1px);
   background-size: 16px 16px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.karty-ui2-podglad-obszar[data-przeciaganie='true'] {
+  cursor: grabbing;
 }
 
 .karty-ui2-podglad-scena {
+  box-sizing: border-box;
+  display: flex;
+  min-width: 100%;
+  min-height: 100%;
+  width: max-content;
+  padding: 20px;
+}
+
+.karty-ui2-podglad-karty {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 16px;
-  min-width: fit-content;
-  margin: 0 auto;
+  margin: auto;
 }
 
 .karty-ui2-podglad-karta {
