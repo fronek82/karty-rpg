@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { t } from '../../../i18n';
-import { wszystkieWezly, type Karta, type Szablon } from '../../../model/szablon';
+import { wszystkieWezly, type Karta, type Rewers, type Szablon } from '../../../model/szablon';
 import type { WyrenderowanaKarta } from '../../../silnik/karta';
 import {
   czyKolejnoscNieaktualna,
@@ -12,6 +12,7 @@ import {
   uporzadkujWpisy,
   wedlugKolejnosci,
   wpisyWedlugZamrozenia,
+  wymiaryTyluKarty,
 } from './porzadekKart';
 
 const wpis = (id: string, dane: Record<string, string>) => ({
@@ -389,5 +390,43 @@ describe('czyKolejnoscNieaktualna', () => {
     expect(czyKolejnoscNieaktualna(['k1', 'k2'], ['k2', 'k1'])).toBe(true);
     expect(czyKolejnoscNieaktualna(['k1', 'k2'], ['k2'])).toBe(true);
     expect(czyKolejnoscNieaktualna(['k1'], ['k1', 'k2'])).toBe(true);
+  });
+});
+
+describe('wymiaryTyluKarty', () => {
+  const karta: Karta = { id: 'k1', szablonId: 's1', dane: {}, ilosc: 1 };
+  const rewers63x88: Rewers = {
+    id: 'r1',
+    nazwa: 'Rewers',
+    rozmiar: { tryb: 'mm', szerokosc: 63, wysokosc: 88 },
+    promienRogow: 0,
+    korzen: { id: 'rk', typ: 'swobodny', dzieci: [] },
+  };
+
+  it('dla zgodnego rozmiaru (63×88 i 63×88) zwraca wymiar i rogi przodu oraz innyRozmiar: false', () => {
+    const szablonZPromieniem: Szablon = { ...szablonTestowy, promienRogow: 3 };
+    expect(wymiaryTyluKarty({ karta, szablon: szablonZPromieniem, rewers: rewers63x88 })).toEqual({
+      szer: 63,
+      wys: 88,
+      promienRogow: 3,
+      innyRozmiar: false,
+    });
+  });
+
+  it('dla niezgodnego rozmiaru (przód 70×120, tył 63×88) zwraca rozmiar tyłu bez promienia i innyRozmiar: true', () => {
+    const szablon70x120: Szablon = {
+      ...szablonTestowy,
+      rozmiar: { tryb: 'mm', szerokosc: 70, wysokosc: 120 },
+      promienRogow: 3,
+    };
+    expect(wymiaryTyluKarty({ karta, szablon: szablon70x120, rewers: rewers63x88 })).toEqual({
+      szer: 63,
+      wys: 88,
+      innyRozmiar: true,
+    });
+  });
+
+  it('dla braku rewersu zwraca undefined', () => {
+    expect(wymiaryTyluKarty({ karta, szablon: szablonTestowy, rewers: undefined })).toBeUndefined();
   });
 });

@@ -7,12 +7,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { opisRozmiaru } from '../../../dane/zgodnosc';
 import { t } from '../../../i18n';
 import { wymiaryKarty } from '../../../model/szablon';
 import { type WyrenderowanaKarta } from '../../../silnik/karta';
 import { OknoModalne } from '../../OknoModalne';
 import type { WpisKarty } from './pamiec';
-import { problemyKarty } from './porzadekKart';
+import { problemyKarty, wymiaryTyluKarty } from './porzadekKart';
 import { przewiniecieZKotwica } from './powiekszenieKotwica';
 import type { StronaKart } from './typy';
 
@@ -66,8 +67,7 @@ function szerokoscPrzoduMm(wpis: WpisKarty): number {
 }
 
 function szerokoscTyluMm(wpis: WpisKarty): number {
-  if (wpis.rewers) return wpis.rewers.rozmiar.szerokosc;
-  return szerokoscPrzoduMm(wpis);
+  return wymiaryTyluKarty(wpis)?.szer ?? szerokoscPrzoduMm(wpis);
 }
 
 /**
@@ -324,7 +324,15 @@ export function OknoPodgladuKarty(p: {
 
   if (!wpis) return null;
 
+  const wymTylu = wymiaryTyluKarty(wpis);
   const ostrzezenia = problemyKarty(wpis, renderPrzodu(wpis));
+  const komunikatInnyRozmiar =
+    wymTylu?.innyRozmiar && wpis.szablon
+      ? t('karty.podglad.tylInnyRozmiar', {
+          tyl: opisRozmiaru(wymTylu),
+          przod: opisRozmiaru(wymiaryKarty(wpis.szablon, wpis.karta)),
+        })
+      : undefined;
   const szerPrzoduMm = Math.round(szerokoscPrzoduMm(wpis) * skala * 100) / 100;
   const szerTyluMm = Math.round(szerokoscTyluMm(wpis) * skala * 100) / 100;
   const tytul = `${wpis.etykieta} (${indeks + 1} / ${wpisy.length})`;
@@ -442,24 +450,28 @@ export function OknoPodgladuKarty(p: {
                   dangerouslySetInnerHTML={{ __html: svgPrzodu(wpis, SUFIKS_PODGLADU) }}
                 />
               )}
-              {(strona === 'tyl' || strona === 'obie') && (
-                <div
-                  className="karty-ui2-svg-box karty-ui2-podglad-karta"
-                  data-testid="modal-podglad-tyl"
-                  style={{ width: `${szerTyluMm}mm` }}
-                >
-                  {wpis.rewers ? (
-                    <div dangerouslySetInnerHTML={{ __html: svgTylu(wpis, SUFIKS_PODGLADU) }} />
-                  ) : (
+              {(strona === 'tyl' || strona === 'obie') &&
+                (wpis.rewers ? (
+                  <div
+                    className="karty-ui2-svg-box karty-ui2-podglad-karta"
+                    data-testid="modal-podglad-tyl"
+                    style={{ width: `${szerTyluMm}mm` }}
+                    dangerouslySetInnerHTML={{ __html: svgTylu(wpis, SUFIKS_PODGLADU) }}
+                  />
+                ) : (
+                  <div
+                    className="karty-ui2-svg-box karty-ui2-podglad-karta"
+                    data-testid="modal-podglad-tyl"
+                    style={{ width: `${szerTyluMm}mm` }}
+                  >
                     <span className="karty-ui2-brak-tylu">{t('karty.brakTyluPodglad')}</span>
-                  )}
-                </div>
-              )}
+                  </div>
+                ))}
             </div>
           </div>
         </div>
 
-        {ostrzezenia.length > 0 && (
+        {(ostrzezenia.length > 0 || komunikatInnyRozmiar) && (
           <ul
             className="karty-ui2-podglad-ostrzezenia"
             role="alert"
@@ -469,6 +481,9 @@ export function OknoPodgladuKarty(p: {
             {ostrzezenia.map((o, i) => (
               <li key={i}>{o.tekst}</li>
             ))}
+            {komunikatInnyRozmiar && (
+              <li data-komunikat="karta-inny-rozmiar">{komunikatInnyRozmiar}</li>
+            )}
           </ul>
         )}
       </div>

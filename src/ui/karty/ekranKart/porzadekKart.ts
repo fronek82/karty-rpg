@@ -1,6 +1,7 @@
 import { kolumnySzablonu } from '../../../dane/edycja';
+import { niezgodnosc } from '../../../dane/zgodnosc';
 import { t } from '../../../i18n';
-import { czyKontener, wszystkieWezly, type Szablon } from '../../../model/szablon';
+import { czyKontener, wymiaryKarty, wszystkieWezly, type Szablon } from '../../../model/szablon';
 import { type WyrenderowanaKarta } from '../../../silnik/karta';
 import { poleKontynuacji } from '../../../silnik/kontynuacja';
 import { tekstOstrzezenia } from '../../ostrzezenia';
@@ -268,4 +269,28 @@ export function polaDoSortowania(szablony: readonly Szablon[]): PoleSortowania[]
     }
   }
   return wynik;
+}
+
+/**
+ * Docelowe wymiary tyłu karty w podglądzie:
+ * - brak rewersu → `undefined`;
+ * - brak szablonu → rozmiar rewersu (`innyRozmiar: false`);
+ * - zgodny rozmiar z przodem (porównany bez rogów) → wymiary i `promienRogow` przodu;
+ * - inny rozmiar → prawdziwy rozmiar rewersu bez `promienRogow` (`innyRozmiar: true`).
+ */
+export function wymiaryTyluKarty(
+  wpis: Pick<WpisKarty, 'karta' | 'szablon' | 'rewers'>,
+): { szer: number; wys: number; promienRogow?: number; innyRozmiar: boolean } | undefined {
+  if (!wpis.rewers) return undefined;
+  const tyl = { szer: wpis.rewers.rozmiar.szerokosc, wys: wpis.rewers.rozmiar.wysokosc };
+  if (!wpis.szablon) return { ...tyl, innyRozmiar: false };
+  const przod = wymiaryKarty(wpis.szablon, wpis.karta);
+  const innyRozmiar = Boolean(niezgodnosc(przod, tyl)?.rozmiar);
+  if (innyRozmiar) return { ...tyl, innyRozmiar: true };
+  return {
+    szer: przod.szer,
+    wys: przod.wys,
+    ...(wpis.szablon.promienRogow !== undefined ? { promienRogow: wpis.szablon.promienRogow } : {}),
+    innyRozmiar: false,
+  };
 }

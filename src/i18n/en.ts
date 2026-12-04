@@ -1994,6 +1994,8 @@ export const en: Slownik = {
   'karty.podglad.rzeczywistyRozmiar': 'Actual size',
   'karty.podglad.rzeczywistyRozmiarSkrot': 'Actual size (1)',
   'karty.podglad.ostrzezenia': 'Card warnings',
+  'karty.podglad.tylInnyRozmiar':
+    'The back has a different size than the front: {tyl} mm instead of {przod} mm.',
 };
 
 /** Plural forms (`tn`): English has `one` (1) and `other`. */
