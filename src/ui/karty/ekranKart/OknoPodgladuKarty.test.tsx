@@ -238,4 +238,282 @@ describe('OknoPodgladuKarty', () => {
     expect(zamknij).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('okno-podgladu-karty')).toBeNull();
   });
+
+  it('Ctrl+kółko i Meta+kółko zmieniają skalę, a zwykłe kółko bez modyfikatora nie zmienia skali ani nie blokuje przewijania', () => {
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpis1]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="przod"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    const obszar = screen.getByTestId('podglad-obszar');
+    const skalaEl = screen.getByTestId('podglad-skala');
+
+    // Zwykłe kółko bez Ctrl/Meta — nie zmienia skali i nie wywołuje preventDefault.
+    const zwykleKolko = new WheelEvent('wheel', {
+      deltaY: -100,
+      bubbles: true,
+      cancelable: true,
+    });
+    obszar.dispatchEvent(zwykleKolko);
+    expect(zwykleKolko.defaultPrevented).toBe(false);
+    expect(skalaEl.textContent).toBe('100%');
+
+    // Ctrl + kółko w górę — powiększa i zatrzymuje domyślny zoom przeglądarki.
+    const ctrlKolko = new WheelEvent('wheel', {
+      deltaY: -40,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(obszar, ctrlKolko);
+    expect(ctrlKolko.defaultPrevented).toBe(true);
+    expect(Number.parseInt(skalaEl.textContent ?? '0', 10)).toBeGreaterThan(100);
+
+    // Meta (⌘) + kółko w dół — pomniejsza i wywołuje preventDefault.
+    const przedMeta = Number.parseInt(skalaEl.textContent ?? '0', 10);
+    const metaKolko = new WheelEvent('wheel', {
+      deltaY: 40,
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(obszar, metaKolko);
+    expect(metaKolko.defaultPrevented).toBe(true);
+    expect(Number.parseInt(skalaEl.textContent ?? '0', 10)).toBeLessThan(przedMeta);
+  });
+
+  it('po powiększeniu z przejściem do przepełnienia pokazuje górę karty (scrollTop = 0), a przy dalszym powiększeniu utrzymuje kotwicę środka', () => {
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpis1]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="przod"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    const obszar = screen.getByTestId('podglad-obszar');
+    const karty = screen.getByTestId('podglad-karty');
+    const przod = screen.getByTestId('modal-podglad-przod');
+
+    expect(obszar.classList.contains('karty-ui2-podglad-obszar')).toBe(true);
+
+    // Symulujemy geometrię: obszar 600×500, karta przy skali 1 ma 300×420 (mieści się),
+    // po powiększeniu rośnie proporcjonalnie do szerokości w mm.
+    const biezacaSkala = () => Number.parseFloat(przod.style.width) / 63;
+    const szerKarty = () => 300 * biezacaSkala();
+    const wysKarty = () => 420 * biezacaSkala();
+
+    Object.defineProperties(obszar, {
+      clientWidth: { get: () => 600, configurable: true },
+      clientHeight: { get: () => 500, configurable: true },
+      clientLeft: { get: () => 0, configurable: true },
+      clientTop: { get: () => 0, configurable: true },
+      scrollWidth: { get: () => Math.max(600, szerKarty() + 40), configurable: true },
+      scrollHeight: { get: () => Math.max(500, wysKarty() + 40), configurable: true },
+    });
+    obszar.getBoundingClientRect = () => new DOMRect(0, 0, 600, 500);
+    karty.getBoundingClientRect = () => {
+      const w = szerKarty();
+      const h = wysKarty();
+      const lewo = w + 40 <= 600 ? (600 - w) / 2 : 20 - obszar.scrollLeft;
+      const gora = h + 40 <= 500 ? (500 - h) / 2 : 20 - obszar.scrollTop;
+      return new DOMRect(lewo, gora, w, h);
+    };
+
+    // Skala 1 → 1.25: wysokość karty 420 → 525 (+40 = 565 > 500).
+    // Przejście z „mieści się” na „nie mieści się” ustawia scrollTop = 0 (góra karty).
+    obszar.scrollTop = 15;
+    fireEvent.click(screen.getByRole('button', { name: 'Powiększ' }));
+    expect(obszar.scrollTop).toBe(0);
+
+    // Karta już przekracza obszar (565 > 500); przewijamy do środka i powiększamy kolejny raz.
+    obszar.scrollTop = 40;
+    fireEvent.click(screen.getByRole('button', { name: 'Powiększ' }));
+    expect(obszar.scrollTop).toBeGreaterThan(40);
+  });
+
+  it('ma strukturę wyśrodkowującą sceny i kontenera kart wewnątrz obszaru przewijania', () => {
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpis1]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="obie"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    const obszar = screen.getByTestId('podglad-obszar');
+    const scena = screen.getByTestId('podglad-scena');
+    const karty = screen.getByTestId('podglad-karty');
+
+    expect(obszar.classList.contains('karty-ui2-podglad-obszar')).toBe(true);
+    expect(scena.classList.contains('karty-ui2-podglad-scena')).toBe(true);
+    expect(karty.classList.contains('karty-ui2-podglad-karty')).toBe(true);
+    expect(obszar.contains(scena)).toBe(true);
+    expect(scena.contains(karty)).toBe(true);
+    expect(karty.contains(screen.getByTestId('modal-podglad-przod'))).toBe(true);
+    expect(karty.contains(screen.getByTestId('modal-podglad-tyl'))).toBe(true);
+  });
+
+  it('klawisze + / - zmieniają skalę, 1 przywraca 100%, a ← / → zmieniają kartę', () => {
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpis1, wpis2]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="przod"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    const skalaEl = screen.getByTestId('podglad-skala');
+
+    fireEvent.keyDown(window, { key: '+' });
+    expect(skalaEl.textContent).toBe('125%');
+
+    fireEvent.keyDown(window, { key: '+' });
+    expect(skalaEl.textContent).toBe('156%');
+
+    fireEvent.keyDown(window, { key: '-' });
+    expect(skalaEl.textContent).toBe('125%');
+
+    // Ctrl+1 jest ignorowane jak inne skróty z modyfikatorami.
+    fireEvent.keyDown(window, { key: '1', ctrlKey: true });
+    expect(skalaEl.textContent).toBe('125%');
+
+    // Klawisz 1 bez modyfikatora przywraca rzeczywisty rozmiar (100%).
+    fireEvent.keyDown(window, { key: '1' });
+    expect(skalaEl.textContent).toBe('100%');
+    expect(screen.getByTestId('modal-podglad-przod').style.width).toBe('63mm');
+
+    // Nawigacja ← / → nadal działa.
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('heading', { name: 'Tarcza (2 / 2)' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('heading', { name: 'Kula ognia (1 / 2)' })).toBeTruthy();
+  });
+
+  it('przeciąganie obszaru lewym przyciskiem myszy przesuwa scrollLeft/scrollTop i ustawia stan przeciągania', () => {
+    render(
+      <OknoPodgladuKarty
+        wpisy={[wpis1]}
+        poczatkoweId="k1"
+        stronaPoczatkowa="przod"
+        svgPrzodu={svgPrzodu}
+        svgTylu={svgTylu}
+        renderPrzodu={() => wynikCzysty}
+        zamknij={vi.fn()}
+      />,
+    );
+
+    const obszar = screen.getByTestId('podglad-obszar');
+    Object.defineProperties(obszar, {
+      clientWidth: { value: 400, configurable: true },
+      clientHeight: { value: 400, configurable: true },
+      clientLeft: { value: 0, configurable: true },
+      clientTop: { value: 0, configurable: true },
+    });
+    obszar.getBoundingClientRect = () => new DOMRect(0, 0, 400, 400);
+
+    const setPointerCapture = vi.fn();
+    const hasPointerCapture = vi.fn(() => true);
+    const releasePointerCapture = vi.fn();
+    obszar.setPointerCapture = setPointerCapture;
+    obszar.hasPointerCapture = hasPointerCapture;
+    obszar.releasePointerCapture = releasePointerCapture;
+
+    const zdarzenieWskaznika = (
+      typ: string,
+      opcje: {
+        pointerType?: string;
+        button?: number;
+        pointerId?: number;
+        clientX?: number;
+        clientY?: number;
+      },
+    ) => {
+      const ev = new MouseEvent(typ, {
+        bubbles: true,
+        cancelable: true,
+        button: opcje.button ?? 0,
+        clientX: opcje.clientX ?? 0,
+        clientY: opcje.clientY ?? 0,
+      });
+      Object.defineProperty(ev, 'pointerType', { value: opcje.pointerType ?? 'mouse' });
+      Object.defineProperty(ev, 'pointerId', { value: opcje.pointerId ?? 1 });
+      return ev;
+    };
+
+    obszar.scrollLeft = 100;
+    obszar.scrollTop = 120;
+
+    // Dotyk nie uruchamia przeciągania (zostaje natywne przewijanie).
+    fireEvent(
+      obszar,
+      zdarzenieWskaznika('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 2,
+        clientX: 150,
+        clientY: 150,
+      }),
+    );
+    expect(obszar.getAttribute('data-przeciaganie')).toBeNull();
+    expect(setPointerCapture).not.toHaveBeenCalled();
+
+    // Lewy przycisk myszy rozpoczyna przeciąganie i przechwytuje wskaźnik.
+    fireEvent(
+      obszar,
+      zdarzenieWskaznika('pointerdown', {
+        pointerType: 'mouse',
+        button: 0,
+        pointerId: 1,
+        clientX: 200,
+        clientY: 200,
+      }),
+    );
+    expect(obszar.getAttribute('data-przeciaganie')).toBe('true');
+    expect(setPointerCapture).toHaveBeenCalledWith(1);
+
+    // Przesunięcie o (-30, -45) zwiększa scrollLeft o 30 i scrollTop o 45.
+    fireEvent(
+      obszar,
+      zdarzenieWskaznika('pointermove', {
+        pointerType: 'mouse',
+        pointerId: 1,
+        clientX: 170,
+        clientY: 155,
+      }),
+    );
+    expect(obszar.scrollLeft).toBe(130);
+    expect(obszar.scrollTop).toBe(165);
+
+    // Puszczenie przycisku kończy przeciąganie i zwalnia wskaźnik.
+    fireEvent(
+      obszar,
+      zdarzenieWskaznika('pointerup', {
+        pointerType: 'mouse',
+        pointerId: 1,
+        clientX: 170,
+        clientY: 155,
+      }),
+    );
+    expect(obszar.getAttribute('data-przeciaganie')).toBeNull();
+    expect(releasePointerCapture).toHaveBeenCalledWith(1);
+  });
 });
