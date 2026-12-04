@@ -15,7 +15,8 @@ import {
   type Ostrzezenie,
   type WyrenderowanaKarta,
 } from '../../../silnik/karta';
-import { KLUCZ_WIELKOSCI_KAFELKOW } from '../../../wspolne/ustawienia';
+import { KLUCZ_USTAWIEN_WIDOKU_KART, KLUCZ_WIELKOSCI_KAFELKOW } from '../../../wspolne/ustawienia';
+import type { KierunekSortowania } from './typy';
 
 /** Pamięć renderów kart kroku Karty i pomocnicze funkcje bez stanu. */
 
@@ -60,6 +61,63 @@ export function zapiszWielkoscKafelkow(n: number): void {
   } catch {
     // Tryb prywatny lub brak miejsca w localStorage.
   }
+}
+
+export interface UstawieniaWidokuKart {
+  pole: string;
+  kierunek: KierunekSortowania;
+  grupuj: string;
+}
+
+export const DOMYSLNE_USTAWIENIA_WIDOKU_KART: UstawieniaWidokuKart = {
+  pole: '',
+  kierunek: 'rosnaco',
+  grupuj: '',
+};
+
+/** Odczytuje zapamiętane ustawienia widoku kart z localStorage (z walidacją każdego pola). */
+export function wczytajUstawieniaWidokuKart(): UstawieniaWidokuKart {
+  try {
+    const surowy = globalThis.localStorage?.getItem(KLUCZ_USTAWIEN_WIDOKU_KART);
+    if (!surowy || surowy.trim() === '') return { ...DOMYSLNE_USTAWIENIA_WIDOKU_KART };
+    const dane: unknown = JSON.parse(surowy);
+    if (typeof dane !== 'object' || dane === null || Array.isArray(dane)) {
+      return { ...DOMYSLNE_USTAWIENIA_WIDOKU_KART };
+    }
+    const obj = dane as Record<string, unknown>;
+    const pole = typeof obj.pole === 'string' ? obj.pole : DOMYSLNE_USTAWIENIA_WIDOKU_KART.pole;
+    const kierunek: KierunekSortowania =
+      obj.kierunek === 'rosnaco' || obj.kierunek === 'malejaco'
+        ? obj.kierunek
+        : DOMYSLNE_USTAWIENIA_WIDOKU_KART.kierunek;
+    const grupuj =
+      typeof obj.grupuj === 'string' ? obj.grupuj : DOMYSLNE_USTAWIENIA_WIDOKU_KART.grupuj;
+    return { pole, kierunek, grupuj };
+  } catch {
+    return { ...DOMYSLNE_USTAWIENIA_WIDOKU_KART };
+  }
+}
+
+/** Zapisuje ustawienia widoku kart w localStorage. */
+export function zapiszUstawieniaWidokuKart(ustawienia: UstawieniaWidokuKart): void {
+  try {
+    globalThis.localStorage?.setItem(KLUCZ_USTAWIEN_WIDOKU_KART, JSON.stringify(ustawienia));
+  } catch {
+    // Tryb prywatny lub brak miejsca w localStorage.
+  }
+}
+
+/** Czy ustawienia widoku (sortowanie, kierunek, grupowanie i wielkość kafelków) są domyślne. */
+export function czyWidokDomyslny(
+  ustawienia: UstawieniaWidokuKart,
+  wielkoscKafelkow: number,
+): boolean {
+  return (
+    ustawienia.pole === DOMYSLNE_USTAWIENIA_WIDOKU_KART.pole &&
+    ustawienia.kierunek === DOMYSLNE_USTAWIENIA_WIDOKU_KART.kierunek &&
+    ustawienia.grupuj === DOMYSLNE_USTAWIENIA_WIDOKU_KART.grupuj &&
+    wielkoscKafelkow === WIELKOSC_KAFELKA_DOMYSLNA
+  );
 }
 
 /** Czy kolumna danych zawiera tekst podlegający sprawdzaniu pisowni (bez pól liczbowych i obrazów). */

@@ -6,10 +6,11 @@ import { poleKontynuacji } from '../../../silnik/kontynuacja';
 import { tekstOstrzezenia } from '../../ostrzezenia';
 import { przepelnionePoZmianie } from '../RozmiaryTekstu';
 import type { WpisKarty } from './pamiec';
+import type { KierunekSortowania } from './typy';
 
 /** Czyste funkcje porządkowania, grupowania i opisywania ostrzeżeń kart w kroku Karty. */
 
-export type KierunekSortowania = 'rosnaco' | 'malejaco';
+export type { KierunekSortowania };
 
 export interface OstrzezenieKarty {
   pole: string;
@@ -121,25 +122,42 @@ export function problemyKarty(
   return lista;
 }
 
+function porownajWartosci(a: string, b: string, kierunek: KierunekSortowania): number {
+  const wa = a.trim();
+  const wb = b.trim();
+  if (!wa && !wb) return 0;
+  if (!wa) return 1;
+  if (!wb) return -1;
+  const mnoznik = kierunek === 'malejaco' ? -1 : 1;
+  return wa.localeCompare(wb, 'pl', OPCJE_POROWNANIA) * mnoznik;
+}
+
 /**
- * Stabilne sortowanie wpisów według wartości `karta.dane[pole]` (z obsługą liczb i języka polskiego).
- * Gdy `pole` jest puste – zachowuje kolejność projektu. Puste wartości trafiają zawsze na koniec.
+ * Stabilne porządkowanie wpisów: gdy ustawione jest `grupuj`, najpierw układa według wartości pola
+ * grupowania (rosnąco, puste na końcu), a w obrębie grupy według `pole` (lub zachowuje kolejność
+ * projektu, gdy `pole` jest puste). Puste wartości trafiają zawsze na koniec.
  */
 export function uporzadkujWpisy<T extends Pick<WpisKarty, 'karta'>>(
   wpisy: readonly T[],
-  opcje: { pole: string; kierunek: KierunekSortowania },
+  opcje: { pole: string; kierunek: KierunekSortowania; grupuj?: string },
 ): T[] {
   const { pole, kierunek } = opcje;
-  if (!pole) return [...wpisy];
+  const grupuj = opcje.grupuj ?? '';
+  if (!pole && !grupuj) return [...wpisy];
 
-  const mnoznik = kierunek === 'malejaco' ? -1 : 1;
   return [...wpisy].sort((a, b) => {
-    const wa = (a.karta.dane[pole] ?? '').trim();
-    const wb = (b.karta.dane[pole] ?? '').trim();
-    if (!wa && !wb) return 0;
-    if (!wa) return 1;
-    if (!wb) return -1;
-    return wa.localeCompare(wb, 'pl', OPCJE_POROWNANIA) * mnoznik;
+    if (grupuj) {
+      const cmpGrupy = porownajWartosci(
+        a.karta.dane[grupuj] ?? '',
+        b.karta.dane[grupuj] ?? '',
+        'rosnaco',
+      );
+      if (cmpGrupy !== 0) return cmpGrupy;
+    }
+    if (pole) {
+      return porownajWartosci(a.karta.dane[pole] ?? '', b.karta.dane[pole] ?? '', kierunek);
+    }
+    return 0;
   });
 }
 

@@ -11,7 +11,7 @@ export function ListaKart(p: {
   widok: WidokKart;
   strona: StronaKart;
   wielkoscKafelkow: number;
-  poleSortowania: string;
+  poleGrupowania: string;
   widoczneWpisy: WpisKarty[];
   wszystkieWpisy: WpisKarty[];
   aktywneIds: string[];
@@ -35,7 +35,7 @@ export function ListaKart(p: {
     widok,
     strona,
     wielkoscKafelkow,
-    poleSortowania,
+    poleGrupowania,
     widoczneWpisy,
     wszystkieWpisy,
     aktywneIds,
@@ -142,8 +142,8 @@ export function ListaKart(p: {
           className={`karty-ui2-siatka${strona === 'obie' ? ' obie' : ''}`}
           style={{ '--kafelek-szer': `${wielkoscKafelkow}px` } as CSSProperties}
         >
-          {poleSortowania
-            ? grupyWpisow(widoczneWpisy, poleSortowania).map((g, idx) => (
+          {poleGrupowania
+            ? grupyWpisow(widoczneWpisy, poleGrupowania).map((g, idx) => (
                 <Fragment key={`${g.wartosc}-${idx}`}>
                   <h3 className="karty-ui2-naglowek-grupy">{g.wartosc || t('karty.grupaPuste')}</h3>
                   {g.wpisy.map(renderujKafelek)}

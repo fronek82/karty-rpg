@@ -1,15 +1,11 @@
 import { t } from '../../../i18n';
 import type { Projekt } from '../../../model/projekt';
-import {
-  WIELKOSC_KAFELKA_KROK,
-  WIELKOSC_KAFELKA_MAKS,
-  WIELKOSC_KAFELKA_MIN,
-  type WpisKarty,
-} from './pamiec';
-import type { KierunekSortowania, PoleSortowania } from './porzadekKart';
-import type { StronaKart, WidokKart } from './typy';
+import { MenuWidoku } from './MenuWidoku';
+import type { WpisKarty } from './pamiec';
+import type { PoleSortowania } from './porzadekKart';
+import type { KierunekSortowania, StronaKart, WidokKart } from './typy';
 
-/** Pasek nad kartami: widok, strona, wielkość kafelków, filtry, sortowanie i „Zaznacz wszystkie”. */
+/** Pasek nad kartami: widok, strona, szukanie, filtr szablonu, filtr problemów, menu Widok i „Zaznacz wszystkie”. */
 export function PasekFiltrow(p: {
   widok: WidokKart;
   ustawWidok: (w: WidokKart) => void;
@@ -19,6 +15,7 @@ export function PasekFiltrow(p: {
   ustawWielkoscKafelkow: (n: number) => void;
   szukaj: string;
   ustawSzukaj: (v: string) => void;
+  liczbaProblemow: number;
   tylkoProblemy: boolean;
   ustawTylkoProblemy: (v: boolean) => void;
   polaSortowania: readonly PoleSortowania[];
@@ -26,6 +23,8 @@ export function PasekFiltrow(p: {
   ustawPoleSortowania: (v: string) => void;
   kierunekSortowania: KierunekSortowania;
   ustawKierunekSortowania: (k: KierunekSortowania) => void;
+  poleGrupowania: string;
+  ustawPoleGrupowania: (v: string) => void;
   odswiezKolejnosc: () => void;
   widoczneWpisy: WpisKarty[];
   zaznaczWszystkie: () => void;
@@ -42,6 +41,7 @@ export function PasekFiltrow(p: {
     ustawWielkoscKafelkow,
     szukaj,
     ustawSzukaj,
+    liczbaProblemow,
     tylkoProblemy,
     ustawTylkoProblemy,
     polaSortowania,
@@ -49,6 +49,8 @@ export function PasekFiltrow(p: {
     ustawPoleSortowania,
     kierunekSortowania,
     ustawKierunekSortowania,
+    poleGrupowania,
+    ustawPoleGrupowania,
     odswiezKolejnosc,
     widoczneWpisy,
     zaznaczWszystkie,
@@ -56,6 +58,7 @@ export function PasekFiltrow(p: {
     filtrSzablonu,
     ustawFiltrSzablonu,
   } = p;
+
   return (
     <div className="karty-ui2-pasek">
       <div className="karty-ui2-segmenty" role="tablist" aria-label={t('karty.widok')}>
@@ -109,79 +112,6 @@ export function PasekFiltrow(p: {
         </button>
       </div>
 
-      {widok === 'podglad' && (
-        <input
-          type="range"
-          className="karty-ui2-suwak"
-          min={WIELKOSC_KAFELKA_MIN}
-          max={WIELKOSC_KAFELKA_MAKS}
-          step={WIELKOSC_KAFELKA_KROK}
-          value={wielkoscKafelkow}
-          aria-label={t('karty.wielkoscKafelkow')}
-          title={t('karty.wielkoscKafelkow')}
-          onChange={(e) => ustawWielkoscKafelkow(Number(e.target.value))}
-        />
-      )}
-
-      <label className="karty-ui2-filtr-problemy">
-        <input
-          type="checkbox"
-          checked={tylkoProblemy}
-          onChange={(e) => ustawTylkoProblemy(e.target.checked)}
-        />
-        <span>{t('karty.tylkoProblemy')}</span>
-      </label>
-
-      {polaSortowania.length > 0 && (
-        <div className="karty-ui2-sort">
-          <select
-            className="karty-ui2-filtr"
-            aria-label={t('karty.sortujWg')}
-            value={poleSortowania}
-            onChange={(e) => ustawPoleSortowania(e.target.value)}
-          >
-            <option value="">{t('karty.kolejnoscProjektu')}</option>
-            {polaSortowania.map((pole) => (
-              <option key={pole.klucz} value={pole.klucz}>
-                {pole.nazwa}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="karty-ui2-sort-kierunek"
-            disabled={!poleSortowania}
-            aria-label={
-              kierunekSortowania === 'rosnaco'
-                ? t('karty.sortujMalejaco')
-                : t('karty.sortujRosnaco')
-            }
-            title={
-              kierunekSortowania === 'rosnaco'
-                ? t('karty.sortujRosnaco')
-                : t('karty.sortujMalejaco')
-            }
-            onClick={() =>
-              ustawKierunekSortowania(kierunekSortowania === 'rosnaco' ? 'malejaco' : 'rosnaco')
-            }
-          >
-            {kierunekSortowania === 'rosnaco' ? '↑' : '↓'}
-          </button>
-          {poleSortowania && (
-            <button
-              type="button"
-              className="karty-ui2-sort-kierunek"
-              aria-label={t('karty.odswiezKolejnosc')}
-              title={t('karty.odswiezKolejnosc')}
-              data-testid="odswiez-kolejnosc"
-              onClick={odswiezKolejnosc}
-            >
-              ↻
-            </button>
-          )}
-        </div>
-      )}
-
       <input
         type="search"
         className="karty-ui2-szukaj"
@@ -190,16 +120,6 @@ export function PasekFiltrow(p: {
         value={szukaj}
         onChange={(e) => ustawSzukaj(e.target.value)}
       />
-
-      <button
-        type="button"
-        className="karty-ui2-zaznacz-wszystkie"
-        disabled={widoczneWpisy.length === 0}
-        onClick={zaznaczWszystkie}
-        title={t('karty.zaznaczWszystkieSkrot')}
-      >
-        {t('lista.zaznaczWszystkie')}
-      </button>
 
       {projekt.szablony.length > 1 && (
         <select
@@ -216,6 +136,46 @@ export function PasekFiltrow(p: {
           ))}
         </select>
       )}
+
+      {liczbaProblemow > 0 && (
+        <button
+          type="button"
+          className="karty-ui2-seg karty-ui2-problemy-btn"
+          aria-pressed={tylkoProblemy}
+          aria-label={`${t('karty.pokazTylkoProblemy')} (${liczbaProblemow})`}
+          title={t('karty.pokazTylkoProblemy')}
+          onClick={() => ustawTylkoProblemy(!tylkoProblemy)}
+        >
+          <span className="karty-ui2-problemy-ikona" aria-hidden="true">
+            ⚠
+          </span>
+          <span>{liczbaProblemow}</span>
+        </button>
+      )}
+
+      <MenuWidoku
+        widok={widok}
+        wielkoscKafelkow={wielkoscKafelkow}
+        ustawWielkoscKafelkow={ustawWielkoscKafelkow}
+        polaSortowania={polaSortowania}
+        poleSortowania={poleSortowania}
+        ustawPoleSortowania={ustawPoleSortowania}
+        kierunekSortowania={kierunekSortowania}
+        ustawKierunekSortowania={ustawKierunekSortowania}
+        poleGrupowania={poleGrupowania}
+        ustawPoleGrupowania={ustawPoleGrupowania}
+        odswiezKolejnosc={odswiezKolejnosc}
+      />
+
+      <button
+        type="button"
+        className="karty-ui2-zaznacz-wszystkie"
+        disabled={widoczneWpisy.length === 0}
+        onClick={zaznaczWszystkie}
+        title={t('karty.zaznaczWszystkieSkrot')}
+      >
+        {t('lista.zaznaczWszystkie')}
+      </button>
     </div>
   );
 }

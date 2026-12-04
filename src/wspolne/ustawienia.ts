@@ -36,6 +36,9 @@ export const KLUCZ_WYSOKOSCI_STRUKTURY = 'karty.wysokoscStruktury';
 /** Klucz zapamiętanej szerokości kafelków w podglądzie kart (w px). */
 export const KLUCZ_WIELKOSCI_KAFELKOW = 'karty.wielkoscKafelkow';
 
+/** Klucz zapamiętanych ustawień widoku kart (JSON: sortowanie, kierunek, grupowanie). */
+export const KLUCZ_USTAWIEN_WIDOKU_KART = 'karty.ustawieniaWidoku';
+
 /**
  * Dawny klucz listy tyłów ukrytych na liście „Zapisane tyły” (JSON: tablica kluczy
  * `rewers:<projekt>:<tył>`). Czyta go tylko migracja zapisanych tyłów do „Moich szablonów”.

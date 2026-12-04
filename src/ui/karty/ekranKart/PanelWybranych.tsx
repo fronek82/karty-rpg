@@ -18,6 +18,7 @@ export function PanelWybranych(p: {
   filtrSzablonu: string;
   tylkoProblemy: boolean;
   poleSortowania: string;
+  poleGrupowania: string;
   przesunWybrane: OperacjeKart['przesunWybrane'];
   projekt: Projekt;
   ustawOknoPrzeniesienia: (v: boolean) => void;
@@ -35,6 +36,7 @@ export function PanelWybranych(p: {
     filtrSzablonu,
     tylkoProblemy,
     poleSortowania,
+    poleGrupowania,
     przesunWybrane,
     projekt,
     ustawOknoPrzeniesienia,
@@ -84,14 +86,15 @@ export function PanelWybranych(p: {
             </select>
           </label>
         )}
-        {/* Tylko przy jawnym zaznaczeniu i bez filtra/sortowania – inaczej karta zamieniałaby się
-                miejscami z ukrytą sąsiadką bez widocznego efektu. */}
+        {/* Tylko przy jawnym zaznaczeniu i bez filtra/sortowania/grupowania – inaczej karta
+                zamieniałaby się miejscami z ukrytą sąsiadką bez widocznego efektu. */}
         {zaznaczone.length > 0 &&
           wszystkieWpisy.length > 1 &&
           !szukaj.trim() &&
           !filtrSzablonu &&
           !tylkoProblemy &&
-          !poleSortowania && (
+          !poleSortowania &&
+          !poleGrupowania && (
             <div
               className="karty-ui2-kolejnosc"
               role="group"

@@ -27,16 +27,16 @@
 }
 
 .karty-ui2-pasek {
-  height: var(--ui2-pasek-h);
+  min-height: var(--ui2-pasek-h);
   flex-shrink: 0;
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px;
+  gap: 6px 10px;
+  padding: 6px 12px;
   background: var(--tlo-pasek);
   border-bottom: 1.5px solid var(--tekst);
-  overflow-x: auto;
 }
 
 .karty-ui2-segmenty {
@@ -60,15 +60,22 @@
   border-left: none;
 }
 
-.karty-ui2-seg[aria-selected='true'] {
+.karty-ui2-seg[aria-selected='true'],
+.karty-ui2-seg[aria-pressed='true'] {
   background: var(--tekst);
   color: var(--tlo);
 }
 
+.karty-ui2-seg:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .karty-ui2-szukaj {
-  margin-left: auto;
+  flex: 1 1 200px;
+  min-width: 200px;
   height: 28px;
-  min-width: 150px;
+  box-sizing: border-box;
   padding: 0 8px;
   background: var(--powierzchnia);
   color: var(--tekst);
@@ -78,6 +85,7 @@
 }
 
 .karty-ui2-zaznacz-wszystkie {
+  flex-shrink: 0;
   height: 28px;
   padding: 0 8px;
   background: var(--powierzchnia);
@@ -85,6 +93,7 @@
   border: 1.5px solid var(--tekst);
   border-radius: 0;
   font-size: 12px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -94,6 +103,8 @@
 }
 
 .karty-ui2-filtr {
+  flex-shrink: 0;
+  max-width: 220px;
   height: 28px;
   padding: 0 8px;
   background: var(--powierzchnia);
@@ -103,52 +114,138 @@
   font-size: 12px;
 }
 
-.karty-ui2-suwak {
-  width: 96px;
+.karty-ui2-problemy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex-shrink: 0;
-  accent-color: var(--zaznaczenie);
-  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--czcionka-mono);
 }
 
-.karty-ui2-filtr-problemy {
+.karty-ui2-problemy-ikona {
+  color: var(--niebezpieczny-tekst);
+}
+
+.karty-ui2-problemy-btn[aria-pressed='true'] .karty-ui2-problemy-ikona {
+  color: inherit;
+}
+
+.karty-ui2-menu-widoku {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.karty-ui2-widok-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+}
+
+.karty-ui2-widok-btn[aria-expanded='true'] {
+  background: var(--tlo);
+}
+
+.karty-ui2-widok-kropka {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--zaznaczenie);
   flex-shrink: 0;
+}
+
+.karty-ui2-menu-widoku-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 60;
+  width: 248px;
+  box-sizing: border-box;
+  padding: 12px;
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  border: 2px solid var(--tekst);
+  box-shadow: 4px 4px 0 var(--riso-niebieski);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.karty-ui2-menu-widoku-sekcja {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   font-size: 12px;
+}
+
+.karty-ui2-menu-widoku-sekcja label {
+  font-weight: 700;
+  color: var(--tekst-2);
+}
+
+.karty-ui2-menu-widoku-naglowek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.karty-ui2-menu-widoku-wartosc {
+  font-family: var(--czcionka-mono);
+  font-size: 11px;
   font-weight: 600;
   color: var(--tekst);
-  white-space: nowrap;
+}
+
+.karty-ui2-menu-widoku-panel .karty-ui2-filtr {
+  width: 100%;
+  max-width: none;
+}
+
+.karty-ui2-menu-widoku-kierunek {
+  width: 100%;
+}
+
+.karty-ui2-menu-widoku-kierunek .karty-ui2-seg {
+  flex: 1 1 0;
+}
+
+.karty-ui2-suwak {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--zaznaczenie);
   cursor: pointer;
 }
 
-.karty-ui2-filtr-problemy input {
-  margin: 0;
-  accent-color: var(--zaznaczenie);
+.karty-ui2-menu-widoku-akcje {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--linia-2);
 }
 
-.karty-ui2-sort {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.karty-ui2-sort-kierunek {
+.karty-ui2-menu-widoku-akcja {
+  width: 100%;
   height: 28px;
-  min-width: 28px;
-  padding: 0 6px;
+  padding: 0 10px;
   background: var(--powierzchnia);
   color: var(--tekst);
   border: 1.5px solid var(--tekst);
-  border-left: none;
   border-radius: 0;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  text-align: center;
 }
 
-.karty-ui2-sort-kierunek:disabled {
-  opacity: 0.5;
+.karty-ui2-menu-widoku-akcja:hover:not(:disabled) {
+  background: var(--tlo-pasek);
+}
+
+.karty-ui2-menu-widoku-akcja:disabled {
+  opacity: 0.45;
   cursor: default;
 }
 
