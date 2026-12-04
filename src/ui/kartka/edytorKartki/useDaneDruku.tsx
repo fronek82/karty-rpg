@@ -1,12 +1,42 @@
 import type { ZasobyPakietu } from '../../zasoby';
 import { czyMieszane, liczbaStronKartki } from '../../../dane/kartka';
 import { nazwaKarty } from '../../../dane/szablon';
-import { t } from '../../../i18n';
+import type { PodsumowanieDruku } from '../../../druk/podsumowanieDruku';
+import { normalizujZakresArkuszy, type ZakresArkuszy } from '../../../druk/zakresArkuszy';
+import { t, tn } from '../../../i18n';
 import type { Arkusz } from '../../../model/arkusz';
 import type { Projekt } from '../../../model/projekt';
 import { type GrupaPaskaBocznego } from '../../ui2/PasekBoczny';
 import { type Kartka } from '../edytorKartki/wspolne';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
+
+/** Formatuje tekst podsumowania druku z poprawnymi formami mnogimi i informacją o zakresie. */
+export function formatujPodsumowanieDruku(
+  podsumowanie: PodsumowanieDruku,
+  zakresArkuszy?: ZakresArkuszy,
+): string {
+  const formatyTekst = podsumowanie.formaty.join(', ') || 'A4';
+  const czesciPodsumowania = [
+    `${tn('druk.podsumowanieKarty', podsumowanie.liczbaKart)} = ${tn('druk.podsumowanieArkusze', podsumowanie.liczbaArkuszy, { format: formatyTekst })}`,
+  ];
+  if (podsumowanie.dwustronny) {
+    czesciPodsumowania.push(tn('druk.podsumowanieStrony', podsumowanie.liczbaStronPdf));
+  }
+  if (podsumowanie.naStrone && podsumowanie.naStrone > 0) {
+    czesciPodsumowania.push(t('druk.podsumowanieNaStrone', { naStrone: podsumowanie.naStrone }));
+  }
+  const normZakres = zakresArkuszy
+    ? normalizujZakresArkuszy(zakresArkuszy, podsumowanie.liczbaArkuszy)
+    : undefined;
+  if (normZakres) {
+    czesciPodsumowania.push(t('druk.podsumowanieZakres', { od: normZakres.od, do: normZakres.do }));
+  } else if (zakresArkuszy) {
+    czesciPodsumowania.push(
+      t('druk.podsumowanieZakresPoza', { liczba: podsumowanie.liczbaArkuszy }),
+    );
+  }
+  return czesciPodsumowania.join(' ');
+}
 
 /** Dane ekranu Druk (UI2 R12): karty w druku, podsumowanie, liczba stron i przewijanie do strony. */
 export function useDaneDruku(w: {
@@ -16,10 +46,12 @@ export function useDaneDruku(w: {
   druk: boolean;
   kartkiRef: RefObject<HTMLDivElement | null>;
   pokazDruku: 'przody' | 'tyly' | 'oba';
+  podsumowanieDruku: PodsumowanieDruku;
   pominieteKarty: ReadonlySet<string>;
   projekt: Projekt;
   ustawAktywnaStronaDruku: Dispatch<SetStateAction<number>>;
   ustawPominieteKarty: Dispatch<SetStateAction<ReadonlySet<string>>>;
+  zakresArkuszy?: ZakresArkuszy;
   zasoby: ZasobyPakietu | undefined;
 }) {
   const {
@@ -29,10 +61,12 @@ export function useDaneDruku(w: {
     druk,
     kartkiRef,
     pokazDruku,
+    podsumowanieDruku,
     pominieteKarty,
     projekt,
     ustawAktywnaStronaDruku,
     ustawPominieteKarty,
+    zakresArkuszy,
     zasoby,
   } = w;
   // Dane ekranu Druk UI2 (R12): lista kart do druku, podsumowanie i nawigacja stron.
@@ -87,9 +121,6 @@ export function useDaneDruku(w: {
     : [];
   const wynikDrukuAktywny = aktywnaKartkaD?.wynik;
   const mieszaneDruku = aktywnaKartkaD ? czyMieszane(aktywnaKartkaD.arkusz) : false;
-  const naStroneDruku = wynikDrukuAktywny
-    ? wynikDrukuAktywny.siatka.kolumny * wynikDrukuAktywny.siatka.rzedy
-    : 0;
   const liczbaStronDruku = Math.max(
     1,
     aktywnaKartkaD
@@ -100,17 +131,8 @@ export function useDaneDruku(w: {
         : Math.max(liczbaStronKartki(projekt, aktywnaKartkaD.arkusz.id), aktywnaKartkaD.svg.length)
       : 1,
   );
-  const tekstPodsumowaniaDruku =
-    mieszaneDruku || naStroneDruku === 0
-      ? t(dwustronnyAktywny ? 'druk.podsumowanieMieszaneZTyly' : 'druk.podsumowanieMieszane', {
-          karty: sumaKopiiWDruku,
-          strony: liczbaStronDruku,
-        })
-      : t(dwustronnyAktywny ? 'druk.podsumowanieZTyly' : 'druk.podsumowanie', {
-          karty: sumaKopiiWDruku,
-          naStrone: naStroneDruku,
-          strony: liczbaStronDruku,
-        });
+
+  const tekstPodsumowaniaDruku = formatujPodsumowanieDruku(podsumowanieDruku, zakresArkuszy);
   const przewinDoStronyDruku = (nr: number) => {
     ustawAktywnaStronaDruku(nr);
     const selektor = aktywnaKartkaD

@@ -1,5 +1,13 @@
 import { czyDwustronnyWlaczony } from '../../../dane/rewers';
-import { t } from '../../../i18n';
+import { nazwaKarty } from '../../../dane/szablon';
+import { kartyZUcietymTekstem } from '../../../druk/ucietyTekst';
+import {
+  indeksyKartekWZakresie,
+  normalizujZakresArkuszy,
+  stronyZZakresu,
+  type ZakresArkuszy,
+} from '../../../druk/zakresArkuszy';
+import { t, tn } from '../../../i18n';
 import type { Arkusz } from '../../../model/arkusz';
 import type { Projekt } from '../../../model/projekt';
 import { czyPrzerwano, pdfWWatku } from '../../pdfWWatku';
@@ -10,6 +18,7 @@ import type { ZadaniePdf } from '../../../druk/budowaPdf';
 import { nazwaPliku, zapiszPlik } from '../../pliki';
 import { niezgodnosciDruku } from '../../zgodnoscTylu';
 import { type Kartka } from '../edytorKartki/wspolne';
+import type { DecyzjaUcietegoTekstu } from '../OknoUcietegoTekstu';
 import type { ZasobyPakietu } from '../../zasoby';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 
@@ -20,13 +29,16 @@ export function useEksportDruku(w: {
   kalibracja: Kalibracja;
   kalibracjaRewersu: Kalibracja;
   kartki: Kartka[];
+  lacznaLiczbaArkuszy: number;
   pominieteKarty: ReadonlySet<string>;
   projekt: Projekt;
   przerwaniePdf: RefObject<AbortController | undefined>;
+  pytajUcietyTekst: (nazwyKart: string[]) => Promise<DecyzjaUcietegoTekstu>;
   pytajZgodnosc: (opis: string, pary: string[], tak: string) => Promise<boolean>;
   trwaPdf: RefObject<boolean>;
   ustawStatusPdf: Dispatch<SetStateAction<string>>;
   warstwaTekstowaPdf: boolean;
+  zakresArkuszy?: ZakresArkuszy;
   zasoby: ZasobyPakietu | undefined;
 }) {
   const {
@@ -35,13 +47,16 @@ export function useEksportDruku(w: {
     kalibracja,
     kalibracjaRewersu,
     kartki,
+    lacznaLiczbaArkuszy,
     pominieteKarty,
     projekt,
     przerwaniePdf,
+    pytajUcietyTekst,
     pytajZgodnosc,
     trwaPdf,
     ustawStatusPdf,
     warstwaTekstowaPdf,
+    zakresArkuszy,
     zasoby,
   } = w;
   const zadaniePdf = (z: NonNullable<typeof zasoby>, dodatki: Partial<ZadaniePdf> = {}) => {
@@ -113,6 +128,35 @@ export function useEksportDruku(w: {
     }
   };
 
+  /** Zbiera nazwy kart w druku (z kartek przecinających zakres), dla których silnik zgłosił ucięty tekst (`tekst-nie-miesci-sie`). */
+  const nazwyKartZUcietymTekstem = (zakres?: ZakresArkuszy): string[] => {
+    const liczbyStron = kartki.map((k) => k.wynik?.strony.length ?? k.svg.length);
+    const indeksy = indeksyKartekWZakresie(liczbyStron, zakres);
+    const lista = kartyZUcietymTekstem(indeksy.map((i) => kartki[i]?.wynik));
+    if (lista.length === 0) return [];
+    const kartyMapa = new Map(
+      projekt.talie.flatMap((tl) => tl.karty.map((k) => [k.id, k] as const)),
+    );
+    return lista.map(({ kartaId, tyl }) => {
+      const k = kartyMapa.get(kartaId);
+      const sz = k ? zasoby?.szablony.get(k.szablonId) : undefined;
+      const nazwa = (k ? nazwaKarty(k.dane, sz).trim() : '') || sz?.nazwa || t('karty.bezNazwy');
+      return tyl ? t('druk.ucietyTekst.tyl', { nazwa }) : nazwa;
+    });
+  };
+
+  /** Pyta o ucięty tekst przed eksportem; zwraca `true`, gdy wolno kontynuować eksport. */
+  const sprawdzUcietyTekst = async (zakres?: ZakresArkuszy): Promise<boolean> => {
+    const nazwy = nazwyKartZUcietymTekstem(zakres);
+    if (nazwy.length === 0) return true;
+    const decyzja = await pytajUcietyTekst(nazwy);
+    if (decyzja === 'pokaz') {
+      window.location.hash = `#/projekt/${encodeURIComponent(projekt.id)}/karty/problemy`;
+      return false;
+    }
+    return decyzja === 'drukuj';
+  };
+
   const pobierzPdf = async () => {
     if (!zasoby || trwaPdf.current) return;
     const projektPdf = druk
@@ -123,6 +167,14 @@ export function useEksportDruku(w: {
       ustawStatusPdf(t('pobierz.brakKartDoDruku'));
       return;
     }
+    const normZakres = zakresArkuszy
+      ? normalizujZakresArkuszy(zakresArkuszy, lacznaLiczbaArkuszy)
+      : undefined;
+    if (zakresArkuszy && !normZakres) {
+      ustawStatusPdf(t('pobierz.nicDoEksportu'));
+      return;
+    }
+    if (!(await sprawdzUcietyTekst(normZakres))) return;
     // Druk dwustronny z niezgodnymi rozmiarami przodu i tyłu – wyraźne pytanie przed generowaniem.
     const rewersyMapa = new Map((projekt.rewersy ?? []).map((r) => [r.id, r] as const));
     const niezgodne = bezRewersow
@@ -143,9 +195,18 @@ export function useEksportDruku(w: {
         ];
     if (!(await pytajZgodnosc(t('zgodnosc.druk'), niezgodne, t('zgodnosc.generujMimo')))) return;
     await generujPdf(async (sygnal) => {
-      const { bajty, pominieteObrazy } = await pdfWWatku(zadaniePdf(zasoby), sygnal);
-      zapiszPlik(bajty, 'application/pdf', nazwaPliku(projekt.nazwa, '.pdf'));
-      return zPominietymi(zStrefa(t('arkusze.pdfGotowy')), pominieteObrazy);
+      const { bajty, pominieteObrazy } = await pdfWWatku(
+        zadaniePdf(zasoby, normZakres ? { zakresArkuszy: normZakres } : {}),
+        sygnal,
+      );
+      const bazaNazwy = normZakres
+        ? `${projekt.nazwa}-${t('pobierz.plikArkusze', { od: normZakres.od, do: normZakres.do })}`
+        : projekt.nazwa;
+      zapiszPlik(bajty, 'application/pdf', nazwaPliku(bazaNazwy, '.pdf'));
+      const gotowyTekst = normZakres
+        ? tn('arkusze.pdfGotowyZakres', normZakres.do - normZakres.od + 1)
+        : t('arkusze.pdfGotowy');
+      return zPominietymi(zStrefa(gotowyTekst), pominieteObrazy);
     });
   };
 
@@ -183,26 +244,50 @@ export function useEksportDruku(w: {
 
   const pobierzObrazy = async (rodzaj: 'strony' | 'karty', format: FormatObrazu) => {
     if (!zasoby) return;
+    if (
+      rodzaj === 'strony' &&
+      druk &&
+      pominieteKarty.size > 0 &&
+      liczbaKopii(talieBezPominietych(projekt.talie, pominieteKarty)) === 0
+    ) {
+      ustawStatusPdf(t('pobierz.brakKartDoDruku'));
+      return;
+    }
     const postep = (gotowe: number, razem: number) =>
       ustawStatusPdf(t('pobierz.rasteryzacja', { gotowe, razem }));
     try {
-      postep(0, 1);
-      const sceny =
+      const wszystkieSceny =
         rodzaj === 'strony' ? scenyStron(kartki, format) : scenyKart(kartki, zasoby, format);
+      const normZakres =
+        rodzaj === 'strony' && zakresArkuszy
+          ? normalizujZakresArkuszy(zakresArkuszy, wszystkieSceny.length)
+          : undefined;
+      const sceny =
+        rodzaj === 'strony' && zakresArkuszy
+          ? stronyZZakresu(wszystkieSceny, zakresArkuszy, 1)
+          : wszystkieSceny;
       if (sceny.length === 0) {
         ustawStatusPdf(t('pobierz.nicDoEksportu'));
         return;
       }
+      if (rodzaj === 'strony' && !(await sprawdzUcietyTekst(normZakres))) return;
+      postep(0, 1);
       const pliki = await obrazyScen(sceny, zasoby.obrazy, format, postep);
+      const dopisekZakresu = normZakres
+        ? `-${t('pobierz.plikArkusze', { od: normZakres.od, do: normZakres.do })}`
+        : '';
       const wynik = spakuj(
         pliki,
         nazwaPliku(
-          `${projekt.nazwa}-${t(rodzaj === 'strony' ? 'pobierz.plikStrony' : 'pobierz.plikKarty')}`,
+          `${projekt.nazwa}-${t(rodzaj === 'strony' ? 'pobierz.plikStrony' : 'pobierz.plikKarty')}${dopisekZakresu}`,
           '.zip',
         ),
       );
       zapiszPlik(wynik.bajty, wynik.typ, wynik.nazwa);
-      ustawStatusPdf(zStrefa(t('pobierz.obrazyGotowe')));
+      const gotoweTekst = normZakres
+        ? tn('pobierz.obrazyGotoweZakres', normZakres.do - normZakres.od + 1)
+        : t('pobierz.obrazyGotowe');
+      ustawStatusPdf(zStrefa(gotoweTekst));
     } catch (e) {
       ustawStatusPdf(
         t('pobierz.bladObrazow', { szczegoly: e instanceof Error ? e.message : String(e) }),

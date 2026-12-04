@@ -85,6 +85,15 @@ export interface Kartka {
   blad?: string;
 }
 
+/** Tryb wyboru zakresu arkuszy w sekcji „Wydruk próbny” (stan wyłącznie w UI). */
+export type TrybZakresuDruku = 'wszystkie' | 'pierwszy' | 'zakres';
+
+export interface StanZakresuDruku {
+  tryb: TrybZakresuDruku;
+  od: number;
+  do: number;
+}
+
 export const PROG_RUCHU = 4;
 /** Suma przesunięć kółka (px) z Ctrl na jeden stopień powiększenia – szczypanie na gładziku. */
 export const PROG_KOLKA_POWIEKSZENIA = 50;

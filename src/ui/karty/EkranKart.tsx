@@ -49,7 +49,14 @@ import { PanelWybranych } from './ekranKart/PanelWybranych';
  * Służy wyłącznie do wypełniania danych kart, liczby kopii i wyboru tyłu (decyzja D9).
  * Działa bezpośrednio na `projekt.talie` bez zmian w modelu ani silniku.
  */
-export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
+export function EkranKart({
+  edycja,
+  tylkoProblemyNaStart = false,
+}: {
+  edycja: ProjektWEdycji;
+  /** Po wejściu z ekranu Druk („Pokaż karty”) włącza filtr „Tylko karty z problemami”. */
+  tylkoProblemyNaStart?: boolean;
+}) {
   const { projekt, zmien, zasoby: zEdycji } = edycja;
   const zasoby = zEdycji.zasoby;
   const idProjektu = encodeURIComponent(projekt.id);
@@ -66,7 +73,16 @@ export function EkranKart({ edycja }: { edycja: ProjektWEdycji }) {
   const [wielkoscKafelkow, ustawWielkoscKafelkowStan] = useState(wczytajWielkoscKafelkow);
   const [szukaj, ustawSzukaj] = useState('');
   const [filtrSzablonu, ustawFiltrSzablonu] = useState('');
-  const [tylkoProblemy, ustawTylkoProblemy] = useState(false);
+  const [tylkoProblemy, ustawTylkoProblemy] = useState(tylkoProblemyNaStart);
+
+  // Podmień tymczasowy adres `…/karty/problemy` na zwykły `…/karty`, żeby odświeżenie nie trzymało filtra.
+  useEffect(() => {
+    if (!tylkoProblemyNaStart) return;
+    const docelowy = `#/projekt/${idProjektu}/karty`;
+    if (window.location.hash !== docelowy) {
+      window.history.replaceState(null, '', docelowy);
+    }
+  }, [tylkoProblemyNaStart, idProjektu]);
   const [poleSortowania, ustawPoleSortowania] = useState('');
   const [kierunekSortowania, ustawKierunekSortowania] = useState<KierunekSortowania>('rosnaco');
   const [odswiezenieSortowania, ustawOdswiezenieSortowania] = useState(0);

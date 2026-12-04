@@ -16,6 +16,7 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
     !podtrasa ||
     podtrasa === 'start' ||
     podtrasa === 'karty' ||
+    podtrasa === 'karty/problemy' ||
     podtrasa === 'drukuj' ||
     podtrasa.startsWith('drukuj/') ||
     podtrasa.startsWith('kartka/');
@@ -64,6 +65,12 @@ export function EdytorStrona({ id, podtrasa = '' }: { id: string; podtrasa?: str
     if (rewersDop || szablon || podtrasa === 'nowy-szablon')
       return <Przekierowanie adres={zGry ? sciezka : `${sciezka}/karty`} />;
     if (podtrasa === 'karty') return <EkranKart edycja={stan} />;
+    if (podtrasa === 'karty/problemy')
+      return zGry ? (
+        <Przekierowanie adres={sciezka} />
+      ) : (
+        <EkranKart edycja={stan} tylkoProblemyNaStart />
+      );
     if (podtrasa === 'drukuj') return <EdytorKartki edycja={stan} tryb="drukuj" />;
     const drukujKartka = /^drukuj\/(.+)$/.exec(podtrasa)?.[1];
     if (drukujKartka)

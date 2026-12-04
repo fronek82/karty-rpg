@@ -25,7 +25,7 @@ import { PanelNaglowka } from '../PanelNaglowka';
 import { PanelUstawien } from '../PanelUstawien';
 import { zastosujGotowyUklad } from '../../../dane/nowyProjekt';
 import { PanelSekcji } from '../../ui2/PanelSekcji';
-import { type Kartka, type Zaznaczenie } from '../edytorKartki/wspolne';
+import { type Kartka, type StanZakresuDruku, type Zaznaczenie } from '../edytorKartki/wspolne';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 /** Prawy panel: ustawienia druku, zaznaczone karty lub nagłówek, a w Mausritterze ustawienia arkusza; także wybór startu i nowa kartka. */
@@ -66,6 +66,9 @@ export function usePanelBoczny(w: {
   wybranyArkuszDruku: string | undefined;
   wydrukTestowy: (arkusz: Arkusz) => Promise<void>;
   wydrukTestowyDwustronny: (arkusz: Arkusz) => Promise<void>;
+  zakresDruku: StanZakresuDruku;
+  zmienZakresDruku: Dispatch<SetStateAction<StanZakresuDruku>>;
+  liczbaArkuszyDruku: number;
   zajete: boolean;
   zasoby: ZasobyPakietu | undefined;
   zaznaczoneKarty: KartaNaKartce[];
@@ -112,6 +115,9 @@ export function usePanelBoczny(w: {
     wybranyArkuszDruku,
     wydrukTestowy,
     wydrukTestowyDwustronny,
+    zakresDruku,
+    zmienZakresDruku,
+    liczbaArkuszyDruku,
     zajete,
     zasoby,
     zaznaczoneKarty,
@@ -240,6 +246,9 @@ export function usePanelBoczny(w: {
           zmienKalibracjeRewersu={zmienKalibracjeRewersu}
           warstwaTekstowaPdf={warstwaTekstowaPdf}
           zmienWarstweTekstowaPdf={zmienWarstweTekstowaPdf}
+          zakresDruku={zakresDruku}
+          zmienZakresDruku={zmienZakresDruku}
+          liczbaArkuszy={liczbaArkuszyDruku}
           pobierz={(co) =>
             wTle(() => (co.rodzaj === 'pdf' ? pobierzPdf() : pobierzObrazy(co.rodzaj, co.format)))
           }

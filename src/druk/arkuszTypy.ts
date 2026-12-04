@@ -31,6 +31,8 @@ export interface KontekstArkusza {
 export interface OstrzezenieArkusza {
   kartaId?: string;
   komunikat: string;
+  /** Prawda, gdy ostrzeżenie pochodzi ze strony rewersu (tyłu karty). */
+  tyl?: true;
 }
 
 /** Położenie pojedynczego egzemplarza karty na stronie przodu (mm od rogu strony). */
