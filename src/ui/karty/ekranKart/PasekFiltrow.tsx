@@ -137,7 +137,7 @@ export function PasekFiltrow(p: {
         </select>
       )}
 
-      {liczbaProblemow > 0 && (
+      {(liczbaProblemow > 0 || tylkoProblemy) && (
         <button
           type="button"
           className="karty-ui2-seg karty-ui2-problemy-btn"
@@ -164,6 +164,7 @@ export function PasekFiltrow(p: {
         ustawKierunekSortowania={ustawKierunekSortowania}
         poleGrupowania={poleGrupowania}
         ustawPoleGrupowania={ustawPoleGrupowania}
+        tylkoProblemy={tylkoProblemy}
         odswiezKolejnosc={odswiezKolejnosc}
       />
 

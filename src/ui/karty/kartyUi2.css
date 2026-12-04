@@ -114,6 +114,11 @@
   font-size: 12px;
 }
 
+.karty-ui2-filtr:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .karty-ui2-problemy-btn {
   display: inline-flex;
   align-items: center;
@@ -257,6 +262,65 @@
   background-color: var(--tlo-robocze);
   background-image: radial-gradient(var(--kropki-robocze) 1px, transparent 1px);
   background-size: 16px 16px;
+}
+
+.karty-ui2-nieaktualna {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--riso-ochra) 25%, var(--powierzchnia));
+  color: var(--tekst);
+  border: 1.5px solid var(--tekst);
+  font-size: 12px;
+}
+
+.karty-ui2-nieaktualna-btn {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 10px;
+  border: 1.5px solid var(--tekst);
+  border-radius: 0;
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.karty-ui2-nieaktualna-btn:hover {
+  background: var(--tekst);
+  color: var(--tlo);
+}
+
+.karty-ui2-brak-problemow {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px 16px;
+  border: 1.5px solid var(--tekst);
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  font-size: 13px;
+}
+
+.karty-ui2-brak-problemow p {
+  margin: 0;
+  font-weight: 700;
+  color: var(--tekst-2);
+}
+
+.karty-ui2-brak-problemow .karty-ui2-przycisk:hover {
+  background: var(--tlo-pasek);
 }
 
 /* Siatka podglądu kart */

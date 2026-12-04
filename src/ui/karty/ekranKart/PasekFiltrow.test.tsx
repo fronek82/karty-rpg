@@ -66,7 +66,7 @@ function renderujPasek(nadpisania: Partial<Parameters<typeof PasekFiltrow>[0]> =
 }
 
 describe('PasekFiltrow', () => {
-  it('ukrywa przycisk ⚠ gdy liczba problemów wynosi 0, a przy > 0 przełącza filtr z aria-pressed', () => {
+  it('ukrywa przycisk ⚠ przy N = 0 i wyłączonym filtrze, ale zostawia „⚠ 0” gdy filtr jest włączony', () => {
     const { rerender, props } = renderujPasek({ liczbaProblemow: 0, tylkoProblemy: false });
     expect(screen.queryByRole('button', { name: /Pokaż tylko karty z problemami/ })).toBeNull();
 
@@ -74,11 +74,26 @@ describe('PasekFiltrow', () => {
     rerender(
       <PasekFiltrow
         {...props}
-        liczbaProblemow={3}
-        tylkoProblemy={false}
+        liczbaProblemow={0}
+        tylkoProblemy={true}
         ustawTylkoProblemy={ustawTylkoProblemy}
       />,
     );
+    const przyciskZero = screen.getByRole('button', { name: /Pokaż tylko karty z problemami/ });
+    expect(przyciskZero.textContent).toContain('0');
+    expect(przyciskZero.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(przyciskZero);
+    expect(ustawTylkoProblemy).toHaveBeenCalledWith(false);
+  });
+
+  it('przy liczbie problemów > 0 przełącza filtr z aria-pressed', () => {
+    const ustawTylkoProblemy = vi.fn();
+    const { rerender, props } = renderujPasek({
+      liczbaProblemow: 3,
+      tylkoProblemy: false,
+      ustawTylkoProblemy,
+    });
     const przycisk = screen.getByRole('button', { name: /Pokaż tylko karty z problemami/ });
     expect(przycisk.textContent).toContain('3');
     expect(przycisk.getAttribute('aria-pressed')).toBe('false');
@@ -173,20 +188,29 @@ describe('PasekFiltrow', () => {
     expect(screen.queryByRole('dialog', { name: 'Widok' })).toBeNull();
   });
 
-  it('ukrywa suwak i „Grupuj według” w widoku Tabela oraz pokazuje „Odśwież kolejność” tylko przy sortowaniu lub grupowaniu', () => {
+  it('w widoku Tabela ukrywa suwak, wyłącza „Grupuj według” z dymkiem i pokazuje „Odśwież kolejność” także przy filtrze problemów', () => {
     const { rerender, props } = renderujPasek({ widok: 'tabela' });
     fireEvent.click(screen.getByRole('button', { name: 'Widok' }));
 
     expect(screen.queryByLabelText('Wielkość kafelków')).toBeNull();
-    expect(screen.queryByLabelText('Grupuj według')).toBeNull();
+    const grupuj = screen.getByLabelText('Grupuj według') as HTMLSelectElement;
+    expect(grupuj.disabled).toBe(true);
+    expect(grupuj.parentElement?.getAttribute('title')).toBe('Grupowanie działa w trybie Podgląd');
     expect(document.activeElement).toBe(screen.getByLabelText('Sortuj według'));
     expect(screen.queryByTestId('odswiez-kolejnosc')).toBeNull();
 
+    rerender(<PasekFiltrow {...props} widok="tabela" tylkoProblemy={true} />);
+    const odswiezProblemy = screen.getByTestId('odswiez-kolejnosc');
+    fireEvent.click(odswiezProblemy);
+    expect(props.odswiezKolejnosc).toHaveBeenCalledTimes(1);
+
     rerender(<PasekFiltrow {...props} widok="podglad" poleGrupowania="szkola" />);
     expect(screen.getByLabelText('Wielkość kafelków')).toBeTruthy();
-    expect(screen.getByLabelText('Grupuj według')).toBeTruthy();
+    const grupujPodglad = screen.getByLabelText('Grupuj według') as HTMLSelectElement;
+    expect(grupujPodglad.disabled).toBe(false);
+    expect(grupujPodglad.parentElement?.getAttribute('title')).toBeNull();
     const odswiez = screen.getByTestId('odswiez-kolejnosc');
     fireEvent.click(odswiez);
-    expect(props.odswiezKolejnosc).toHaveBeenCalledTimes(1);
+    expect(props.odswiezKolejnosc).toHaveBeenCalledTimes(2);
   });
 });

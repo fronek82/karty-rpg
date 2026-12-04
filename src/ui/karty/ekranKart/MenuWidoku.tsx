@@ -23,6 +23,7 @@ export function MenuWidoku(p: {
   ustawKierunekSortowania: (k: KierunekSortowania) => void;
   poleGrupowania: string;
   ustawPoleGrupowania: (v: string) => void;
+  tylkoProblemy: boolean;
   odswiezKolejnosc: () => void;
 }) {
   const {
@@ -36,6 +37,7 @@ export function MenuWidoku(p: {
     ustawKierunekSortowania,
     poleGrupowania,
     ustawPoleGrupowania,
+    tylkoProblemy,
     odswiezKolejnosc,
   } = p;
 
@@ -73,7 +75,7 @@ export function MenuWidoku(p: {
   const etykietaPrzycisku = domyslny
     ? t('karty.widokMenu')
     : `${t('karty.widokMenu')} ${t('karty.widokZmieniony')}`;
-  const aktywnePorzadkowanie = Boolean(poleSortowania || poleGrupowania);
+  const aktywneZamrozenie = Boolean(poleSortowania || poleGrupowania || tylkoProblemy);
 
   return (
     <div
@@ -179,27 +181,29 @@ export function MenuWidoku(p: {
             </div>
           </div>
 
-          {widok === 'podglad' && (
-            <div className="karty-ui2-menu-widoku-sekcja">
-              <label htmlFor={idGrupuj}>{t('karty.grupujWedlug')}</label>
-              <select
-                id={idGrupuj}
-                className="karty-ui2-filtr"
-                value={poleGrupowania}
-                onChange={(e) => ustawPoleGrupowania(e.target.value)}
-              >
-                <option value="">{t('karty.bezGrupowania')}</option>
-                {polaSortowania.map((pole) => (
-                  <option key={pole.klucz} value={pole.klucz}>
-                    {pole.nazwa}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div
+            className="karty-ui2-menu-widoku-sekcja"
+            title={widok === 'tabela' ? t('karty.grupowanieTylkoPodglad') : undefined}
+          >
+            <label htmlFor={idGrupuj}>{t('karty.grupujWedlug')}</label>
+            <select
+              id={idGrupuj}
+              className="karty-ui2-filtr"
+              value={poleGrupowania}
+              disabled={widok === 'tabela'}
+              onChange={(e) => ustawPoleGrupowania(e.target.value)}
+            >
+              <option value="">{t('karty.bezGrupowania')}</option>
+              {polaSortowania.map((pole) => (
+                <option key={pole.klucz} value={pole.klucz}>
+                  {pole.nazwa}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div className="karty-ui2-menu-widoku-akcje">
-            {aktywnePorzadkowanie && (
+            {aktywneZamrozenie && (
               <button
                 type="button"
                 className="karty-ui2-menu-widoku-akcja"

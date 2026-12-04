@@ -45,37 +45,42 @@ const wynikCzysty: WyrenderowanaKarta = {
   ostrzezenia: [],
 };
 
+function renderujListe(nadpisania: Partial<Parameters<typeof ListaKart>[0]> = {}) {
+  const props: Parameters<typeof ListaKart>[0] = {
+    widok: 'podglad',
+    strona: 'przod',
+    wielkoscKafelkow: 170,
+    poleGrupowania: '',
+    widoczneWpisy: [wpis],
+    wszystkieWpisy: [wpis],
+    aktywneIds: ['k1'],
+    wybierzKarte: vi.fn(),
+    otworzPodglad: vi.fn(),
+    svgPrzodu: () => '<svg></svg>',
+    svgTylu: () => '',
+    renderPrzodu: () => wynikCzysty,
+    nadUpuszczaniem: false,
+    tylSamodzielny: undefined,
+    otworzTylWMoichSzablonach: vi.fn(),
+    kolumnyTabeli: [],
+    wielowierszowePoSzablonie: new Map(),
+    zmienPoleKarty: vi.fn(),
+    zmienKopie: vi.fn(),
+    wartoscSelectTylu: () => '__domyslny__',
+    zmienTylKarty: vi.fn(),
+    opcjeTylu: null,
+    tylkoProblemy: false,
+    wylaczTylkoProblemy: vi.fn(),
+    kolejnoscNieaktualna: false,
+    odswiezKolejnosc: vi.fn(),
+    ...nadpisania,
+  };
+  return { ...render(<ListaKart {...props} />), props };
+}
+
 describe('ListaKart', () => {
   it('renderuje lupę jako osobny <button> obok przycisku kafelka bez zagnieżdżania', () => {
-    const wybierzKarte = vi.fn();
-    const otworzPodglad = vi.fn();
-
-    render(
-      <ListaKart
-        widok="podglad"
-        strona="przod"
-        wielkoscKafelkow={170}
-        poleGrupowania=""
-        widoczneWpisy={[wpis]}
-        wszystkieWpisy={[wpis]}
-        aktywneIds={['k1']}
-        wybierzKarte={wybierzKarte}
-        otworzPodglad={otworzPodglad}
-        svgPrzodu={() => '<svg></svg>'}
-        svgTylu={() => ''}
-        renderPrzodu={() => wynikCzysty}
-        nadUpuszczaniem={false}
-        tylSamodzielny={undefined}
-        otworzTylWMoichSzablonach={vi.fn()}
-        kolumnyTabeli={[]}
-        wielowierszowePoSzablonie={new Map()}
-        zmienPoleKarty={vi.fn()}
-        zmienKopie={vi.fn()}
-        wartoscSelectTylu={() => '__domyslny__'}
-        zmienTylKarty={vi.fn()}
-        opcjeTylu={null}
-      />,
-    );
+    const { props } = renderujListe();
 
     const kafelek = screen.getByTestId('kafelek-karty');
     const lupa = screen.getByTestId('kafelek-podglad');
@@ -85,11 +90,54 @@ describe('ListaKart', () => {
     expect(kafelek.contains(lupa)).toBe(false);
 
     fireEvent.click(kafelek);
-    expect(wybierzKarte).toHaveBeenCalledTimes(1);
-    expect(otworzPodglad).not.toHaveBeenCalled();
+    expect(props.wybierzKarte).toHaveBeenCalledTimes(1);
+    expect(props.otworzPodglad).not.toHaveBeenCalled();
 
     fireEvent.click(lupa);
-    expect(otworzPodglad).toHaveBeenCalledWith('k1');
-    expect(wybierzKarte).toHaveBeenCalledTimes(1);
+    expect(props.otworzPodglad).toHaveBeenCalledWith('k1');
+    expect(props.wybierzKarte).toHaveBeenCalledTimes(1);
+  });
+
+  it('w pustym stanie filtra problemów (Podgląd i Tabela) pokazuje komunikat z przyciskiem „Pokaż wszystkie karty”', () => {
+    const { rerender, props } = renderujListe({
+      widok: 'podglad',
+      tylkoProblemy: true,
+      widoczneWpisy: [],
+      wszystkieWpisy: [wpis],
+    });
+
+    expect(screen.getByText('Brak kart z problemami')).toBeTruthy();
+    expect(screen.queryByTestId('strefa-upuszczania-szablonu')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż wszystkie karty' }));
+    expect(props.wylaczTylkoProblemy).toHaveBeenCalledTimes(1);
+
+    rerender(<ListaKart {...props} widok="tabela" />);
+    expect(screen.getByText('Brak kart z problemami')).toBeTruthy();
+    expect(screen.queryByTestId('tabela-kart')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż wszystkie karty' }));
+    expect(props.wylaczTylkoProblemy).toHaveBeenCalledTimes(2);
+  });
+
+  it('gdy projekt nie ma żadnych kart, nie nadpisuje komunikatu o braku kart stanem filtra problemów', () => {
+    renderujListe({
+      widok: 'podglad',
+      tylkoProblemy: true,
+      widoczneWpisy: [],
+      wszystkieWpisy: [],
+    });
+
+    expect(screen.queryByText('Brak kart z problemami')).toBeNull();
+    expect(screen.getByTestId('strefa-upuszczania-szablonu')).toBeTruthy();
+  });
+
+  it('pokazuje pasek „Kolejność nieaktualna” (role="status") z przyciskiem „Odśwież” tylko gdy kolejność jest nieaktualna', () => {
+    const { rerender, props } = renderujListe({ kolejnoscNieaktualna: false });
+    expect(screen.queryByRole('status')).toBeNull();
+
+    rerender(<ListaKart {...props} kolejnoscNieaktualna={true} />);
+    const pasek = screen.getByRole('status');
+    expect(pasek.textContent).toContain('Kolejność nieaktualna');
+    fireEvent.click(screen.getByRole('button', { name: 'Odśwież' }));
+    expect(props.odswiezKolejnosc).toHaveBeenCalledTimes(1);
   });
 });

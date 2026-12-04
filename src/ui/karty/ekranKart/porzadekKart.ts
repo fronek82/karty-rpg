@@ -185,6 +185,41 @@ export function wedlugKolejnosci<T extends Pick<WpisKarty, 'karta'>>(
   return [...znane, ...nowe];
 }
 
+/**
+ * Zwraca widoczne wpisy zgodnie z zamrożoną listą identyfikatorów.
+ * Gdy `tylkoZListy` jest włączone (filtr problemów), przepuszcza wyłącznie karty obecne na
+ * zamrożonej liście – dzięki temu naprawiona karta zostaje na ekranie aż do odświeżenia,
+ * a przy pustej zamrożonej liście wynik jest pusty. Bez `tylkoZListy` działa jak `wedlugKolejnosci`.
+ */
+export function wpisyWedlugZamrozenia<T extends Pick<WpisKarty, 'karta'>>(
+  wpisy: readonly T[],
+  zamrozoneIds: readonly string[],
+  tylkoZListy: boolean,
+): T[] {
+  if (!tylkoZListy) return wedlugKolejnosci(wpisy, zamrozoneIds);
+  if (zamrozoneIds.length === 0) return [];
+  const dozwolone = new Set(zamrozoneIds);
+  return wedlugKolejnosci(
+    wpisy.filter((w) => dozwolone.has(w.karta.id)),
+    zamrozoneIds,
+  );
+}
+
+/**
+ * Sprawdza, czy bieżąca lista identyfikatorów kart różni się od zamrożonej
+ * (inna kolejność albo inny zbiór kart).
+ */
+export function czyKolejnoscNieaktualna(
+  zamrozoneIds: readonly string[],
+  aktualneIds: readonly string[],
+): boolean {
+  if (zamrozoneIds.length !== aktualneIds.length) return true;
+  for (let i = 0; i < zamrozoneIds.length; i++) {
+    if (zamrozoneIds[i] !== aktualneIds[i]) return true;
+  }
+  return false;
+}
+
 function taSamaWartoscGrupy(a: string, b: string): boolean {
   if (!a && !b) return true;
   if (!a || !b) return false;
