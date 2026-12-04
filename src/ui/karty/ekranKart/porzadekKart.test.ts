@@ -4,12 +4,14 @@ import { t } from '../../../i18n';
 import { wszystkieWezly, type Karta, type Szablon } from '../../../model/szablon';
 import type { WyrenderowanaKarta } from '../../../silnik/karta';
 import {
+  czyKolejnoscNieaktualna,
   grupyWpisow,
   ostrzezeniaKarty,
   polaDoSortowania,
   problemyKarty,
   uporzadkujWpisy,
   wedlugKolejnosci,
+  wpisyWedlugZamrozenia,
 } from './porzadekKart';
 
 const wpis = (id: string, dane: Record<string, string>) => ({
@@ -113,6 +115,64 @@ describe('uporzadkujWpisy', () => {
     expect(
       uporzadkujWpisy(lista, { pole: 'kategoria', kierunek: 'rosnaco' }).map((w) => w.karta.id),
     ).toEqual(['k1', 'k3', 'k4', 'k2']);
+  });
+
+  it('z opcją grupuj tworzy ciągłe grupy (rosnąco, puste na końcu) i sortuje w obrębie grupy', () => {
+    const lista = [
+      wpis('pusta-2', { koszt: '2' }),
+      wpis('woda-5', { szkola: 'Woda', koszt: '5' }),
+      wpis('ogien-10', { szkola: 'Ogień', koszt: '10' }),
+      wpis('pusta-1', { szkola: '  ', koszt: '1' }),
+      wpis('ogien-2', { szkola: 'ogień', koszt: '2' }),
+      wpis('woda-1', { szkola: 'Woda', koszt: '1' }),
+      wpis('ogien-brak', { szkola: 'Ogień' }),
+    ];
+
+    const rosnaco = uporzadkujWpisy(lista, {
+      pole: 'koszt',
+      kierunek: 'rosnaco',
+      grupuj: 'szkola',
+    });
+    expect(rosnaco.map((w) => w.karta.id)).toEqual([
+      'ogien-2',
+      'ogien-10',
+      'ogien-brak',
+      'woda-1',
+      'woda-5',
+      'pusta-1',
+      'pusta-2',
+    ]);
+    expect(grupyWpisow(rosnaco, 'szkola').map((g) => g.wartosc)).toEqual(['ogień', 'Woda', '']);
+
+    const malejaco = uporzadkujWpisy(lista, {
+      pole: 'koszt',
+      kierunek: 'malejaco',
+      grupuj: 'szkola',
+    });
+    expect(malejaco.map((w) => w.karta.id)).toEqual([
+      'ogien-10',
+      'ogien-2',
+      'ogien-brak',
+      'woda-5',
+      'woda-1',
+      'pusta-2',
+      'pusta-1',
+    ]);
+  });
+
+  it('z samym grupuj (bez pola sortowania) zachowuje kolejność projektu w obrębie grup', () => {
+    const lista = [
+      wpis('pusta', {}),
+      wpis('w1', { szkola: 'Woda' }),
+      wpis('o2', { szkola: 'Ogień' }),
+      wpis('w2', { szkola: 'Woda' }),
+      wpis('o1', { szkola: 'Ogień' }),
+    ];
+    expect(
+      uporzadkujWpisy(lista, { pole: '', kierunek: 'malejaco', grupuj: 'szkola' }).map(
+        (w) => w.karta.id,
+      ),
+    ).toEqual(['o2', 'o1', 'w1', 'w2', 'pusta']);
   });
 });
 
@@ -289,5 +349,45 @@ describe('wedlugKolejnosci', () => {
   it('dla pustej listy kolejności zachowuje kolejność wejściową', () => {
     const lista = [wpis('k2', {}), wpis('k1', {})];
     expect(wedlugKolejnosci(lista, []).map((w) => w.karta.id)).toEqual(['k2', 'k1']);
+  });
+});
+
+describe('wpisyWedlugZamrozenia', () => {
+  it('przy tylkoZListy=true zachowuje naprawioną kartę z zamrożonej listy i nie dopisuje pozostałych', () => {
+    const lista = [
+      wpis('k1', { opis: 'naprawiona' }),
+      wpis('k2', { opis: 'bez problemu' }),
+      wpis('k3', { opis: 'z problemem' }),
+    ];
+    // Zamrożony zbiór z filtra problemów zawierał k3 i k1; k1 została naprawiona, ale zostaje do odświeżenia.
+    const wynik = wpisyWedlugZamrozenia(lista, ['k3', 'k1'], true);
+    expect(wynik.map((w) => w.karta.id)).toEqual(['k3', 'k1']);
+  });
+
+  it('przy tylkoZListy=true i pustej zamrożonej liście zwraca pustą tablicę', () => {
+    const lista = [wpis('k1', {}), wpis('k2', {})];
+    expect(wpisyWedlugZamrozenia(lista, [], true)).toEqual([]);
+  });
+
+  it('przy tylkoZListy=false działa jak wedlugKolejnosci (nowe karty na końcu)', () => {
+    const lista = [wpis('k1', {}), wpis('k2', {}), wpis('k3', {})];
+    expect(wpisyWedlugZamrozenia(lista, ['k3', 'k1'], false).map((w) => w.karta.id)).toEqual([
+      'k3',
+      'k1',
+      'k2',
+    ]);
+  });
+});
+
+describe('czyKolejnoscNieaktualna', () => {
+  it('zwraca false dla identycznych list (w tym pustych)', () => {
+    expect(czyKolejnoscNieaktualna([], [])).toBe(false);
+    expect(czyKolejnoscNieaktualna(['k1', 'k2'], ['k1', 'k2'])).toBe(false);
+  });
+
+  it('wykrywa zmianę kolejności oraz zmianę zbioru kart (np. naprawioną lub nową kartę z problemem)', () => {
+    expect(czyKolejnoscNieaktualna(['k1', 'k2'], ['k2', 'k1'])).toBe(true);
+    expect(czyKolejnoscNieaktualna(['k1', 'k2'], ['k2'])).toBe(true);
+    expect(czyKolejnoscNieaktualna(['k1'], ['k1', 'k2'])).toBe(true);
   });
 });

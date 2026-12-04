@@ -6,10 +6,11 @@ import { poleKontynuacji } from '../../../silnik/kontynuacja';
 import { tekstOstrzezenia } from '../../ostrzezenia';
 import { przepelnionePoZmianie } from '../RozmiaryTekstu';
 import type { WpisKarty } from './pamiec';
+import type { KierunekSortowania } from './typy';
 
 /** Czyste funkcje porządkowania, grupowania i opisywania ostrzeżeń kart w kroku Karty. */
 
-export type KierunekSortowania = 'rosnaco' | 'malejaco';
+export type { KierunekSortowania };
 
 export interface OstrzezenieKarty {
   pole: string;
@@ -121,25 +122,42 @@ export function problemyKarty(
   return lista;
 }
 
+function porownajWartosci(a: string, b: string, kierunek: KierunekSortowania): number {
+  const wa = a.trim();
+  const wb = b.trim();
+  if (!wa && !wb) return 0;
+  if (!wa) return 1;
+  if (!wb) return -1;
+  const mnoznik = kierunek === 'malejaco' ? -1 : 1;
+  return wa.localeCompare(wb, 'pl', OPCJE_POROWNANIA) * mnoznik;
+}
+
 /**
- * Stabilne sortowanie wpisów według wartości `karta.dane[pole]` (z obsługą liczb i języka polskiego).
- * Gdy `pole` jest puste – zachowuje kolejność projektu. Puste wartości trafiają zawsze na koniec.
+ * Stabilne porządkowanie wpisów: gdy ustawione jest `grupuj`, najpierw układa według wartości pola
+ * grupowania (rosnąco, puste na końcu), a w obrębie grupy według `pole` (lub zachowuje kolejność
+ * projektu, gdy `pole` jest puste). Puste wartości trafiają zawsze na koniec.
  */
 export function uporzadkujWpisy<T extends Pick<WpisKarty, 'karta'>>(
   wpisy: readonly T[],
-  opcje: { pole: string; kierunek: KierunekSortowania },
+  opcje: { pole: string; kierunek: KierunekSortowania; grupuj?: string },
 ): T[] {
   const { pole, kierunek } = opcje;
-  if (!pole) return [...wpisy];
+  const grupuj = opcje.grupuj ?? '';
+  if (!pole && !grupuj) return [...wpisy];
 
-  const mnoznik = kierunek === 'malejaco' ? -1 : 1;
   return [...wpisy].sort((a, b) => {
-    const wa = (a.karta.dane[pole] ?? '').trim();
-    const wb = (b.karta.dane[pole] ?? '').trim();
-    if (!wa && !wb) return 0;
-    if (!wa) return 1;
-    if (!wb) return -1;
-    return wa.localeCompare(wb, 'pl', OPCJE_POROWNANIA) * mnoznik;
+    if (grupuj) {
+      const cmpGrupy = porownajWartosci(
+        a.karta.dane[grupuj] ?? '',
+        b.karta.dane[grupuj] ?? '',
+        'rosnaco',
+      );
+      if (cmpGrupy !== 0) return cmpGrupy;
+    }
+    if (pole) {
+      return porownajWartosci(a.karta.dane[pole] ?? '', b.karta.dane[pole] ?? '', kierunek);
+    }
+    return 0;
   });
 }
 
@@ -165,6 +183,41 @@ export function wedlugKolejnosci<T extends Pick<WpisKarty, 'karta'>>(
   }
   znane.sort((a, b) => pozycja.get(a.karta.id)! - pozycja.get(b.karta.id)!);
   return [...znane, ...nowe];
+}
+
+/**
+ * Zwraca widoczne wpisy zgodnie z zamrożoną listą identyfikatorów.
+ * Gdy `tylkoZListy` jest włączone (filtr problemów), przepuszcza wyłącznie karty obecne na
+ * zamrożonej liście – dzięki temu naprawiona karta zostaje na ekranie aż do odświeżenia,
+ * a przy pustej zamrożonej liście wynik jest pusty. Bez `tylkoZListy` działa jak `wedlugKolejnosci`.
+ */
+export function wpisyWedlugZamrozenia<T extends Pick<WpisKarty, 'karta'>>(
+  wpisy: readonly T[],
+  zamrozoneIds: readonly string[],
+  tylkoZListy: boolean,
+): T[] {
+  if (!tylkoZListy) return wedlugKolejnosci(wpisy, zamrozoneIds);
+  if (zamrozoneIds.length === 0) return [];
+  const dozwolone = new Set(zamrozoneIds);
+  return wedlugKolejnosci(
+    wpisy.filter((w) => dozwolone.has(w.karta.id)),
+    zamrozoneIds,
+  );
+}
+
+/**
+ * Sprawdza, czy bieżąca lista identyfikatorów kart różni się od zamrożonej
+ * (inna kolejność albo inny zbiór kart).
+ */
+export function czyKolejnoscNieaktualna(
+  zamrozoneIds: readonly string[],
+  aktualneIds: readonly string[],
+): boolean {
+  if (zamrozoneIds.length !== aktualneIds.length) return true;
+  for (let i = 0; i < zamrozoneIds.length; i++) {
+    if (zamrozoneIds[i] !== aktualneIds[i]) return true;
+  }
+  return false;
 }
 
 function taSamaWartoscGrupy(a: string, b: string): boolean {

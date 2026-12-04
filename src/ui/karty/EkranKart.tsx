@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { wykryjNowszeWersje } from '../../dane/aktualizacjaSzablonu';
 import { czyProjektRewersowy } from '../../dane/baza';
 import { type WpisSzablonu } from '../../dane/bibliotekaSzablonow';
@@ -26,18 +26,22 @@ import {
   kolumnaTekstowa,
   ostrzezeniaDpiZPamieci,
   renderPrzoduZPamieci,
+  wczytajUstawieniaWidokuKart,
   wczytajWielkoscKafelkow,
   wielowierszowa,
+  zapiszUstawieniaWidokuKart,
   zapiszWielkoscKafelkow,
+  type UstawieniaWidokuKart,
   type WpisKarty,
 } from './ekranKart/pamiec';
 import {
+  czyKolejnoscNieaktualna,
   polaDoSortowania,
   problemyKarty,
   uporzadkujWpisy,
-  wedlugKolejnosci,
-  type KierunekSortowania,
+  wpisyWedlugZamrozenia,
 } from './ekranKart/porzadekKart';
+import type { KierunekSortowania } from './ekranKart/typy';
 import { operacjeKart } from './ekranKart/operacjeKart';
 import { PasekFiltrow } from './ekranKart/PasekFiltrow';
 import { ListaKart } from './ekranKart/ListaKart';
@@ -83,8 +87,24 @@ export function EkranKart({
       window.history.replaceState(null, '', docelowy);
     }
   }, [tylkoProblemyNaStart, idProjektu]);
-  const [poleSortowania, ustawPoleSortowania] = useState('');
-  const [kierunekSortowania, ustawKierunekSortowania] = useState<KierunekSortowania>('rosnaco');
+  const [ustawieniaWidoku, ustawUstawieniaWidoku] = useState<UstawieniaWidokuKart>(
+    wczytajUstawieniaWidokuKart,
+  );
+  const czyPierwszyRenderWidoku = useRef(true);
+  useEffect(() => {
+    if (czyPierwszyRenderWidoku.current) {
+      czyPierwszyRenderWidoku.current = false;
+      return;
+    }
+    zapiszUstawieniaWidokuKart(ustawieniaWidoku);
+  }, [ustawieniaWidoku]);
+
+  const ustawPoleSortowania = (pole: string) => ustawUstawieniaWidoku((pop) => ({ ...pop, pole }));
+  const ustawKierunekSortowania = (kierunek: KierunekSortowania) =>
+    ustawUstawieniaWidoku((pop) => ({ ...pop, kierunek }));
+  const ustawPoleGrupowania = (grupuj: string) =>
+    ustawUstawieniaWidoku((pop) => ({ ...pop, grupuj }));
+
   const [odswiezenieSortowania, ustawOdswiezenieSortowania] = useState(0);
   const [zamrozonaKolejnosc, ustawZamrozonaKolejnosc] = useState<{
     klucz: string;
@@ -193,6 +213,13 @@ export function EkranKart({
 
   const renderPrzodu = (w: WpisKarty) => renderPrzoduZPamieci(w, ctxRenderu);
 
+  const liczbaProblemow = useMemo(
+    () =>
+      wszystkieWpisy.filter((w) => problemyKarty(w, renderPrzoduZPamieci(w, ctxRenderu)).length > 0)
+        .length,
+    [wszystkieWpisy, ctxRenderu],
+  );
+
   const polaSortowania = useMemo(() => {
     const listaSz = filtrSzablonu
       ? [szablonyPoId.get(filtrSzablonu)].filter((x): x is Szablon => !!x)
@@ -200,26 +227,30 @@ export function EkranKart({
     return polaDoSortowania(listaSz);
   }, [projekt.szablony, filtrSzablonu, szablonyPoId]);
 
-  const aktywnePoleSortowania = polaSortowania.some((p) => p.klucz === poleSortowania)
-    ? poleSortowania
+  const aktywnePoleSortowania = polaSortowania.some((p) => p.klucz === ustawieniaWidoku.pole)
+    ? ustawieniaWidoku.pole
     : '';
+  const aktywnePoleGrupowania =
+    widok === 'podglad' && polaSortowania.some((p) => p.klucz === ustawieniaWidoku.grupuj)
+      ? ustawieniaWidoku.grupuj
+      : '';
+  const aktywnePorzadkowanie = Boolean(aktywnePoleSortowania || aktywnePoleGrupowania);
+  const aktywneZamrozenie = aktywnePorzadkowanie || tylkoProblemy;
 
-  const przefiltrowaneWpisy = useMemo(() => {
+  const wpisyPoFiltrzeBazowym = useMemo(() => {
     const fraza = szukaj.trim().toLowerCase();
     return wszystkieWpisy.filter((w) => {
       if (filtrSzablonu && w.karta.szablonId !== filtrSzablonu) return false;
-      if (tylkoProblemy && problemyKarty(w, renderPrzoduZPamieci(w, ctxRenderu)).length === 0) {
-        return false;
-      }
       if (!fraza) return true;
       if (w.etykieta.toLowerCase().includes(fraza)) return true;
       if (w.szablon?.nazwa.toLowerCase().includes(fraza)) return true;
       return Object.values(w.karta.dane).some((v) => v.toLowerCase().includes(fraza));
     });
-  }, [wszystkieWpisy, filtrSzablonu, szukaj, tylkoProblemy, ctxRenderu]);
+  }, [wszystkieWpisy, filtrSzablonu, szukaj]);
 
-  // Zamrażanie kolejności podczas edycji pól: kolejność id przeliczamy tylko przy zmianie
-  // sortowania, filtrów, szukania, zbioru id kart albo ręcznym odświeżeniu – nie przy edycji danych.
+  // Zamrażanie kolejności i zbioru kart z filtra problemów podczas edycji pól: listę id przeliczamy
+  // tylko przy zmianie sortowania, grupowania, filtrów, szukania, zbioru id kart albo ręcznym
+  // odświeżeniu – edycja danych karty go nie zmienia, więc naprawiona karta zostaje do odświeżenia.
   const kluczZbioruId = useMemo(
     () =>
       wszystkieWpisy
@@ -228,10 +259,11 @@ export function EkranKart({
         .join('\0'),
     [wszystkieWpisy],
   );
-  const kluczSortowania = aktywnePoleSortowania
+  const kluczZamrozenia = aktywneZamrozenie
     ? JSON.stringify([
         aktywnePoleSortowania,
-        kierunekSortowania,
+        ustawieniaWidoku.kierunek,
+        aktywnePoleGrupowania,
         filtrSzablonu,
         szukaj,
         tylkoProblemy,
@@ -240,24 +272,49 @@ export function EkranKart({
       ])
     : '';
 
+  const aktualnaKolejnoscIds = useMemo(() => {
+    if (!aktywneZamrozenie) return [];
+    const doUporzadkowania = tylkoProblemy
+      ? wpisyPoFiltrzeBazowym.filter(
+          (w) => problemyKarty(w, renderPrzoduZPamieci(w, ctxRenderu)).length > 0,
+        )
+      : wpisyPoFiltrzeBazowym;
+    return uporzadkujWpisy(doUporzadkowania, {
+      pole: aktywnePoleSortowania,
+      kierunek: ustawieniaWidoku.kierunek,
+      grupuj: aktywnePoleGrupowania,
+    }).map((w) => w.karta.id);
+  }, [
+    aktywneZamrozenie,
+    tylkoProblemy,
+    wpisyPoFiltrzeBazowym,
+    ctxRenderu,
+    aktywnePoleSortowania,
+    ustawieniaWidoku.kierunek,
+    aktywnePoleGrupowania,
+  ]);
+
   let aktywnaKolejnoscIds = zamrozonaKolejnosc.ids;
-  if (zamrozonaKolejnosc.klucz !== kluczSortowania) {
-    aktywnaKolejnoscIds = aktywnePoleSortowania
-      ? uporzadkujWpisy(przefiltrowaneWpisy, {
-          pole: aktywnePoleSortowania,
-          kierunek: kierunekSortowania,
-        }).map((w) => w.karta.id)
-      : [];
-    ustawZamrozonaKolejnosc({ klucz: kluczSortowania, ids: aktywnaKolejnoscIds });
+  // Pusta zamrożona lista filtra problemów (np. przed załadowaniem czcionek po wejściu z Druku)
+  // nie blokuje widoku – przeliczamy ją, gdy problemy się pojawią.
+  const pustaListaProblemow =
+    tylkoProblemy && zamrozonaKolejnosc.ids.length === 0 && aktualnaKolejnoscIds.length > 0;
+  if (zamrozonaKolejnosc.klucz !== kluczZamrozenia || pustaListaProblemow) {
+    aktywnaKolejnoscIds = aktualnaKolejnoscIds;
+    ustawZamrozonaKolejnosc({ klucz: kluczZamrozenia, ids: aktywnaKolejnoscIds });
   }
 
   const widoczneWpisy = useMemo(
     () =>
-      aktywnePoleSortowania
-        ? wedlugKolejnosci(przefiltrowaneWpisy, aktywnaKolejnoscIds)
-        : przefiltrowaneWpisy,
-    [aktywnePoleSortowania, przefiltrowaneWpisy, aktywnaKolejnoscIds],
+      aktywneZamrozenie
+        ? wpisyWedlugZamrozenia(wpisyPoFiltrzeBazowym, aktywnaKolejnoscIds, tylkoProblemy)
+        : wpisyPoFiltrzeBazowym,
+    [aktywneZamrozenie, wpisyPoFiltrzeBazowym, aktywnaKolejnoscIds, tylkoProblemy],
   );
+
+  const kolejnoscNieaktualna =
+    aktywneZamrozenie && czyKolejnoscNieaktualna(aktywnaKolejnoscIds, aktualnaKolejnoscIds);
+  const odswiezKolejnosc = () => ustawOdswiezenieSortowania((n) => n + 1);
 
   // Gdy podglądana karta zniknie z widocznych (np. po filtrze lub usunięciu), zerujemy stan,
   // żeby okno nie otwierało się samoczynnie po późniejszej zmianie filtra.
@@ -663,14 +720,17 @@ export function EkranKart({
             ustawWielkoscKafelkow={ustawWielkoscKafelkow}
             szukaj={szukaj}
             ustawSzukaj={ustawSzukaj}
+            liczbaProblemow={liczbaProblemow}
             tylkoProblemy={tylkoProblemy}
             ustawTylkoProblemy={ustawTylkoProblemy}
             polaSortowania={polaSortowania}
             poleSortowania={aktywnePoleSortowania}
             ustawPoleSortowania={ustawPoleSortowania}
-            kierunekSortowania={kierunekSortowania}
+            kierunekSortowania={ustawieniaWidoku.kierunek}
             ustawKierunekSortowania={ustawKierunekSortowania}
-            odswiezKolejnosc={() => ustawOdswiezenieSortowania((n) => n + 1)}
+            poleGrupowania={aktywnePoleGrupowania}
+            ustawPoleGrupowania={ustawPoleGrupowania}
+            odswiezKolejnosc={odswiezKolejnosc}
             widoczneWpisy={widoczneWpisy}
             zaznaczWszystkie={zaznaczWszystkie}
             projekt={projekt}
@@ -720,7 +780,7 @@ export function EkranKart({
               widok={widok}
               strona={strona}
               wielkoscKafelkow={wielkoscKafelkow}
-              poleSortowania={aktywnePoleSortowania}
+              poleGrupowania={aktywnePoleGrupowania}
               widoczneWpisy={widoczneWpisy}
               wszystkieWpisy={wszystkieWpisy}
               aktywneIds={aktywneIds}
@@ -739,6 +799,10 @@ export function EkranKart({
               wartoscSelectTylu={wartoscSelectTylu}
               zmienTylKarty={zmienTylKarty}
               opcjeTylu={opcjeTylu}
+              tylkoProblemy={tylkoProblemy}
+              wylaczTylkoProblemy={() => ustawTylkoProblemy(false)}
+              kolejnoscNieaktualna={kolejnoscNieaktualna}
+              odswiezKolejnosc={odswiezKolejnosc}
             />
           </section>
 
@@ -765,6 +829,7 @@ export function EkranKart({
           filtrSzablonu={filtrSzablonu}
           tylkoProblemy={tylkoProblemy}
           poleSortowania={aktywnePoleSortowania}
+          poleGrupowania={aktywnePoleGrupowania}
           przesunWybrane={przesunWybrane}
           projekt={projekt}
           ustawOknoPrzeniesienia={ustawOknoPrzeniesienia}

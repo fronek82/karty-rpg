@@ -11,7 +11,7 @@ export function ListaKart(p: {
   widok: WidokKart;
   strona: StronaKart;
   wielkoscKafelkow: number;
-  poleSortowania: string;
+  poleGrupowania: string;
   widoczneWpisy: WpisKarty[];
   wszystkieWpisy: WpisKarty[];
   aktywneIds: string[];
@@ -30,12 +30,16 @@ export function ListaKart(p: {
   wartoscSelectTylu: (k: Karta) => string;
   zmienTylKarty: OperacjeKart['zmienTylKarty'];
   opcjeTylu: ReactNode;
+  tylkoProblemy: boolean;
+  wylaczTylkoProblemy: () => void;
+  kolejnoscNieaktualna: boolean;
+  odswiezKolejnosc: () => void;
 }) {
   const {
     widok,
     strona,
     wielkoscKafelkow,
-    poleSortowania,
+    poleGrupowania,
     widoczneWpisy,
     wszystkieWpisy,
     aktywneIds,
@@ -54,6 +58,10 @@ export function ListaKart(p: {
     wartoscSelectTylu,
     zmienTylKarty,
     opcjeTylu,
+    tylkoProblemy,
+    wylaczTylkoProblemy,
+    kolejnoscNieaktualna,
+    odswiezKolejnosc,
   } = p;
 
   const renderujKafelek = (w: WpisKarty) => {
@@ -135,15 +143,37 @@ export function ListaKart(p: {
     );
   };
 
+  const pustyStanProblemow =
+    tylkoProblemy && widoczneWpisy.length === 0 && wszystkieWpisy.length > 0;
+
   return (
     <>
-      {widok === 'podglad' ? (
+      {kolejnoscNieaktualna && (
+        <div
+          className="karty-ui2-nieaktualna"
+          role="status"
+          data-testid="pasek-kolejnosc-nieaktualna"
+        >
+          <span>{t('karty.kolejnoscNieaktualna')}</span>
+          <button type="button" className="karty-ui2-nieaktualna-btn" onClick={odswiezKolejnosc}>
+            {t('karty.odswiez')}
+          </button>
+        </div>
+      )}
+      {pustyStanProblemow ? (
+        <div className="karty-ui2-brak-problemow" data-testid="pusty-stan-problemow">
+          <p>{t('karty.brakProblemow')}</p>
+          <button type="button" className="karty-ui2-przycisk" onClick={wylaczTylkoProblemy}>
+            {t('karty.pokazWszystkieKarty')}
+          </button>
+        </div>
+      ) : widok === 'podglad' ? (
         <div
           className={`karty-ui2-siatka${strona === 'obie' ? ' obie' : ''}`}
           style={{ '--kafelek-szer': `${wielkoscKafelkow}px` } as CSSProperties}
         >
-          {poleSortowania
-            ? grupyWpisow(widoczneWpisy, poleSortowania).map((g, idx) => (
+          {poleGrupowania
+            ? grupyWpisow(widoczneWpisy, poleGrupowania).map((g, idx) => (
                 <Fragment key={`${g.wartosc}-${idx}`}>
                   <h3 className="karty-ui2-naglowek-grupy">{g.wartosc || t('karty.grupaPuste')}</h3>
                   {g.wpisy.map(renderujKafelek)}
